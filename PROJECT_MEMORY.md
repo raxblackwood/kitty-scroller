@@ -748,3 +748,18 @@ Anti-doomscrolling Android app dropping an animated kitten curtain over Instagra
   - Verification & Distribution:
     - Bumped `versionCode` to 56 and `versionName` to "1.0.55".
     - Compiled signed release build and installed directly onto physical test device via ADB.
+- v1.0.56: Hero preview curtain fabric reveal and symmetrical 3x3 cat grid gap resolution.
+  - Root Cause Analysis:
+    - 1. Missing Curtain Fabric in Active Light Mode: `MainActivity.kt` inflates `activity_main_light.xml` for light mode and `activity_main_pixel.xml` for dark mode (`activity_main.xml` is never displayed). In `activity_main_light.xml`, the companion card hard-pinned `viewYellowRod` to `marginTop="-8dp"` with no curtain fabric view, making the cat hang directly from the ceiling.
+    - 2. Huge Gap Below Cat Selection: In `activity_main_light.xml`, Row 3 placed Casper, Toni, and Cypher inside a horizontal `LinearLayout` where each child card had `layout_width="match_parent"`. Casper took the entire screen width, pushed Toni and Cypher off-screen, and left an empty vertical gap before the action button and protection section.
+  - Architectural & Visual Fixes:
+    - Added `viewHeroCurtainFabric` (`bg_hero_curtain_fabric.xml`) at the top of the hero focus card in `activity_main_light.xml`.
+    - Lowered `viewYellowRod` to `marginTop="26dp"` and `ivHeroCat` to `marginTop="28dp"`, cleanly revealing the pleated curtain fabric above the pole while keeping cat paws gripping the pole.
+    - Dynamically tinted `viewHeroCurtainFabric` in `MainActivity.kt` based on the selected cat breed's curtain theme palette.
+    - Converted Row 3 into a clean, symmetrical 3-column row (`layout_width="0dp"`, `layout_weight="1"`, `layout_height="136dp"`) containing Casper, Toni, and Cypher.
+    - Normalized bottom margins so the equip button and `Protection` header transition smoothly with zero awkward gap.
+    - Applied matching symmetrical 3-column grid structure in `activity_main_pixel.xml` for Dark Mode consistency.
+  - Verification & Distribution:
+    - Bumped `versionCode` to 57 and `versionName` to "1.0.56".
+    - Compiled signed release build and installed directly onto physical device `000693485000641` via ADB.
+    - Captured device screen verification showing the pleated curtain header and the 3x3 cat grid.

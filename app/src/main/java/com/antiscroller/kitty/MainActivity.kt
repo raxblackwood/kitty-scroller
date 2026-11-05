@@ -1635,6 +1635,21 @@ class MainActivity : AppCompatActivity() {
         }
         b.ivHeroCat.setImageResource(stickerRes)
 
+        val curtainColor = when (previewedTheme) {
+            ScrollDataManager.THEME_TABBY, ScrollDataManager.THEME_BLACK -> android.graphics.Color.parseColor("#37474F")
+            ScrollDataManager.THEME_SATURN -> android.graphics.Color.parseColor("#7B1FA2")
+            ScrollDataManager.THEME_ROLEX -> android.graphics.Color.parseColor("#FFD54F")
+            ScrollDataManager.THEME_SALMON -> android.graphics.Color.parseColor("#FF7043")
+            ScrollDataManager.THEME_KATRINA -> android.graphics.Color.parseColor("#EC407A")
+            ScrollDataManager.THEME_CASPER -> android.graphics.Color.parseColor("#78909C")
+            ScrollDataManager.THEME_TONI -> android.graphics.Color.parseColor("#212121")
+            ScrollDataManager.THEME_CYPHER -> android.graphics.Color.parseColor("#00E676")
+            else -> android.graphics.Color.parseColor("#E65100")
+        }
+        (b.viewHeroCurtainFabric.background as? android.graphics.drawable.LayerDrawable)?.let { layers ->
+            (layers.getDrawable(0) as? android.graphics.drawable.GradientDrawable)?.setColor(curtainColor)
+        }
+
         val equippedTheme = dataManager.kittyTheme
         updateLightCardBadge(b.badgeCatGinger, ScrollDataManager.THEME_GINGER, equippedTheme)
         updateLightCardBadge(b.badgeCatTabby, ScrollDataManager.THEME_TABBY, equippedTheme)

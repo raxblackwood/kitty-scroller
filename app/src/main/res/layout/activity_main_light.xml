@@ -194,7 +194,18 @@
                 android:paddingTop="20dp"
                 android:paddingBottom="20dp">
 
-                <!-- Yellow Rod extending across top -->
+                <!-- Curtain fabric header above the pole -->
+                <View
+                    android:id="@+id/viewHeroCurtainFabric"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_alignParentTop="true"
+                    android:layout_marginStart="-13dp"
+                    android:layout_marginEnd="-13dp"
+                    android:layout_marginTop="-17dp"
+                    android:background="@drawable/bg_hero_curtain_fabric" />
+
+                <!-- Yellow Rod extending across top, placed below curtain fabric -->
                 <View
                     android:id="@+id/viewYellowRod"
                     android:layout_width="match_parent"
@@ -202,17 +213,17 @@
                     android:layout_alignParentTop="true"
                     android:layout_marginStart="-8dp"
                     android:layout_marginEnd="-8dp"
-                    android:layout_marginTop="-8dp"
+                    android:layout_marginTop="26dp"
                     android:background="@drawable/bg_sticker_rod" />
 
-                <!-- Hanging Cat Sticker (anchored to rod) -->
+                <!-- Hanging Cat Sticker (anchored to rod, brought slightly down so curtain is visible) -->
                 <ImageView
                     android:id="@+id/ivHeroCat"
                     android:layout_width="120dp"
                     android:layout_height="228dp"
                     android:layout_alignParentEnd="true"
                     android:layout_alignParentTop="true"
-                    android:layout_marginTop="-6dp"
+                    android:layout_marginTop="28dp"
                     android:layout_marginEnd="6dp"
                     android:src="@drawable/kitty_ginger_sticker"
                     android:scaleType="fitXY"
@@ -225,7 +236,7 @@
                     android:layout_height="28dp"
                     android:layout_alignParentStart="true"
                     android:layout_alignParentTop="true"
-                    android:layout_marginTop="24dp"
+                    android:layout_marginTop="54dp"
                     android:paddingStart="12dp"
                     android:paddingEnd="12dp"
                     android:gravity="center"
@@ -736,202 +747,168 @@
                     </RelativeLayout>
                 </LinearLayout>
 
-                <!-- Row 3: Casper -->
+                <!-- Row 3: Casper, Toni, Cypher -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:orientation="horizontal">
 
-                    <!-- Casper -->
+                    <!-- Casper Card -->
                     <RelativeLayout
                         android:id="@+id/cardCatCasper"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
+                        android:layout_width="0dp"
+                        android:layout_height="136dp"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="6dp"
                         android:background="@drawable/bg_sticker_cat_casper"
-                        android:padding="12dp"
                         android:clickable="true"
                         android:focusable="true">
 
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical">
+                        <FrameLayout
+                            android:layout_width="60dp"
+                            android:layout_height="60dp"
+                            android:layout_centerHorizontal="true"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_sticker_cat_inner_circle">
 
                             <ImageView
                                 android:layout_width="48dp"
                                 android:layout_height="48dp"
+                                android:layout_gravity="center"
                                 android:src="@drawable/kitty_casper_loaf"
-                                android:contentDescription="Casper" />
+                                android:scaleType="fitCenter" />
+                        </FrameLayout>
 
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="14dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Casper"
-                                    android:textColor="@color/sticker_ink"
-                                    android:textSize="15sp"
-                                    android:textStyle="bold"
-                                    android:fontFamily="@font/bricolage_grotesque" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="1dp"
-                                    android:text="Spooks the doomscroll feed"
-                                    android:textColor="@color/sticker_ink_muted"
-                                    android:textSize="12sp"
-                                    android:fontFamily="@font/bricolage_grotesque" />
-                            </LinearLayout>
-                        </LinearLayout>
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentBottom="true"
+                            android:layout_centerHorizontal="true"
+                            android:layout_marginBottom="14dp"
+                            android:text="Casper"
+                            android:textColor="@color/sticker_ink"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            android:fontFamily="@font/bricolage_grotesque" />
 
                         <ImageView
                             android:id="@+id/badgeCatCasper"
                             android:layout_width="26dp"
                             android:layout_height="26dp"
                             android:layout_alignParentEnd="true"
-                            android:layout_centerVertical="true"
+                            android:layout_alignParentTop="true"
+                            android:layout_marginTop="6dp"
                             android:layout_marginEnd="6dp"
                             android:padding="6dp"
-                            android:background="@drawable/bg_sticker_cat_badge_equipped"
-                            android:src="@drawable/ic_check_24"
-                            app:tint="@color/sticker_mint"
-                            android:visibility="gone" />
+                            android:background="@drawable/bg_sticker_cat_badge_locked"
+                            android:src="@drawable/ic_sec_lock"
+                            app:tint="@color/sticker_ink" />
                     </RelativeLayout>
 
-                    <!-- Toni -->
+                    <!-- Toni Card -->
                     <RelativeLayout
                         android:id="@+id/cardCatToni"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_width="0dp"
+                        android:layout_height="136dp"
+                        android:layout_weight="1"
+                        android:layout_marginStart="3dp"
+                        android:layout_marginEnd="3dp"
                         android:background="@drawable/bg_sticker_cat_toni"
-                        android:padding="12dp"
                         android:clickable="true"
                         android:focusable="true">
 
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical">
+                        <FrameLayout
+                            android:layout_width="60dp"
+                            android:layout_height="60dp"
+                            android:layout_centerHorizontal="true"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_sticker_cat_inner_circle">
 
                             <ImageView
                                 android:layout_width="48dp"
                                 android:layout_height="48dp"
+                                android:layout_gravity="center"
                                 android:src="@drawable/kitty_toni_loaf"
-                                android:contentDescription="Toni" />
+                                android:scaleType="fitCenter" />
+                        </FrameLayout>
 
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="14dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Toni"
-                                    android:textColor="@color/sticker_ink"
-                                    android:textSize="15sp"
-                                    android:textStyle="bold"
-                                    android:fontFamily="@font/bricolage_grotesque" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="1dp"
-                                    android:text="Stealth ninja cat slicing reels in silence"
-                                    android:textColor="@color/sticker_ink_muted"
-                                    android:textSize="12sp"
-                                    android:fontFamily="@font/bricolage_grotesque" />
-                            </LinearLayout>
-                        </LinearLayout>
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentBottom="true"
+                            android:layout_centerHorizontal="true"
+                            android:layout_marginBottom="14dp"
+                            android:text="Toni"
+                            android:textColor="@color/sticker_ink"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            android:fontFamily="@font/bricolage_grotesque" />
 
                         <ImageView
                             android:id="@+id/badgeCatToni"
                             android:layout_width="26dp"
                             android:layout_height="26dp"
                             android:layout_alignParentEnd="true"
-                            android:layout_centerVertical="true"
+                            android:layout_alignParentTop="true"
+                            android:layout_marginTop="6dp"
                             android:layout_marginEnd="6dp"
                             android:padding="6dp"
-                            android:background="@drawable/bg_sticker_cat_badge_equipped"
-                            android:src="@drawable/ic_check_24"
-                            app:tint="@color/sticker_mint"
-                            android:visibility="gone" />
+                            android:background="@drawable/bg_sticker_cat_badge_locked"
+                            android:src="@drawable/ic_sec_lock"
+                            app:tint="@color/sticker_ink" />
                     </RelativeLayout>
 
-                    <!-- Cypher -->
+                    <!-- Cypher Card -->
                     <RelativeLayout
                         android:id="@+id/cardCatCypher"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_width="0dp"
+                        android:layout_height="136dp"
+                        android:layout_weight="1"
+                        android:layout_marginStart="6dp"
                         android:background="@drawable/bg_sticker_cat_cypher"
-                        android:padding="12dp"
                         android:clickable="true"
                         android:focusable="true">
 
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical">
+                        <FrameLayout
+                            android:layout_width="60dp"
+                            android:layout_height="60dp"
+                            android:layout_centerHorizontal="true"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_sticker_cat_inner_circle">
 
                             <ImageView
                                 android:layout_width="48dp"
                                 android:layout_height="48dp"
+                                android:layout_gravity="center"
                                 android:src="@drawable/kitty_cypher_loaf"
-                                android:contentDescription="Cypher" />
+                                android:scaleType="fitCenter" />
+                        </FrameLayout>
 
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="14dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Cypher"
-                                    android:textColor="@color/sticker_ink"
-                                    android:textSize="15sp"
-                                    android:textStyle="bold"
-                                    android:fontFamily="@font/bricolage_grotesque" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="1dp"
-                                    android:text="Cyber calico hacking into your scrolling loop"
-                                    android:textColor="@color/sticker_ink_muted"
-                                    android:textSize="12sp"
-                                    android:fontFamily="@font/bricolage_grotesque" />
-                            </LinearLayout>
-                        </LinearLayout>
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentBottom="true"
+                            android:layout_centerHorizontal="true"
+                            android:layout_marginBottom="14dp"
+                            android:text="Cypher"
+                            android:textColor="@color/sticker_ink"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            android:fontFamily="@font/bricolage_grotesque" />
 
                         <ImageView
                             android:id="@+id/badgeCatCypher"
                             android:layout_width="26dp"
                             android:layout_height="26dp"
                             android:layout_alignParentEnd="true"
-                            android:layout_centerVertical="true"
+                            android:layout_alignParentTop="true"
+                            android:layout_marginTop="6dp"
                             android:layout_marginEnd="6dp"
                             android:padding="6dp"
-                            android:background="@drawable/bg_sticker_cat_badge_equipped"
-                            android:src="@drawable/ic_check_24"
-                            app:tint="@color/sticker_mint"
-                            android:visibility="gone" />
+                            android:background="@drawable/bg_sticker_cat_badge_locked"
+                            android:src="@drawable/ic_sec_lock"
+                            app:tint="@color/sticker_ink" />
                     </RelativeLayout>
                 </LinearLayout>
             </LinearLayout>
@@ -941,7 +918,7 @@
                 android:id="@+id/btnEquipOrUnlock"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="16dp"
                 android:gravity="center"
                 android:text="✓ Ginger's on duty"
                 android:textColor="@color/sticker_paper"
@@ -957,7 +934,7 @@
                 android:id="@+id/tvProtectionHeader"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="36dp"
+                android:layout_marginTop="24dp"
                 android:text="Protection"
                 android:textColor="@color/sticker_ink"
                 android:textSize="24sp"
