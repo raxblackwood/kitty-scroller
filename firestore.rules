@@ -54,15 +54,15 @@ service cloud.firestore {
         // Child claims an unclaimed link inside the pairing window.
         (resource.data.childUid == null
           && request.time < resource.data.pairingExpiresAt
-          && onlyChanges(['childUid', 'childDeviceName', 'pairedAt', 'lastHeartbeat'])
+          && onlyChanges(['childUid', 'childDeviceName', 'pairedAt', 'lastHeartbeat', 'todayScrollCount', 'dailyLimit', 'lastScrollTime'])
           && request.resource.data.childUid == request.auth.uid
           && request.resource.data.pairedAt == request.time
           && request.resource.data.lastHeartbeat == request.time
           && validDeviceName())
         ||
-        // Linked child checks in.
+        // Linked child checks in or reports scrolling.
         (resource.data.childUid == request.auth.uid
-          && onlyChanges(['lastHeartbeat', 'childDeviceName'])
+          && onlyChanges(['lastHeartbeat', 'childDeviceName', 'todayScrollCount', 'dailyLimit', 'lastScrollTime'])
           && request.resource.data.lastHeartbeat == request.time
           && validDeviceName())
       );

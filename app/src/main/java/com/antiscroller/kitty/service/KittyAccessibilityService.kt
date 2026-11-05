@@ -16,8 +16,8 @@ import android.os.Looper
 import android.util.Log
 
 import android.view.accessibility.AccessibilityEvent
-
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 
 import android.widget.Toast
 
@@ -165,7 +165,15 @@ class KittyAccessibilityService : AccessibilityService() {
 
     private var lastUpwardScrollTs: Long = 0L
 
-    private val UPWARD_SCROLL_COOLDOWN_MS: Long = 1200L
+    private val UPWARD_SCROLL_COOLDOWN_MS: Long = 250L
+
+    private val DISCRETE_SWIPE_DEBOUNCE_MS: Long = 350L
+
+    private var lastDiscreteSwipeTs: Long = 0L
+
+    private var isSnapchatSpotlightCurrentlyActive: Boolean = false
+
+    private var isYouTubeShortsCurrentlyActive: Boolean = false
 
     private var lastWindowSwitchTs: Long = 0L
 
@@ -189,16 +197,31 @@ class KittyAccessibilityService : AccessibilityService() {
 
 
 
+    private val launcherPackages = mutableSetOf<String>()
+
+    private fun refreshLauncherPackages() {
+        try {
+            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+            val resolveInfos = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packageManager.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()))
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            }
+            for (ri in resolveInfos) {
+                ri.activityInfo?.packageName?.let { launcherPackages.add(it.lowercase()) }
+            }
+            val defaultRi = packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            defaultRi?.activityInfo?.packageName?.let { launcherPackages.add(it.lowercase()) }
+        } catch (_: Exception) {}
+    }
+
     override fun onServiceConnected() {
-
         super.onServiceConnected()
-
         dataManager = ScrollDataManager.getInstance(this)
-
         overlayManager = KittyOverlayManager.getInstance(this)
-
+        refreshLauncherPackages()
         Log.i(TAG, "Kitty Accessibility Service connected and active.")
-
     }
 
 
@@ -239,63 +262,34 @@ class KittyAccessibilityService : AccessibilityService() {
 
 
             when (event.eventType) {
-
-                AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
-
+                AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
+                AccessibilityEvent.TYPE_WINDOWS_CHANGED -> {
                     handleWindowStateChanged(eventPkg, event)
-
                 }
-
                 AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
-
                     handleViewScrolled(eventPkg, event)
-
                 }
-
                 AccessibilityEvent.TYPE_VIEW_CLICKED -> {
-
                     handleViewClicked(eventPkg, event)
-
                 }
-
                 AccessibilityEvent.TYPE_ANNOUNCEMENT,
-
                 AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED,
-
                 AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> {
-
                     // Handled by checkInstagramReelRefreshEvent
-
                 }
-
             }
-
             return
-
         }
-
-
 
         // Track clicks or long-clicks on Clawse in launcher / app drawer
-
         if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED ||
-
             event.eventType == AccessibilityEvent.TYPE_VIEW_LONG_CLICKED) {
-
             trackClawseInteractions(event, eventPkg)
-
         }
 
-
-
         // Intercept tampering in Settings, Package Installer, or Google Play Store
-
         if (isSettingsOrInstaller(eventPkg)) {
-
-            // Each check is ~10 cross-process node queries; coalesce content-change storms (scrolling Settings)
-            // into one trailing check per 150ms, but evaluate window changes (dialogs opening) immediately
             pendingProtectionPkg = eventPkg
-
             if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
                 mainHandler.removeCallbacks(protectionCheckRunnable)
                 protectionCheckRunnable.run()
@@ -303,59 +297,37 @@ class KittyAccessibilityService : AccessibilityService() {
                 isProtectionCheckScheduled = true
                 mainHandler.postDelayed(protectionCheckRunnable, 150L)
             }
-
         }
 
-
-
         // Only hide overlay when a genuine window change moves completely away from monitored apps!
-
-        // Background noise, SystemUI clock/battery updates, notifications, etc. must NEVER hide the overlay!
-
-        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
+            event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
 
             // Home launcher transition: immediately dismiss overlay
-
             if (isLauncherPackage(eventPkg)) {
-
                 currentForegroundPackage = eventPkg
-
                 overlayManager.hideOverlay()
-
                 return
-
             }
 
+            val activePkg = getActiveForegroundPackage()
 
-
-            val activePkg = try {
-
-                rootInActiveWindow?.packageName?.toString()
-
-            } catch (_: Exception) {
-
-                null
-
+            // If the active foreground window is a launcher or outside monitored apps, dismiss overlay!
+            if (activePkg != null) {
+                if (isLauncherPackage(activePkg)) {
+                    currentForegroundPackage = activePkg
+                    overlayManager.hideOverlay()
+                    return
+                }
+                if (dataManager.isPackageMonitored(activePkg)) {
+                    handleWindowStateChanged(activePkg, event)
+                    return
+                }
             }
-
-
-
-            // If the active foreground window is still a monitored app (and not Home), keep the curtain visible!
-
-            if (activePkg != null && !isLauncherPackage(activePkg) && dataManager.isPackageMonitored(activePkg)) {
-
-                return
-
-            }
-
-
 
             // User has genuinely switched away to Home launcher, Chrome, WhatsApp, etc.
-
             currentForegroundPackage = eventPkg
-
             overlayManager.hideOverlay()
-
         }
 
     }
@@ -431,43 +403,105 @@ class KittyAccessibilityService : AccessibilityService() {
 
 
     private fun isLauncherPackage(pkg: String): Boolean {
-
         if (pkg.isEmpty()) return false
-
         val lower = pkg.lowercase()
-
+        if (launcherPackages.contains(lower)) return true
         if (lower.contains("launcher") || lower.contains("home") ||
-
+            lower.contains("quickstep") || lower.contains("pixelsearch") ||
             lower == "com.google.android.apps.nexuslauncher" ||
-
             lower == "com.android.launcher3" ||
-
             lower == "com.sec.android.app.launcher" ||
-
             lower == "com.miui.home" ||
-
+            lower == "com.miui.launcher" ||
             lower == "com.oppo.launcher" ||
-
-            lower == "com.nothing.launcher") {
-
+            lower == "com.coloros.launcher" ||
+            lower == "com.bbk.launcher2" ||
+            lower == "com.vivo.launcher" ||
+            lower == "com.oneplus.launcher" ||
+            lower == "com.motorola.launcher3" ||
+            lower == "com.motorola.home" ||
+            lower == "com.huawei.android.launcher" ||
+            lower == "com.hihonor.android.launcher" ||
+            lower == "com.transsion.hilauncher" ||
+            lower == "com.transsion.xoslauncher" ||
+            lower == "com.asus.launcher" ||
+            lower == "com.nothing.launcher" ||
+            lower == "com.teslacoilsw.launcher") {
             return true
-
         }
+        return try {
+            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+            val defaultLauncher = packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+            if (defaultLauncher != null) {
+                launcherPackages.add(defaultLauncher.lowercase())
+                pkg.equals(defaultLauncher, ignoreCase = true)
+            } else {
+                false
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun isAppInPictureInPicture(packageName: String): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+        try {
+            val windowList = windows ?: return false
+            for (w in windowList) {
+                if (w.isInPictureInPictureMode) {
+                    val root = w.root
+                    val pkg = root?.packageName?.toString()
+                    root?.recycle()
+                    if (pkg.equals(packageName, ignoreCase = true)) return true
+                }
+            }
+        } catch (_: Exception) {}
+        return false
+    }
+
+    private fun getActiveForegroundPackage(): String? {
+        try {
+            val windowList = windows
+            if (!windowList.isNullOrEmpty()) {
+                // Prioritize active or focused TYPE_APPLICATION window that is NOT in Picture-in-Picture
+                for (w in windowList) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && w.isInPictureInPictureMode) {
+                        continue
+                    }
+                    if (w.type == AccessibilityWindowInfo.TYPE_APPLICATION && (w.isFocused || w.isActive)) {
+                        val root = w.root
+                        val pkg = root?.packageName?.toString()
+                        root?.recycle()
+                        if (!pkg.isNullOrEmpty() && !isIgnoredPackage(pkg)) {
+                            return pkg
+                        }
+                    }
+                }
+                // Fallback: any TYPE_APPLICATION window not in PiP
+                for (w in windowList) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && w.isInPictureInPictureMode) {
+                        continue
+                    }
+                    if (w.type == AccessibilityWindowInfo.TYPE_APPLICATION) {
+                        val root = w.root
+                        val pkg = root?.packageName?.toString()
+                        root?.recycle()
+                        if (!pkg.isNullOrEmpty() && !isIgnoredPackage(pkg)) {
+                            return pkg
+                        }
+                    }
+                }
+            }
+        } catch (_: Exception) {}
 
         return try {
-
-            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-
-            val defaultLauncher = packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
-
-            defaultLauncher != null && pkg.equals(defaultLauncher, ignoreCase = true)
-
+            val root = rootInActiveWindow
+            val pkg = root?.packageName?.toString()
+            root?.recycle()
+            pkg
         } catch (_: Exception) {
-
-            false
-
+            null
         }
-
     }
 
 
@@ -913,82 +947,139 @@ class KittyAccessibilityService : AccessibilityService() {
     }
 
     private fun isSnapchatSpotlightActive(): Boolean {
-
-        val root = try { rootInActiveWindow } catch (_: Exception) { null } ?: return false
+        val root = try { rootInActiveWindow } catch (_: Exception) { null }
+        if (root == null) {
+            return isSnapchatSpotlightCurrentlyActive
+        }
 
         try {
-
             val spotlightNodes = root.findAccessibilityNodeInfosByText("Spotlight")
-
             if (spotlightNodes != null && spotlightNodes.isNotEmpty()) {
-
                 for (node in spotlightNodes) {
-
                     val p = node.parent
-
                     val isSelected = node.isSelected || (p != null && p.isSelected)
-
                     p?.recycle()
-
                     node.recycle()
-
-                    if (isSelected) return true
-
+                    if (isSelected) {
+                        isSnapchatSpotlightCurrentlyActive = true
+                        return true
+                    }
                 }
-
             }
 
             val nodes = root.findAccessibilityNodeInfosByViewId("com.snapchat.android:id/ngs_spotlight_icon_container")
-
             if (nodes != null && nodes.isNotEmpty()) {
-
                 for (node in nodes) {
-
                     val isSel = node.isSelected
-
                     node.recycle()
-
-                    if (isSel) return true
-
+                    if (isSel) {
+                        isSnapchatSpotlightCurrentlyActive = true
+                        return true
+                    }
                 }
-
             }
 
             val spotlightPlayerNodes = root.findAccessibilityNodeInfosByViewId("com.snapchat.android:id/spotlight_fullscreen_player")
-
             if (spotlightPlayerNodes != null && spotlightPlayerNodes.isNotEmpty()) {
-
                 for (node in spotlightPlayerNodes) { node.recycle() }
-
+                isSnapchatSpotlightCurrentlyActive = true
                 return true
-
             }
 
             val spotlightFeedNodes = root.findAccessibilityNodeInfosByViewId("com.snapchat.android:id/spotlight_feed")
-
             if (spotlightFeedNodes != null && spotlightFeedNodes.isNotEmpty()) {
-
                 for (node in spotlightFeedNodes) { node.recycle() }
-
+                isSnapchatSpotlightCurrentlyActive = true
                 return true
-
             }
 
+            val operaNodes = root.findAccessibilityNodeInfosByViewId("com.snapchat.android:id/opera_page_view")
+            if (operaNodes != null && operaNodes.isNotEmpty()) {
+                for (node in operaNodes) { node.recycle() }
+                if (isSnapchatSpotlightCurrentlyActive) return true
+            }
         } catch (_: Exception) {
-
-            // ignore
-
+            return isSnapchatSpotlightCurrentlyActive
         } finally {
-
             root.recycle()
-
         }
 
+        isSnapchatSpotlightCurrentlyActive = false
         return false
-
     }
 
+    private fun isYouTubeShortsActive(): Boolean {
+        val root = try { rootInActiveWindow } catch (_: Exception) { null }
+        if (root == null) {
+            return isYouTubeShortsCurrentlyActive
+        }
 
+        try {
+            // 1. Regular video watch panel -> definitely not Shorts
+            val watchPanel = root.findAccessibilityNodeInfosByViewId("com.google.android.youtube:id/watch_panel")
+            if (watchPanel != null && watchPanel.isNotEmpty()) {
+                for (n in watchPanel) n.recycle()
+                isYouTubeShortsCurrentlyActive = false
+                return false
+            }
+
+            // 2. Explicit Shorts container view IDs
+            val shortsIds = listOf(
+                "com.google.android.youtube:id/reel_recycler",
+                "com.google.android.youtube:id/reel_watch_fragment",
+                "com.google.android.youtube:id/reel_watch_fragment_container",
+                "com.google.android.youtube:id/reel_player_overlay",
+                "com.google.android.youtube:id/reel_video_player",
+                "com.google.android.youtube:id/reel_player_view_layout",
+                "com.google.android.youtube:id/shorts_container",
+                "com.google.android.youtube:id/reel_root_view"
+            )
+            for (id in shortsIds) {
+                val nodes = root.findAccessibilityNodeInfosByViewId(id)
+                if (nodes != null && nodes.isNotEmpty()) {
+                    for (n in nodes) n.recycle()
+                    isYouTubeShortsCurrentlyActive = true
+                    return true
+                }
+            }
+
+            // 3. Check for Shorts tab selected in bottom pivot bar
+            val pivotShorts = root.findAccessibilityNodeInfosByText("Shorts")
+            if (pivotShorts != null && pivotShorts.isNotEmpty()) {
+                for (node in pivotShorts) {
+                    val p = node.parent
+                    val isSel = node.isSelected || (p != null && p.isSelected)
+                    p?.recycle()
+                    node.recycle()
+                    if (isSel) {
+                        isYouTubeShortsCurrentlyActive = true
+                        return true
+                    }
+                }
+            }
+
+            // 4. Check for Shorts-specific action buttons: Remix, Audio track, or Dislike button
+            val remixNodes = root.findAccessibilityNodeInfosByText("Remix")
+            if (remixNodes != null && remixNodes.isNotEmpty()) {
+                for (n in remixNodes) n.recycle()
+                isYouTubeShortsCurrentlyActive = true
+                return true
+            }
+
+            val dislikeNodes = root.findAccessibilityNodeInfosByViewId("com.google.android.youtube:id/dislike_button")
+            if (dislikeNodes != null && dislikeNodes.isNotEmpty()) {
+                for (n in dislikeNodes) n.recycle()
+                isYouTubeShortsCurrentlyActive = true
+                return true
+            }
+        } catch (_: Exception) {
+            return isYouTubeShortsCurrentlyActive
+        } finally {
+            root.recycle()
+        }
+
+        return isYouTubeShortsCurrentlyActive
+    }
 
     private fun isFacebookReelsActive(): Boolean {
 
@@ -1043,277 +1134,161 @@ class KittyAccessibilityService : AccessibilityService() {
 
 
     private fun isViewPagerScroll(sourceNode: AccessibilityNodeInfo?): Boolean {
-
         if (sourceNode == null) return false
-
         val cls = sourceNode.className?.toString()?.lowercase() ?: ""
-
         val id = getEntryName(sourceNode)
 
         if (cls.contains("viewpager") || id.contains("view_pager") ||
-
             id.contains("clips") || id.contains("reel") || id.contains("shorts") ||
-
             id.contains("spotlight") || id.contains("fb_shorts")) {
-
             return true
-
         }
 
         var current: AccessibilityNodeInfo? = sourceNode.parent
-
         var depth = 0
-
-        while (current != null && depth < 6) {
-
+        while (current != null && depth < 10) {
             val pId = getEntryName(current)
-
             val pCls = current.className?.toString()?.lowercase() ?: ""
 
             if (pCls.contains("viewpager") || pId.contains("view_pager") ||
-
                 pId.contains("clips") || pId.contains("reel") || pId.contains("shorts") ||
-
-                pId.contains("spotlight") || pId.contains("fb_shorts")) {
-
+                pId.contains("spotlight") || pId.contains("fb_shorts") ||
+                pId.contains("reel_watch_fragment") || pId.contains("reel_player_overlay")) {
                 current.recycle()
-
                 return true
-
             }
-
             val next = current.parent
-
             current.recycle()
-
             current = next
-
             depth++
-
         }
-
         return false
-
     }
 
 
 
     /**
-
-     * Fast check to see if the scrolled view belongs to YouTube Shorts.
-
-     * Rejects YouTube Homepage feed, Search, regular Video Watch Player, and Comments.
-
+     * Fast check to see if the scrolled view belongs to YouTube Shorts (or entire YouTube if enabled).
+     * Rejects regular Video Watch Player, search results, and Comments.
      */
-
     private fun isYouTubeShortsScroll(sourceNode: AccessibilityNodeInfo?): Boolean {
-
         if (sourceNode == null) return false
+
+        // If entire YouTube monitoring is enabled, all non-comment scrolling counts
+        if (dataManager.isYouTubeAllVideosEnabled) {
+            return !isCommentScroll(sourceNode)
+        }
+
+        // Shorts-only mode: reject comments immediately
+        if (isCommentScroll(sourceNode)) return false
 
         val sourceId = sourceNode.viewIdResourceName?.lowercase() ?: ""
 
-
-
-        // Hard reject homepage feed, search results, watch panel, and comments
-
+        // Hard reject regular video watch panel, comments or search results
         if (sourceId.contains("comment") || sourceId.contains("engagement_panel") ||
-
             sourceId.contains("results_recycler_view") || sourceId.contains("feed_filter_bar") ||
-
-            sourceId.contains("elements_recycler_view") || sourceId.contains("pane_fragment") ||
-
-            sourceId.contains("watch_panel") || sourceId.contains("player_view") ||
-
-            sourceId.contains("watch_scroll_view") || sourceId.contains("search")) {
-
+            sourceId.contains("watch_panel") || sourceId.contains("watch_scroll_view") ||
+            sourceId.contains("search")) {
             return false
-
         }
-
-
 
         if (sourceId.contains("reel_recycler") || sourceId.contains("reel_watch_fragment") ||
-
-            sourceId.contains("shorts_container")) {
-
+            sourceId.contains("shorts_container") || sourceId.contains("reel_video_player")) {
             return true
-
         }
-
-
 
         var current: AccessibilityNodeInfo? = sourceNode.parent
-
         var depth = 0
-
-        while (current != null && depth < 6) {
-
+        while (current != null && depth < 10) {
             val pId = current.viewIdResourceName?.lowercase() ?: ""
-
             if (pId.contains("comment") || pId.contains("engagement_panel") ||
-
-                pId.contains("results_recycler_view") || pId.contains("pane_fragment") ||
-
-                pId.contains("watch_panel") || pId.contains("player_view")) {
-
+                pId.contains("results_recycler_view") || pId.contains("watch_panel")) {
                 current.recycle()
-
                 return false
-
             }
-
             if (pId.contains("reel_recycler") || pId.contains("reel_watch_fragment") ||
-
-                pId.contains("shorts_container") || pId.contains("reel_player_overlay")) {
-
+                pId.contains("shorts_container") || pId.contains("reel_player_overlay") ||
+                pId.contains("reel_video_player")) {
                 current.recycle()
-
                 return true
-
             }
-
             val next = current.parent
-
             current.recycle()
-
             current = next
-
             depth++
-
         }
 
-        return false
-
+        // Fallback: If YouTube is currently playing Shorts (e.g. opened from Home page),
+        // any non-comment scroll is part of Shorts
+        return isYouTubeShortsActive()
     }
 
-
-
     /**
-
-     * Fast check to see if the scrolled view belongs to Snapchat Spotlight or Discover short videos.
-
+     * Fast check to see if the scrolled view belongs to Snapchat Spotlight.
      * Rejects Camera (viewfinder/lenses), Chat/Direct messaging, Snap Map, Memories, and Profile.
-
      */
-
     private fun isSnapchatSpotlightScroll(sourceNode: AccessibilityNodeInfo?): Boolean {
-
         if (sourceNode == null) return false
 
-
+        if (isCommentScroll(sourceNode)) return false
 
         val entryName = getEntryName(sourceNode)
-
         val sourceCls = sourceNode.className?.toString()?.lowercase() ?: ""
-
         val sourceDesc = sourceNode.contentDescription?.toString()?.lowercase() ?: ""
 
-
-
         val rejectKeywords = arrayOf(
-
             "camera", "capture", "shutter", "lens", "camera_view", "ar_lens", "viewfinder",
-
             "conversation", "friend_feed", "presence", "chat_message", "message_list", "chat_v3",
-
             "input_bar", "map_view", "snap_map", "profile", "avatar", "settings",
-
-            "memories", "gallery", "camera_roll", "snap_preview", "direct_snap", "story", "opera"
-
+            "memories", "gallery", "camera_roll", "snap_preview", "direct_snap"
         )
-
         for (kw in rejectKeywords) {
-
             if (entryName.contains(kw) || sourceDesc.contains(kw)) {
-
                 return false
-
             }
-
         }
-
         if (entryName == "chat" || entryName.startsWith("chat_") || entryName.endsWith("_chat")) {
-
             return false
-
         }
-
-
 
         val spotlightKeywords = arrayOf(
-
             "spotlight", "ngs_spotlight"
-
         )
-
         for (kw in spotlightKeywords) {
-
             if (entryName.contains(kw) || sourceDesc.contains(kw)) {
-
                 return true
-
             }
-
         }
-
-
 
         var current: AccessibilityNodeInfo? = sourceNode.parent
-
         var depth = 0
-
         while (current != null && depth < 10) {
-
             val pEntry = getEntryName(current)
-
             val pDesc = current.contentDescription?.toString()?.lowercase() ?: ""
-
             for (kw in rejectKeywords) {
-
                 if (pEntry.contains(kw) || pDesc.contains(kw)) {
-
                     current.recycle()
-
                     return false
-
                 }
-
             }
-
             if (pEntry == "chat" || pEntry.startsWith("chat_") || pEntry.endsWith("_chat")) {
-
                 current.recycle()
-
                 return false
-
             }
-
             for (kw in spotlightKeywords) {
-
                 if (pEntry.contains(kw) || pDesc.contains(kw)) {
-
                     current.recycle()
-
                     return true
-
                 }
-
             }
-
             val next = current.parent
-
             current.recycle()
-
             current = next
-
             depth++
-
         }
 
-
-
-        return false
-
+        // Fallback: If Spotlight is active, vertical scroll is on Spotlight!
+        return isSnapchatSpotlightActive()
     }
 
 
@@ -1501,147 +1476,87 @@ class KittyAccessibilityService : AccessibilityService() {
 
 
     private fun handleWindowStateChanged(packageName: String, event: AccessibilityEvent) {
-
-        if (packageName != currentForegroundPackage) {
-
+        // 1. If explicitly a launcher, immediately dismiss overlay
+        if (isLauncherPackage(packageName)) {
             currentForegroundPackage = packageName
-
-            lastInstagramIndex = -1
-
-            lastYouTubeIndex = -1
-
-            lastSnapchatIndex = -1
-
-            lastFacebookIndex = -1
-
-            lastWindowSwitchTs = System.currentTimeMillis()
-
+            overlayManager.hideOverlay()
+            return
         }
 
+        // 2. Determine actual foreground non-PiP application window
+        val activePkg = getActiveForegroundPackage()
+        if (activePkg != null && isLauncherPackage(activePkg)) {
+            currentForegroundPackage = activePkg
+            overlayManager.hideOverlay()
+            return
+        }
 
+        // 3. If monitored app is in PiP while outside, dismiss overlay
+        if (isAppInPictureInPicture(packageName) && (activePkg == null || !dataManager.isPackageMonitored(activePkg))) {
+            overlayManager.hideOverlay()
+            return
+        }
+
+        val targetPackage = if (activePkg != null && dataManager.isPackageMonitored(activePkg)) activePkg else packageName
+
+        if (targetPackage != currentForegroundPackage) {
+            currentForegroundPackage = targetPackage
+            lastInstagramIndex = -1
+            lastYouTubeIndex = -1
+            lastSnapchatIndex = -1
+            lastFacebookIndex = -1
+            lastDiscreteSwipeTs = 0L
+            if (targetPackage != ScrollDataManager.PKG_SNAPCHAT) {
+                isSnapchatSpotlightCurrentlyActive = false
+            }
+            if (targetPackage != ScrollDataManager.PKG_YOUTUBE) {
+                isYouTubeShortsCurrentlyActive = false
+            }
+            lastWindowSwitchTs = System.currentTimeMillis()
+        }
 
         // Monitored packages: Instagram, YouTube, Snapchat, Facebook
-
-        if (dataManager.isPackageMonitored(packageName)) {
-
+        if (dataManager.isPackageMonitored(targetPackage)) {
             dataManager.checkAndPerformMidnightReset()
 
-
-
             val screenHeight = resources.displayMetrics.heightPixels
-
             val dropPercentage = dataManager.getDropPercentage(screenHeight)
-
             if (dropPercentage <= 0.0001f) {
-
                 overlayManager.hideOverlay()
-
             } else {
-
-                if (packageName == ScrollDataManager.PKG_SNAPCHAT) {
-
+                if (targetPackage == ScrollDataManager.PKG_SNAPCHAT) {
                     // For Snapchat specifically: ONLY show curtain if currently on Spotlight (Reels)!
-
                     val isSpotlight = isSnapchatSpotlightActive()
-
                     if (isSpotlight) {
-
                         overlayManager.showOrUpdateOverlay(dropPercentage)
-
                     } else {
-
                         overlayManager.hideOverlay()
-
                     }
-
-                } else {
-
-                    // Position statically on resume/window switch; never animate down from 0
-
+                } else if (targetPackage == ScrollDataManager.PKG_YOUTUBE && !dataManager.isYouTubeAllVideosEnabled) {
+                    // For YouTube in Shorts-only mode: ONLY show curtain if on Shorts screen!
+                    val isShorts = isYouTubeShortsActive()
+                    if (isShorts) {
                         overlayManager.showOrUpdateOverlay(dropPercentage)
-
+                    } else {
+                        overlayManager.hideOverlay()
+                    }
+                } else {
+                    // Position statically on resume/window switch; never animate down from 0
+                    overlayManager.showOrUpdateOverlay(dropPercentage)
                 }
-
             }
-
             return
-
         }
-
-
-
-        // Home launcher transition: immediately dismiss overlay
-
-        if (isLauncherPackage(packageName)) {
-
-            currentForegroundPackage = packageName
-
-            overlayManager.hideOverlay()
-
-            return
-
-        }
-
-
 
         // Check for Settings uninstall/force-stop protection
-
-        if (isSettingsOrInstaller(packageName)) {
-
-            checkAndApplyUninstallProtection(packageName)
-
+        if (isSettingsOrInstaller(targetPackage)) {
+            checkAndApplyUninstallProtection(targetPackage)
             overlayManager.hideOverlay()
-
             return
-
         }
-
-
-
-        // Before hiding overlay, check if active window is still a monitored package
-
-        // (handles transient popups, system dialogs, volume overlays, back gestures)
-
-        val activePkg = try {
-
-            rootInActiveWindow?.packageName?.toString()
-
-        } catch (_: Exception) {
-
-            null
-
-        }
-
-
-
-        if (activePkg != null && !isLauncherPackage(activePkg) && dataManager.isPackageMonitored(activePkg)) {
-
-            currentForegroundPackage = activePkg
-
-            lastWindowSwitchTs = System.currentTimeMillis()
-
-            dataManager.checkAndPerformMidnightReset()
-
-            val screenHeight = resources.displayMetrics.heightPixels
-
-            val dropPercentage = dataManager.getDropPercentage(screenHeight)
-
-            if (dropPercentage > 0.0001f) {
-
-                overlayManager.showOrUpdateOverlay(dropPercentage)
-
-                return
-
-            }
-
-        }
-
-
 
         // Outside monitored apps: hide overlay
-
         overlayManager.hideOverlay()
-
     }
 
 
@@ -1699,19 +1614,8 @@ class KittyAccessibilityService : AccessibilityService() {
 
 
             if (!isAllowed) {
-
-                if (packageName == ScrollDataManager.PKG_SNAPCHAT) {
-
-                    // For Snapchat: if scrolling on a non-spotlight screen (Chat, Stories list, Camera), ensure overlay is hidden
-
-                    overlayManager.hideOverlay()
-
-                }
-
                 Log.i(TAG, "Scroll ignored: Not on allowed target screen (pkg=$packageName)")
-
                 return
-
             }
 
 
@@ -1808,6 +1712,10 @@ class KittyAccessibilityService : AccessibilityService() {
 
             val lastIndex = getPkgIndex()
 
+            if (packageName == ScrollDataManager.PKG_YOUTUBE) {
+                Log.w(TAG, "YT_SCROLL: dy=$deltaY, dx=$deltaX, from=$fromIndex, to=${event.toIndex}, count=${event.itemCount}, lastIndex=$lastIndex, isAllowed=$isAllowed, srcId=${source?.viewIdResourceName}")
+            }
+
             // 1. PULL-TO-REFRESH ON INSTAGRAM REELS:
             // When user pulls down on Instagram Reels, deltaY is negative (dy < -15).
             // This is ONLY a refresh if user is at the top reel (lastInstagramIndex == 0 || fromIndex == 0) and in Reels,
@@ -1829,7 +1737,7 @@ class KittyAccessibilityService : AccessibilityService() {
             }
 
             // 2. CRITICAL: SCROLLING UP (backwards/upward swipe to previous content) MUST NEVER PULL CURTAIN DOWN!
-            if (deltaY < -10) {
+            if (deltaY < -60) {
                 lastUpwardScrollTs = System.currentTimeMillis()
                 Log.i(TAG, "Scroll ignored: User scrolled UP (dy=$deltaY)")
                 if (fromIndex >= 0) {
@@ -1839,23 +1747,21 @@ class KittyAccessibilityService : AccessibilityService() {
             }
 
             // 3. CRITICAL: SETTLE / REBOUND ANIMATION PROTECTION
-            // Android ViewPager / RecyclerView emits a positive delta (+dy) 100-300ms after an upward swipe
+            // Android ViewPager / RecyclerView emits a positive delta (+dy) 100-250ms after an upward swipe
             // as the view settles into the previous page. This must NEVER be treated as a forward scroll!
             val now = System.currentTimeMillis()
             if (now - lastUpwardScrollTs < UPWARD_SCROLL_COOLDOWN_MS) {
                 Log.i(TAG, "Scroll ignored: Rebound/settle from recent upward swipe (dy=$deltaY, dt=${now - lastUpwardScrollTs}ms)")
-                if (fromIndex >= 0) {
-                    updatePkgIndex(fromIndex)
-                }
                 return
             }
 
-            val isInstagram = packageName == ScrollDataManager.PKG_INSTAGRAM
-            val isInstagramHomeFeed = isInstagram && !isInstagramReels(source)
+            val isInstagramHomeFeed = packageName == ScrollDataManager.PKG_INSTAGRAM && !isInstagramReels(source)
+            val isYouTubeContinuousFeed = packageName == ScrollDataManager.PKG_YOUTUBE && dataManager.isYouTubeAllVideosEnabled && !isYouTubeShortsActive()
+            val isContinuousFeed = isInstagramHomeFeed || isYouTubeContinuousFeed
 
             val pixelsToAdd: Float
-            if (isInstagramHomeFeed) {
-                // Continuous scrolling on Instagram Home Feed: add actual finger scroll distance
+            if (isContinuousFeed) {
+                // Continuous scrolling on Feed: add actual finger scroll distance
                 if (deltaY > 15) {
                     pixelsToAdd = deltaY.toFloat()
                     if (fromIndex >= 0) {
@@ -1865,43 +1771,44 @@ class KittyAccessibilityService : AccessibilityService() {
                     return
                 }
             } else {
-                // Discrete full-screen reel / shorts pagers (Instagram Reels, YouTube Shorts, Snapchat Spotlight, FB Reels)
-                // 4. CRITICAL: INDEX REGRESSION OR NON-ADVANCEMENT CHECK for discrete pagers
-                if (fromIndex >= 0 && lastIndex >= 0 && fromIndex <= lastIndex) {
-                    updatePkgIndex(fromIndex)
-                    Log.i(TAG, "Scroll ignored: Page did not advance forward ($lastIndex -> $fromIndex, dy=$deltaY)")
-                    return
-                }
-
-                if (fromIndex >= 0 && isViewPagerScroll(source)) {
+                // Discrete full-screen reel / shorts / spotlight pagers (Instagram Reels, YouTube Shorts, Snapchat Spotlight, FB Reels)
+                if (fromIndex >= 0) {
+                    // Pager HAS adapter index (Instagram Reels, YouTube Shorts)
                     if (lastIndex < 0) {
+                        // First reel seen after entering
                         updatePkgIndex(fromIndex)
                         return
-                    }
-                    if (fromIndex > lastIndex) {
-                        // Index can jump (e.g. profile reel opened at grid position N); never charge more than one reel per event
+                    } else if (fromIndex > lastIndex) {
+                        // Forward page advance!
                         updatePkgIndex(fromIndex)
+                        lastDiscreteSwipeTs = now
                         pixelsToAdd = screenHeight * 0.85f
-                        Log.i(TAG, "Reel page advanced: $lastIndex -> $fromIndex (+$pixelsToAdd px)")
-                    } else {
+                        Log.i(TAG, "Reel page advanced by index on $packageName ($lastIndex -> $fromIndex, +$pixelsToAdd px)")
+                    } else if (fromIndex < lastIndex) {
+                        // Backward navigation (e.g. reel 3 back to 2): update index, NEVER drop curtain
                         updatePkgIndex(fromIndex)
+                        Log.i(TAG, "Scroll ignored: Backward page navigation on $packageName ($lastIndex -> $fromIndex)")
                         return
-                    }
-                } else if (deltaY > 15) {
-                    pixelsToAdd = deltaY.toFloat()
-                    if (fromIndex >= 0) {
-                        updatePkgIndex(fromIndex)
-                    }
-                } else if (packageName == ScrollDataManager.PKG_SNAPCHAT || packageName == ScrollDataManager.PKG_FACEBOOK || packageName == ScrollDataManager.PKG_FACEBOOK_LITE) {
-                    // Discrete page snap fallback: only if deltaY >= 0 and not in upward cooldown
-                    if (deltaY >= 0) {
-                        pixelsToAdd = screenHeight * 0.75f
-                        Log.i(TAG, "Discrete page advance on $packageName (+$pixelsToAdd px)")
                     } else {
+                        // fromIndex == lastIndex: User is STILL on the same reel/short!
+                        // (e.g. pulled up slightly without loading next short, or snap back)
+                        // MUST NOT DROP CURTAIN!
                         return
                     }
                 } else {
-                    return
+                    // Pager DOES NOT have adapter index (fromIndex == -1, e.g. Snapchat Spotlight)
+                    if (deltaY > 30) {
+                        if (now - lastDiscreteSwipeTs > DISCRETE_SWIPE_DEBOUNCE_MS) {
+                            lastDiscreteSwipeTs = now
+                            pixelsToAdd = screenHeight * 0.85f
+                            Log.i(TAG, "Discrete swipe gesture on $packageName (+$pixelsToAdd px, dy=$deltaY)")
+                        } else {
+                            // Ongoing fling from same swipe gesture; ignore intra-swipe scroll slices
+                            return
+                        }
+                    } else {
+                        return
+                    }
                 }
             }
 
@@ -1966,23 +1873,16 @@ class KittyAccessibilityService : AccessibilityService() {
 
 
             if (isSpotlightTap) {
-
+                isSnapchatSpotlightCurrentlyActive = true
                 lastSnapchatIndex = 0
-
                 val screenHeight = resources.displayMetrics.heightPixels
-
                 val dropPercentage = dataManager.getDropPercentage(screenHeight)
-
                 if (dropPercentage > 0.0001f) {
-
                     overlayManager.showOrUpdateOverlay(dropPercentage)
-
                 }
-
             } else if (isOtherSnapchatTab) {
-
+                isSnapchatSpotlightCurrentlyActive = false
                 overlayManager.hideOverlay()
-
             }
 
             return
@@ -2009,7 +1909,29 @@ class KittyAccessibilityService : AccessibilityService() {
 
         if (packageName != ScrollDataManager.PKG_YOUTUBE) return
 
+        val entryId = getEntryName(source)
+        val desc = contentDesc.ifEmpty { source.contentDescription?.toString()?.lowercase() ?: "" }
+        val txt = text.ifEmpty { source.text?.toString()?.lowercase() ?: "" }
 
+        val isShortsTap = entryId.contains("shorts") || desc.contains("shorts") || txt.contains("shorts")
+        val isOtherYouTubeTab = entryId.contains("home") || desc.contains("home") || txt == "home" ||
+                                desc.contains("subscriptions") || txt == "subscriptions" ||
+                                desc.contains("you") || txt == "you" || desc.contains("library")
+
+        if (isShortsTap) {
+            isYouTubeShortsCurrentlyActive = true
+            lastYouTubeIndex = 0
+            val screenHeight = resources.displayMetrics.heightPixels
+            val dropPercentage = dataManager.getDropPercentage(screenHeight)
+            if (dropPercentage > 0.0001f) {
+                overlayManager.showOrUpdateOverlay(dropPercentage)
+            }
+            return
+        } else if (isOtherYouTubeTab && !dataManager.isYouTubeAllVideosEnabled) {
+            isYouTubeShortsCurrentlyActive = false
+            overlayManager.hideOverlay()
+            return
+        }
 
         try {
 
@@ -2475,20 +2397,23 @@ class KittyAccessibilityService : AccessibilityService() {
 
             if (!isTamperingTarget) return
 
-
-
             lastProtectionTriggerTs = now
 
+            val isForceStopOrClear = screenTexts.any { text ->
+                text.contains("force stop") || text.contains("forzar detención") ||
+                text.contains("arrêt forcé") || text.contains("beenden erzwingen") ||
+                text.contains("clear storage") || text.contains("clear data") ||
+                text.contains("delete data") || text.contains("clear cache") ||
+                text.contains("misbehave")
+            }
 
+            val eventType = if (isForceStopOrClear) GuardianAlertManager.EVENT_FORCE_STOP_ATTEMPT else GuardianAlertManager.EVENT_UNINSTALL_ATTEMPT
+            val eventDetails = if (isForceStopOrClear) "Force stop or data clear attempt intercepted in $eventPkg" else "Uninstall or tamper attempt intercepted in $eventPkg"
 
             GuardianAlertManager.sendAlert(
-
                 applicationContext,
-
-                GuardianAlertManager.EVENT_UNINSTALL_ATTEMPT,
-
-                "Uninstall or tamper attempt intercepted in $eventPkg"
-
+                eventType,
+                eventDetails
             )
 
 

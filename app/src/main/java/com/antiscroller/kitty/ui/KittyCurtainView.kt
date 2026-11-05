@@ -198,6 +198,44 @@ class KittyCurtainView @JvmOverloads constructor(
             speechTextColor = Color.parseColor("#1E1C2E"),
             poleWoodColor = Color.parseColor("#76513A"),
             poleOutlineColor = Color.parseColor("#1E1C2E")
+        ),
+        TONI(
+            key = "toni",
+            displayName = "Toni",
+            furColor = Color.parseColor("#1C1A24"),
+            furDarkColor = Color.parseColor("#121118"),
+            innerEarColor = Color.parseColor("#76FF03"),
+            pawColor = Color.parseColor("#1C1A24"),
+            pawPadColor = Color.parseColor("#121118"),
+            curtainBodyColor = Color.parseColor("#181622"),
+            curtainStripeColor = Color.parseColor("#3376FF03"),
+            eyeColor = Color.parseColor("#76FF03"),
+            eyeHighlightColor = Color.WHITE,
+            noseColor = Color.parseColor("#76FF03"),
+            strokeColor = Color.parseColor("#0C0A10"),
+            speechBubbleBg = Color.parseColor("#1C1A24"),
+            speechTextColor = Color.parseColor("#76FF03"),
+            poleWoodColor = Color.parseColor("#423229"),
+            poleOutlineColor = Color.parseColor("#0C0A10")
+        ),
+        CYPHER(
+            key = "cypher",
+            displayName = "Cypher",
+            furColor = Color.parseColor("#FCEBD2"),
+            furDarkColor = Color.parseColor("#3E3330"),
+            innerEarColor = Color.parseColor("#00E676"),
+            pawColor = Color.parseColor("#FCEBD2"),
+            pawPadColor = Color.parseColor("#3E3330"),
+            curtainBodyColor = Color.parseColor("#212121"),
+            curtainStripeColor = Color.parseColor("#3300E676"),
+            eyeColor = Color.parseColor("#00E676"),
+            eyeHighlightColor = Color.WHITE,
+            noseColor = Color.parseColor("#00E676"),
+            strokeColor = Color.parseColor("#1A1A1A"),
+            speechBubbleBg = Color.parseColor("#212121"),
+            speechTextColor = Color.parseColor("#00E676"),
+            poleWoodColor = Color.parseColor("#5A453A"),
+            poleOutlineColor = Color.parseColor("#14100D")
         )
     }
 
@@ -233,6 +271,8 @@ class KittyCurtainView @JvmOverloads constructor(
     private var salmonBitmap: Bitmap? = null
     private var katrinaBitmap: Bitmap? = null
     private var casperBitmap: Bitmap? = null
+    private var toniBitmap: Bitmap? = null
+    private var cypherBitmap: Bitmap? = null
 
     // Loaf bitmap for full curtain lock (custom per-breed pixel-art cat loaf)
     private var loafBitmap: Bitmap? = null
@@ -302,6 +342,8 @@ class KittyCurtainView @JvmOverloads constructor(
             "salmon" -> CatBreed.SALMON
             "katrina" -> CatBreed.KATRINA
             "casper" -> CatBreed.CASPER
+            "toni" -> CatBreed.TONI
+            "cypher" -> CatBreed.CYPHER
             else -> CatBreed.GINGER
         }
 
@@ -312,7 +354,9 @@ class KittyCurtainView @JvmOverloads constructor(
             (newBreed == CatBreed.SALMON && salmonBitmap == null) ||
             (newBreed == CatBreed.KATRINA && katrinaBitmap == null) ||
             (newBreed == CatBreed.CASPER && casperBitmap == null) ||
-            (newBreed != CatBreed.SATURN && newBreed != CatBreed.ROLEX && newBreed != CatBreed.SALMON && newBreed != CatBreed.KATRINA && newBreed != CatBreed.CASPER && bodyBitmap == null)
+            (newBreed == CatBreed.TONI && toniBitmap == null) ||
+            (newBreed == CatBreed.CYPHER && cypherBitmap == null) ||
+            (newBreed != CatBreed.SATURN && newBreed != CatBreed.ROLEX && newBreed != CatBreed.SALMON && newBreed != CatBreed.KATRINA && newBreed != CatBreed.CASPER && newBreed != CatBreed.TONI && newBreed != CatBreed.CYPHER && bodyBitmap == null)
 
         currentBreed = newBreed
 
@@ -366,6 +410,10 @@ class KittyCurtainView @JvmOverloads constructor(
             katrinaBitmap = BitmapFactory.decodeResource(resources, R.drawable.kitty_katrina_0, options)
         } else if (currentBreed == CatBreed.CASPER) {
             casperBitmap = BitmapFactory.decodeResource(resources, R.drawable.kitty_casper_0, options)
+        } else if (currentBreed == CatBreed.TONI) {
+            toniBitmap = BitmapFactory.decodeResource(resources, R.drawable.kitty_toni_0, options)
+        } else if (currentBreed == CatBreed.CYPHER) {
+            cypherBitmap = BitmapFactory.decodeResource(resources, R.drawable.kitty_cypher_0, options)
         } else {
             val isTabby = currentBreed == CatBreed.TABBY
             val bodyRes = if (isTabby) R.drawable.kitty_black_body else R.drawable.kitty_orange_body
@@ -384,6 +432,8 @@ class KittyCurtainView @JvmOverloads constructor(
             CatBreed.SALMON -> R.drawable.kitty_salmon_loaf
             CatBreed.KATRINA -> R.drawable.kitty_katrina_loaf
             CatBreed.CASPER -> R.drawable.kitty_casper_loaf
+            CatBreed.TONI -> R.drawable.kitty_toni_loaf
+            CatBreed.CYPHER -> R.drawable.kitty_cypher_loaf
         }
         loafBitmap = BitmapFactory.decodeResource(resources, loafRes, options)
     }
@@ -484,16 +534,23 @@ class KittyCurtainView @JvmOverloads constructor(
         val isSalmon = currentBreed == CatBreed.SALMON
         val isKatrina = currentBreed == CatBreed.KATRINA
         val isCasper = currentBreed == CatBreed.CASPER
+        val isToni = currentBreed == CatBreed.TONI
+        val isCypher = currentBreed == CatBreed.CYPHER
         val catW = if (isSaturn) (totalW * 0.28f).coerceIn(240f, 320f) else (totalW * 0.22f).coerceIn(210f, 270f)
         // Aspect ratio:
         // Saturn is 588x587 (~1.0)
         // Rolex is 280x475 (~0.589)
         // Salmon & Katrina is 280x510 (~0.549, full-length tail)
         // Ginger/Tabby is 628x1162 (~0.540)
+        // Toni is 850x1482 (~0.574)
+        // Cypher is 406x1065 (~0.381)
         val catH = when {
             isSaturn -> catW * (587f / 588f)
             isRolex -> (catW / 0.589f)
             isSalmon || isKatrina -> (catW / 0.549f)
+            isCasper -> (catW / 0.540f)
+            isToni -> (catW / 0.574f)
+            isCypher -> (catW / 0.381f)
             else -> (catW / 0.540f)
         }
 
@@ -502,11 +559,15 @@ class KittyCurtainView @JvmOverloads constructor(
         // Rolex: stick y=30..47 in 475 height space
         // Salmon & Katrina: stick y=30..47 in 510 height space
         // Ginger/Tabby: stick y=28..76 in 1162 height space
+        // Toni: stick y=40..110 in 1482 height space
+        // Cypher: stick y=30..75 in 1065 height space
         val stickTopRatio = when {
             isSaturn -> (18f / 587f)
             isRolex -> (30f / 475f)
             isSalmon || isKatrina -> (30f / 510f)
             isCasper -> (14f / 622f)
+            isToni -> (40f / 1482f)
+            isCypher -> (30f / 1065f)
             else -> (28f / 1162f)
         }
         val stickBotRatio = when {
@@ -514,6 +575,8 @@ class KittyCurtainView @JvmOverloads constructor(
             isRolex -> (47f / 475f)
             isSalmon || isKatrina -> (47f / 510f)
             isCasper -> (56f / 622f)
+            isToni -> (110f / 1482f)
+            isCypher -> (75f / 1065f)
             else -> (76f / 1162f)
         }
 
@@ -638,6 +701,8 @@ class KittyCurtainView @JvmOverloads constructor(
             CatBreed.SALMON -> salmonBitmap
             CatBreed.KATRINA -> katrinaBitmap
             CatBreed.CASPER -> casperBitmap
+            CatBreed.TONI -> toniBitmap
+            CatBreed.CYPHER -> cypherBitmap
             else -> bodyBitmap
         }
 
@@ -655,6 +720,8 @@ class KittyCurtainView @JvmOverloads constructor(
             CatBreed.SALMON -> salmonBitmap
             CatBreed.KATRINA -> katrinaBitmap
             CatBreed.CASPER -> casperBitmap
+            CatBreed.TONI -> toniBitmap
+            CatBreed.CYPHER -> cypherBitmap
             else -> bodyBitmap
         }
         if (bmp != null) {

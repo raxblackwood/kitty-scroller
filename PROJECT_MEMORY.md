@@ -621,3 +621,130 @@ Anti-doomscrolling Android app dropping an animated kitten curtain over Instagra
   - Lint errors 5 to 0: removed redundant `onBackPressed` override, unused malformed string, `compileSdk` 36. `MainActivity` clears its handler on destroy.
   - E2E on phone (clean uninstall + reinstall, permissions and device admin re-granted via adb): two hard flings now drop the curtain in one continuous motion (138 to 399px over ~600ms, no stalls), 1 janky frame of 1279.
   - Built `dist/Clawse-v1.0.46-release.aab/.apk`; phone runs the release-key APK with today's count reset to 0.
+- v1.0.47 Release Bundle (versionCode 48): Guardian Alerts role chooser.
+  - Root cause: both roles (guardian phone generates a code; protected phone enters it) are implemented in `GuardianLinkManager.kt`, and the code-generating dialog (`showPairChildPhoneDialog`) and its trigger button (`btnPairChildPhone`) only exist in the legacy, never-shown `activity_main.xml`/`ActivityMainBinding` (inflated but never passed to `setContentView`). The two live themes (`activity_main_light.xml`, `activity_main_pixel.xml`) kept only the "enter code" side of the Guardian Alerts card, so two installs showed the identical "Link" -> "Enter Guardian Code" dialog with nothing able to produce a code.
+  - Fix: `btnConfigGuardianEndpoint`'s click listener (wired separately for light and dark themes) now opens `showGuardianRoleChooserDialog()` first when no child-link exists yet, asking "Which phone is this?" with "This is the Guardian's phone" (reuses the already-working `showPairChildPhoneDialog`) vs "This is the phone to protect" (existing enter-code dialog). Already-linked phones skip straight to the existing edit flow.
+  - Updated the "Enter Guardian Code" dialog's instructions to describe the chooser instead of the nonexistent "Show Pairing Code" button.
+  - Bumped release `versionCode` to 48 and `versionName` to "1.0.47" in `app/build.gradle.kts`.
+  - Compiled signed release Android App Bundle (`dist/Clawse-v1.0.47-release.aab`) and release APK (`dist/Clawse-v1.0.47-release.apk`); cert SHA-256 matches `keystore/release.jks`.
+  - Debug build (same release key) clean-installed on phone `000693485000641` to verify compilation; the old app had a mismatched signature so it was uninstalled first, wiping local PIN/settings/guardian-link data on-device.
+  - Not yet visually device-verified (the role chooser dialog itself wasn't tapped through on-device). Still missing: a persistent "manage my linked phones" view in the live themes (list/unlink paired devices) — the guardian side can generate and pair codes but has no on-screen status list afterward.
+- v1.0.51 Release Bundle (versionCode 52): Guardian Top Container Transplant & Light Theme Badge Styling:
+  - Fixed Guardian card dynamic relocation: added dedicated top container (`containerTopGuardian`) above `cardHeroFocus` and bottom protection container (`containerBottomGuardian`) in `activity_main_light.xml` and `activity_main_pixel.xml`.
+  - Updated `adjustGuardianCardPosition(isGuardianMode)` in `MainActivity.kt` to transplant `cardGuardianProtection` between `containerBottomGuardian` and `containerTopGuardian`.
+  - This eliminated cross-parent sibling index failures and pins the Guardian surveillance dashboard directly to the very top on Guardian devices.
+  - Refined Sticker Pop theme contrast and badge styling on Light theme: eliminated neon green text clash on the pink card background by using `statusLine()` SpannableString (coloring only the bullet while keeping text in high-contrast `@color/sticker_ink`).
+  - Swapped out dark mode badge `@drawable/bg_security_badge` on light mode in favor of authentic Sticker Pop pill `@drawable/bg_sticker_active_pill` with dark ink text for "Within Budget", and newly created `@drawable/bg_sticker_badge_limit_reached` (soft coral red with 2dp ink border) for "Limit Reached".
+  - Bumped release `versionCode` to 52 and `versionName` to "1.0.51" in `app/build.gradle.kts`.
+  - Compiled signed production Android App Bundle (`dist/Clawse-v1.0.51-release.aab`, 11.05 MB) for Google Play Store upload.
+  - Compiled signed release APKs (`dist/Clawse-v1.0.51-release.apk` and `dist/ClawseGuardian-v1.0.51-release.apk`).
+  - Installed both updated builds onto physical device `000693485000641` via ADB and verified on-screen top positioning.
+- v1.0.50 Release Bundle (versionCode 51): Authentic 50% Cat Vocalization & Audio Volume Reduction.
+  - Replaced muffled low-frequency purr at 50% curtain drop with an authentic, crystal-clear British Shorthair feline vocalization (`app/src/main/res/raw/cat_purr_normal.wav`, 1217 Hz, 44.1kHz 16-bit PCM stereo) so the warning sounds unmistakably like a cat through phone speakers.
+  - Reduced default sound volume by 25%: lowered SoundPool playback stream multipliers in `CatPurrSoundManager.kt` from 0.90f/0.95f to 0.65f/0.70f, and scaled `cat_purr_angry.wav` audio samples by 25% (0.75x factor).
+  - Updated audio preview buttons in Light and Pixel theme settings to "Test 50% Meow" and "Test 75% Growl".
+  - Bumped release `versionCode` to 51 and `versionName` to "1.0.50" in `app/build.gradle.kts`.
+  - Compiled signed production Android App Bundle (`dist/Clawse-v1.0.50-release.aab`, 11.05 MB) and release APKs (`dist/Clawse-v1.0.50-release.apk` and `dist/ClawseGuardian-v1.0.50-release.apk`).
+  - Executed full clean install on connected phone `000693485000641`: wiped older packages (`com.clawse.app` and `com.clawse.guardian`), installed fresh v1.0.50 APKs, granted notifications, overlay permissions, and accessibility service hooks.
+- v1.0.49 Release Bundle (versionCode 50): Dynamic Guardian Tab Top Positioning & Play Store Release Bundle.
+  - Implemented dynamic card repositioning `adjustGuardianCardPosition(isGuardianMode)` in `MainActivity.kt`: when Guardian Mode is activated (`guardianModeLinkCodes.isNotEmpty()`), the Guardian surveillance card (`cardGuardianProtection`) is automatically moved to the very top of the layout (immediately before `cardHeroFocus`), placing child surveillance front-and-center while retaining local focus features below.
+  - When Guardian Mode is not active (e.g. child mode or unlinked solo user), `cardGuardianProtection` rests in its default position immediately above `cardDeviceOwner`.
+  - Bumped release `versionCode` to 50 and `versionName` to "1.0.49" in `app/build.gradle.kts`.
+  - Compiled signed production Android App Bundle (`dist/Clawse-v1.0.49-release.aab`, 11.48 MB) using release keystore for Google Play Store upload.
+  - Compiled signed release APKs `dist/Clawse-v1.0.49-release.apk` (standard child/solo) and `dist/ClawseGuardian-v1.0.49-release.apk` (guardian companion).
+- v1.0.48 Bug Fix: Guardian Role Chooser & Action Listener Restoration
+  - Root cause of missing role choice: `btnConfigGuardianEndpoint` in both `setupLightThemeListeners` and `setupPixelThemeListeners` was calling `showConfigureGuardianEndpointDialog()` directly rather than `showGuardianRoleChooserDialog()`. This forced both apps into the "Enter Code" screen with neither device able to generate a pairing code.
+  - Rewired `btnConfigGuardianEndpoint` across all themes to `showGuardianRoleChooserDialog()`.
+  - Removed target bypass in `showGuardianRoleChooserDialog()` so users can always choose or change roles explicitly ("This is the Guardian's phone" vs "This is the phone to protect").
+  - Wired all missing Guardian surveillance action listeners across Light and Dark themes: `btnGuardianPairAnother` (`showPairChildPhoneDialog`), `btnUnlinkChildPhone` (`showUnlinkChildPhoneDialog`), `btnSendTestGuardianAlert` (`sendTestGuardianAlert`), and `btnUnlinkGuardianChild` (`showUnlinkFromGuardianDialog`).
+  - Rebuilt and re-installed both `dist/Clawse-v1.0.48-release.apk` and `dist/ClawseGuardian-v1.0.48-release.apk` onto the connected phone.
+- v1.0.48 Dual App Companion Setup: Dedicated "Clawse Guardian" package for side-by-side home screen and app drawer operation.
+  - Due to Nothing OS restricting cloned apps (User 999) to OEM-whitelisted messaging apps and Android 15 Private Space hiding User 10 behind biometric lock containers, configured dynamic build parameters `-PappId=com.clawse.guardian` and `-PappName="Clawse Guardian"`.
+  - Added `com.clawse.guardian` client registration directly to `app/google-services.json` so both apps seamlessly communicate with Firebase Firestore, Auth, and Cloudflare Worker push relay.
+  - Successfully compiled `dist/ClawseGuardian-v1.0.48-release.apk` and installed it onto the device via ADB.
+  - Both "Clawse" (child/protected mode) and "Clawse Guardian" (guardian surveillance mode) now sit side-by-side in the main user profile app drawer.
+  - Resolved missing notification delivery root cause: notification channel `guardian_alerts` was only created inside the pair dialog, causing cold/background FCM pushes on Android 8+ to be dropped by the OS, and `dataManager.isChildModeEnabled` was never set on claiming a code, causing `GuardianAlertManager` to drop all tamper alerts.
+  - Enforced notification channel creation on application startup in `MainActivity.onCreate()` and prompt `POST_NOTIFICATIONS` runtime permission whenever Guardian or Child protection is active.
+  - Added new high-priority alert type `LIMIT_REACHED` in `GuardianAlertManager`, `GuardianMessagingService`, and Cloudflare Worker relay (`worker/src/index.js`), delivering an instant FCM push when the child hits their daily limit.
+  - Deployed updated Cloudflare Worker relay to `https://clawback-guardian.clawback-guardian-worker.workers.dev`.
+  - Updated `firestore.rules` allowing child devices to record `todayScrollCount`, `dailyLimit`, and `lastScrollTime` in `links/{code}`, and deployed rules to Firebase (`clawse-app`).
+  - Implemented live child telemetry sync in `ScrollDataManager.kt` (debounced every 10s during active scrolling, forced immediately upon hitting the budget).
+  - Built real-time Firestore snapshot listener in `GuardianLinkManager.listenToGuardianLinks` driving live UI updates on the guardian device without polling.
+  - Redesigned Guardian Alerts section in both `activity_main_light.xml` (Sticker Pop) and `activity_main_pixel.xml` (Midnight OLED):
+    - When acting as Guardian: displays dedicated "Guardian Mode" surveillance dashboard with child device name, live connection status dot, today's reel count (`45 / 100 reels today`), visual progress bar, budget status badge, "Link Another" button, and "Unlink" button.
+    - When acting as Protected Child: displays "Protected Phone" card with guardian link code, protection status dot, "Send Test Alert" button, and "Unlink" button.
+    - Preserved complete optionality: guardian phone continues to run its own local anti-doomscrolling focus limits and curtain while maintaining child surveillance in the Guardian section.
+  - Bumped release `versionCode` to 49 and `versionName` to "1.0.48" in `app/build.gradle.kts`.
+  - Compiled signed release Android App Bundle (`dist/Clawse-v1.0.48-release.aab`) and release APK (`dist/Clawse-v1.0.48-release.apk`).
+  - Clean-installed and launched release APK directly on connected physical device via ADB.
+- v1.0.52: Snapchat Spotlight scroll preservation, YouTube Shorts detection & Homepage toggle, and Home transition overlay fix.
+  - Snapchat Spotlight Scroll Fix:
+    - Root cause: `isSnapchatSpotlightScroll` previously rejected scrolls that lacked "spotlight" in their view ID, and called `overlayManager.hideOverlay()`.
+    - This dismissed the curtain mid-scroll and left it hidden when switching back to Instagram.
+    - Removed `overlayManager.hideOverlay()` call from `handleViewScrolled` so scroll events never kill the curtain.
+    - Stripped `"story"` and `"opera"` from Snapchat `rejectKeywords` (Snapchat executes Spotlight inside its Opera multimedia engine).
+    - Added fallback to `isSnapchatSpotlightActive()` during vertical scrolls.
+  - YouTube Shorts Detection & Scroll Fix:
+    - Root cause: `isYouTubeShortsScroll` previously rejected views containing `elements_recycler_view`, `pane_fragment`, or `player_view`, which are standard host components in modern YouTube Shorts.
+    - Created robust `isYouTubeShortsActive()` inspector detecting Shorts containers, selected pivot tab, remix and dislike controls.
+    - Expanded `isViewPagerScroll` depth to 10 and added `ScrollDataManager.PKG_YOUTUBE` to discrete page snap fallback so discrete swipes always advance the curtain down.
+  - YouTube-to-Home Persistence Fix:
+    - Root cause: Android 11+ package visibility restrictions blocked resolving the system launcher via `packageManager.resolveActivity` without `<queries>`.
+    - Additionally, YouTube entering Picture-in-Picture (PiP) left an active window on screen, preventing dismissal.
+    - Added `<queries>` intent filter in `AndroidManifest.xml` for `CATEGORY_HOME`.
+    - Added `getActiveForegroundPackage()` inspecting the interactive window stack and skipping `isInPictureInPictureMode` windows.
+    - Routed `AccessibilityEvent.TYPE_WINDOWS_CHANGED` alongside `TYPE_WINDOW_STATE_CHANGED` to instantly detect transitions back to Home launcher or non-monitored apps.
+  - Configurable YouTube Scope Toggle:
+    - Added user-facing toggle `switchYouTubeAllVideos` ("Cover All YouTube (Feed & Videos)") under YouTube switch across all 3 layout themes (`activity_main.xml`, `activity_main_light.xml`, `activity_main_pixel.xml`).
+    - Defaults to `false` (Shorts only), enabling users to toggle protection across all YouTube videos and feeds on demand.
+    - Added `isYouTubeAllVideosEnabled` in `ScrollDataManager.kt` and wired listeners in `MainActivity.kt`.
+- v1.0.53: Snapchat Spotlight continuous swiping responsiveness and upward cooldown fix.
+  - Root Cause Analysis:
+    - In short-form video feeds without adapter index advancement (like Snapchat Spotlight), an excessive 1200ms upward scroll cooldown (`UPWARD_SCROLL_COOLDOWN_MS`) was triggered by tiny finger lift-off micro-jitters (`deltaY < -10`).
+    - Furthermore, during that 1200ms lockout, `updatePkgIndex(fromIndex)` silently advanced `lastIndex` without dropping the curtain.
+    - In addition, an intra-swipe branch (`else if (deltaY > 15)`) intercepted discrete video swipes and accumulated tiny 15-30 raw pixel distances instead of discrete page drops.
+    - This forced the user to stay on a video for over 1.2 seconds for the settle snap event to fire and pull the curtain down.
+  - Fixed Upward Cooldown & Backward Thresholds:
+    - Reduced `UPWARD_SCROLL_COOLDOWN_MS` from 1200ms to 250ms (the duration of physical settle animations).
+    - Raised backward swipe threshold to `deltaY < -60` so normal finger lift-off tremor never triggers a false backward scroll penalty.
+    - Removed `updatePkgIndex(fromIndex)` during the settle cooldown window so indices are not poisoned before curtain drops.
+  - Discrete Swipe Gesture Advance:
+    - Added dedicated discrete swipe advance for short-form pagers with a 350ms gesture debounce (`DISCRETE_SWIPE_DEBOUNCE_MS`).
+    - Forward swipes immediately drop 1 full video (`screenHeight * 0.85f`) without requiring a 1-second pause.
+    - Retained state in `isSnapchatSpotlightActive()` to prevent transient null roots during fast flings from discarding scroll events.
+  - Clean Installation & Verification:
+    - Bumped `versionCode` to 54 and `versionName` to "1.0.53".
+    - Compiled and installed release build directly onto connected physical device via ADB with active accessibility permissions.
+- v1.0.54: YouTube Shorts false pull-up curtain drop and active playing detection fix.
+  - Root Cause Analysis:
+    - 1. YouTube Shorts Playing Rejection: `isYouTubeShortsActive()` contained a check rejecting views with `com.google.android.youtube:id/time_bar`. Modern YouTube Shorts displays a progress time bar while playing, causing `isYouTubeShortsActive()` to return false and discard all forward scrolls while the video was playing.
+    - 2. Pull-up & Snap-back False Triggers: In discrete pagers with adapter indices (`fromIndex >= 0`), an unconstrained `else if (deltaY > 20)` gesture fallback was running even when `fromIndex == lastIndex`. Whenever a user touched and pulled up slightly without loading the next short, or when the view snapped back, the service charged a full reel drop.
+    - 3. Settle Snap False Triggers: A fallback checking `deltaY >= 0` fired during backward swipe settle snap animations (`deltaY == 0`), pulling the curtain down when navigating backwards.
+  - Architectural Fixes:
+    - Removed `time_bar` from `isYouTubeShortsActive()`, added state retention `isYouTubeShortsCurrentlyActive`, and verified Shorts containers, tabs, and action buttons.
+    - Gated adapter-indexed pagers (Instagram Reels, YouTube Shorts): strictly drop only when `fromIndex > lastIndex`. When `fromIndex == lastIndex` (user pulled up slightly or stayed on same video) or `fromIndex < lastIndex` (backward navigation), curtain drops are strictly prohibited.
+    - Restricted gesture-based swipe advances (`deltaY > 30` with 350ms debounce) exclusively to unindexed pagers where `fromIndex < 0` (e.g. Snapchat Spotlight).
+    - Removed ambiguous `deltaY >= 0` settle snap fallback that was falsely triggering on backward settle animations.
+  - Verification & Distribution:
+    - Bumped `versionCode` to 55 and `versionName` to "1.0.54".
+    - Built release APK (`app/build/outputs/apk/release/app-release.apk`) signed with project release key.
+- v1.0.55: Toni & Cypher companion additions, preview curtain fabric reveal, cohesive UI theming, and force stop guardian alerting.
+  - Preview Curtain Drop Adjustment:
+    - Adjusted preview target drop percentage in `MainActivity.kt` from `0.40f` to `0.52f`.
+    - This drops the pole slightly down and reveals the striped curtain fabric above the cat in the companion preview.
+  - New Companion Cats (Toni & Cypher):
+    - Added `TONI` (stealth ninja cat) and `CYPHER` (cyber calico hacker cat) to `CatBreed` in `KittyCurtainView.kt`.
+    - Extracted transparent sprites, loaves, and stickers into `res/drawable-nodpi/`.
+    - Configured precise pole stick ratios, aspect ratios, and custom loaf renderings.
+    - Added chips to `activity_main.xml`, cards to `activity_main_light.xml`, and cards to `activity_main_pixel.xml`.
+    - Integrated equip/unlock states, cosmetic pack mappings, and theme selection in `ScrollDataManager.kt` and `MainActivity.kt`.
+  - Cohesive UI Theming:
+    - Guardian Role Selection: Created `dialog_guardian_role_light.xml` and `dialog_guardian_role.xml` with card selections, typography, and glass blur matching the active theme.
+    - Three-Dot Overflow Menu: Created `sheet_main_menu_light.xml` and styled `sheet_main_menu.xml` for 8-Bit Dark Mode with SilkScreen fonts and retro borders.
+    - Uninstall / Cooling-Off Friction Timer Screen: Re-themed `BreathingFrictionActivity` with `activity_breathing_friction_light.xml` and `activity_breathing_friction.xml`, styling cards, countdown ring, and buttons according to the active theme.
+  - Force Stop Alerting:
+    - Added `EVENT_FORCE_STOP_ATTEMPT` with high priority push notifications in `GuardianAlertManager.kt`.
+    - Intercepted force stop or data clear attempts in `KittyAccessibilityService.kt` to alert the guardian immediately.
+  - Verification & Distribution:
+    - Bumped `versionCode` to 56 and `versionName` to "1.0.55".
+    - Compiled signed release build and installed directly onto physical test device via ADB.

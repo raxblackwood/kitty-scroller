@@ -94,6 +94,7 @@ class MainActivity : AppCompatActivity() {
     private var appOpsListener: AppOpsManager.OnOpChangedListener? = null
     private var activeBlurCount = 0
     private var pairingListener: ListenerRegistration? = null
+    private var guardianLinksListener: List<ListenerRegistration>? = null
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (!granted) {
@@ -156,6 +157,10 @@ class MainActivity : AppCompatActivity() {
         }
         overlayManager = KittyOverlayManager.getInstance(this)
         purrSoundManager = CatPurrSoundManager.getInstance(this)
+        GuardianLinkManager.ensureNotificationChannel(this)
+        if (dataManager.guardianModeLinkCodes.isNotEmpty() || dataManager.guardianLinkCode.isNotEmpty()) {
+            requestNotificationPermissionIfNeeded()
+        }
         devicePolicyManager = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
         adminComponent = ComponentName(this, KittyAdminReceiver::class.java)
 
@@ -215,6 +220,7 @@ class MainActivity : AppCompatActivity() {
         updateGuardianChildModeUI()
         updateGuardianUI()
         updateGuardianPhoneUI()
+        startGuardianLinksListener()
         updateDeviceOwnerUI()
 
         if (!dataManager.isOnboardingCompleted) {
@@ -261,7 +267,7 @@ class MainActivity : AppCompatActivity() {
 
         // By default show the cat that comes down (curtain coming down) for all companion skins
         isPreviewCurtainClosed = false
-        binding.previewCurtain.setDropPercentage(0.40f, animate = false)
+        binding.previewCurtain.setDropPercentage(0.52f, animate = false)
         updatePreviewModeBadge()
 
         binding.etCustomLimit.setText(dataManager.maxDailyScrolls.toString())
@@ -274,6 +280,11 @@ class MainActivity : AppCompatActivity() {
         binding.switchYouTube.tag = "PROGRAMMATIC"
         binding.switchYouTube.isChecked = dataManager.isYouTubeMonitored
         binding.switchYouTube.tag = null
+
+        binding.switchYouTubeAllVideos.tag = "PROGRAMMATIC"
+        binding.switchYouTubeAllVideos.isEnabled = dataManager.isYouTubeMonitored
+        binding.switchYouTubeAllVideos.isChecked = dataManager.isYouTubeAllVideosEnabled
+        binding.switchYouTubeAllVideos.tag = null
 
         binding.switchSnapchat.tag = "PROGRAMMATIC"
         binding.switchSnapchat.isChecked = dataManager.isSnapchatMonitored
@@ -303,13 +314,15 @@ class MainActivity : AppCompatActivity() {
                 R.id.chipThemeSalmon -> ScrollDataManager.THEME_SALMON
                 R.id.chipThemeKatrina -> ScrollDataManager.THEME_KATRINA
                 R.id.chipThemeCasper -> ScrollDataManager.THEME_CASPER
+                R.id.chipThemeToni -> ScrollDataManager.THEME_TONI
+                R.id.chipThemeCypher -> ScrollDataManager.THEME_CYPHER
                 else -> ScrollDataManager.THEME_GINGER
             }
             if (chosenTheme != previewedTheme) {
                 previewedTheme = chosenTheme
                 binding.previewCurtain.applyTheme(previewedTheme)
                 updateEquipButtonState()
-                val targetDrop = if (isPreviewCurtainClosed) 1.0f else 0.40f
+                val targetDrop = if (isPreviewCurtainClosed) 1.0f else 0.52f
                 binding.previewCurtain.setDropPercentage(targetDrop, animate = false)
             }
         }
@@ -317,7 +330,7 @@ class MainActivity : AppCompatActivity() {
         // Tap avatar preview to toggle between curtain coming down and full closed curtain
         val togglePreviewAction = View.OnClickListener {
             isPreviewCurtainClosed = !isPreviewCurtainClosed
-            val targetDrop = if (isPreviewCurtainClosed) 1.0f else 0.40f
+            val targetDrop = if (isPreviewCurtainClosed) 1.0f else 0.52f
             binding.previewCurtain.setDropPercentage(targetDrop, animate = true)
             updatePreviewModeBadge()
         }
@@ -342,7 +355,7 @@ class MainActivity : AppCompatActivity() {
 
         // Guardian Child Protection Pipeline Buttons
         binding.btnConfigGuardianEndpoint.setOnClickListener {
-            showConfigureGuardianEndpointDialog()
+            showGuardianRoleChooserDialog()
         }
 
         binding.btnTestGuardianAlert.setOnClickListener {
@@ -449,7 +462,8 @@ class MainActivity : AppCompatActivity() {
             if (isChecked) {
                 dataManager.isYouTubeMonitored = true
                 dataManager.pendingDisableYouTube = false
-                Toast.makeText(this, "YouTube Shorts protection active.", Toast.LENGTH_SHORT).show()
+                binding.switchYouTubeAllVideos.isEnabled = true
+                Toast.makeText(this, "YouTube protection active.", Toast.LENGTH_SHORT).show()
             } else {
                 if (checkGuardianLocked()) {
                     binding.switchYouTube.tag = "PROGRAMMATIC"
@@ -460,6 +474,7 @@ class MainActivity : AppCompatActivity() {
                 if (dataManager.isMaintenanceModeActive()) {
                     dataManager.isYouTubeMonitored = false
                     dataManager.pendingDisableYouTube = false
+                    binding.switchYouTubeAllVideos.isEnabled = false
                     Toast.makeText(this, "YouTube monitoring disabled by Guardian.", Toast.LENGTH_SHORT).show()
                     return@setOnCheckedChangeListener
                 }
@@ -487,6 +502,13 @@ class MainActivity : AppCompatActivity() {
                         .show()
                 }
             }
+        }
+
+        binding.switchYouTubeAllVideos.setOnCheckedChangeListener { _, isChecked ->
+            if (binding.switchYouTubeAllVideos.tag == "PROGRAMMATIC") return@setOnCheckedChangeListener
+            dataManager.isYouTubeAllVideosEnabled = isChecked
+            val msg = if (isChecked) "YouTube protection set to entire app (feeds & videos)." else "YouTube protection set to Shorts only."
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
 
         binding.switchSnapchat.setOnCheckedChangeListener { _, isChecked ->
@@ -686,6 +708,11 @@ class MainActivity : AppCompatActivity() {
         b.switchYouTube.isChecked = dataManager.isYouTubeMonitored
         b.switchYouTube.tag = null
 
+        b.switchYouTubeAllVideos.tag = "PROGRAMMATIC"
+        b.switchYouTubeAllVideos.isEnabled = dataManager.isYouTubeMonitored
+        b.switchYouTubeAllVideos.isChecked = dataManager.isYouTubeAllVideosEnabled
+        b.switchYouTubeAllVideos.tag = null
+
         b.switchSnapchat.tag = "PROGRAMMATIC"
         b.switchSnapchat.isChecked = dataManager.isSnapchatMonitored
         b.switchSnapchat.tag = null
@@ -716,6 +743,8 @@ class MainActivity : AppCompatActivity() {
         b.cardCatSalmon.setOnClickListener { selectDarkCat(ScrollDataManager.THEME_SALMON) }
         b.cardCatKatrina.setOnClickListener { selectDarkCat(ScrollDataManager.THEME_KATRINA) }
         b.cardCatCasper.setOnClickListener { selectDarkCat(ScrollDataManager.THEME_CASPER) }
+        b.cardCatToni.setOnClickListener { selectDarkCat(ScrollDataManager.THEME_TONI) }
+        b.cardCatCypher.setOnClickListener { selectDarkCat(ScrollDataManager.THEME_CYPHER) }
 
 
 
@@ -783,7 +812,19 @@ class MainActivity : AppCompatActivity() {
         }
 
         b.btnConfigGuardianEndpoint.setOnClickListener {
-            showConfigureGuardianEndpointDialog()
+            showGuardianRoleChooserDialog()
+        }
+        b.btnGuardianPairAnother.setOnClickListener {
+            showPairChildPhoneDialog()
+        }
+        b.btnUnlinkChildPhone.setOnClickListener {
+            showUnlinkChildPhoneDialog()
+        }
+        b.btnSendTestGuardianAlert.setOnClickListener {
+            sendTestGuardianAlert()
+        }
+        b.btnUnlinkGuardianChild.setOnClickListener {
+            showUnlinkFromGuardianDialog()
         }
 
         b.btnDeviceOwnerAdb.setOnClickListener {
@@ -883,7 +924,8 @@ class MainActivity : AppCompatActivity() {
             if (isChecked) {
                 dataManager.isYouTubeMonitored = true
                 dataManager.pendingDisableYouTube = false
-                Toast.makeText(this, "YouTube Shorts protection active.", Toast.LENGTH_SHORT).show()
+                b.switchYouTubeAllVideos.isEnabled = true
+                Toast.makeText(this, "YouTube protection active.", Toast.LENGTH_SHORT).show()
             } else {
                 if (checkGuardianLocked()) {
                     b.switchYouTube.tag = "PROGRAMMATIC"
@@ -894,6 +936,7 @@ class MainActivity : AppCompatActivity() {
                 if (dataManager.isMaintenanceModeActive()) {
                     dataManager.isYouTubeMonitored = false
                     dataManager.pendingDisableYouTube = false
+                    b.switchYouTubeAllVideos.isEnabled = false
                     Toast.makeText(this, "YouTube Shorts monitoring disabled by Guardian.", Toast.LENGTH_SHORT).show()
                     return@setOnCheckedChangeListener
                 }
@@ -920,6 +963,13 @@ class MainActivity : AppCompatActivity() {
                         .show()
                 }
             }
+        }
+
+        b.switchYouTubeAllVideos.setOnCheckedChangeListener { _, isChecked ->
+            if (b.switchYouTubeAllVideos.tag == "PROGRAMMATIC") return@setOnCheckedChangeListener
+            dataManager.isYouTubeAllVideosEnabled = isChecked
+            val msg = if (isChecked) "YouTube protection set to entire app (feeds & videos)." else "YouTube protection set to Shorts only."
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
 
         b.switchSnapchat.setOnCheckedChangeListener { _, isChecked ->
@@ -1089,6 +1139,8 @@ class MainActivity : AppCompatActivity() {
         b.cardCatSalmon.setBackgroundResource(if (previewedTheme == ScrollDataManager.THEME_SALMON) R.drawable.bg_pixel_dark_cat_card_selected else R.drawable.bg_pixel_dark_cat_card_unselected)
         b.cardCatKatrina.setBackgroundResource(if (previewedTheme == ScrollDataManager.THEME_KATRINA) R.drawable.bg_pixel_dark_cat_card_selected else R.drawable.bg_pixel_dark_cat_card_unselected)
         b.cardCatCasper.setBackgroundResource(if (previewedTheme == ScrollDataManager.THEME_CASPER) R.drawable.bg_pixel_dark_cat_card_selected else R.drawable.bg_pixel_dark_cat_card_unselected)
+        b.cardCatToni.setBackgroundResource(if (previewedTheme == ScrollDataManager.THEME_TONI) R.drawable.bg_pixel_dark_cat_card_selected else R.drawable.bg_pixel_dark_cat_card_unselected)
+        b.cardCatCypher.setBackgroundResource(if (previewedTheme == ScrollDataManager.THEME_CYPHER) R.drawable.bg_pixel_dark_cat_card_selected else R.drawable.bg_pixel_dark_cat_card_unselected)
     }
 
     private fun getCatStickerRes(theme: String): Int = when (theme) {
@@ -1098,6 +1150,8 @@ class MainActivity : AppCompatActivity() {
         ScrollDataManager.THEME_SALMON -> R.drawable.kitty_salmon_sticker
         ScrollDataManager.THEME_KATRINA -> R.drawable.kitty_katrina_sticker
         ScrollDataManager.THEME_CASPER -> R.drawable.kitty_casper_sticker
+        ScrollDataManager.THEME_TONI -> R.drawable.kitty_toni_sticker
+        ScrollDataManager.THEME_CYPHER -> R.drawable.kitty_cypher_sticker
         else -> R.drawable.kitty_ginger_sticker
     }
 
@@ -1163,6 +1217,11 @@ class MainActivity : AppCompatActivity() {
         b.switchYouTube.tag = "PROGRAMMATIC"
         b.switchYouTube.isChecked = dataManager.isYouTubeMonitored
         b.switchYouTube.tag = null
+
+        b.switchYouTubeAllVideos.tag = "PROGRAMMATIC"
+        b.switchYouTubeAllVideos.isEnabled = dataManager.isYouTubeMonitored
+        b.switchYouTubeAllVideos.isChecked = dataManager.isYouTubeAllVideosEnabled
+        b.switchYouTubeAllVideos.tag = null
 
         b.switchSnapchat.tag = "PROGRAMMATIC"
         b.switchSnapchat.isChecked = dataManager.isSnapchatMonitored
@@ -1258,6 +1317,7 @@ class MainActivity : AppCompatActivity() {
             if (isChecked) {
                 dataManager.isYouTubeMonitored = true
                 dataManager.pendingDisableYouTube = false
+                b.switchYouTubeAllVideos.isEnabled = true
                 Toast.makeText(this, "YouTube Shorts protection active.", Toast.LENGTH_SHORT).show()
             } else {
                 if (checkGuardianLocked()) {
@@ -1269,6 +1329,7 @@ class MainActivity : AppCompatActivity() {
                 if (dataManager.isMaintenanceModeActive()) {
                     dataManager.isYouTubeMonitored = false
                     dataManager.pendingDisableYouTube = false
+                    b.switchYouTubeAllVideos.isEnabled = false
                     Toast.makeText(this, "YouTube monitoring disabled by Guardian.", Toast.LENGTH_SHORT).show()
                     return@setOnCheckedChangeListener
                 }
@@ -1296,6 +1357,13 @@ class MainActivity : AppCompatActivity() {
                         .show()
                 }
             }
+        }
+
+        b.switchYouTubeAllVideos.setOnCheckedChangeListener { _, isChecked ->
+            if (b.switchYouTubeAllVideos.tag == "PROGRAMMATIC") return@setOnCheckedChangeListener
+            dataManager.isYouTubeAllVideosEnabled = isChecked
+            val msg = if (isChecked) "YouTube protection set to entire app (feeds & videos)." else "YouTube protection set to Shorts only."
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
 
         b.switchSnapchat.setOnCheckedChangeListener { _, isChecked ->
@@ -1405,7 +1473,19 @@ class MainActivity : AppCompatActivity() {
         }
 
         b.btnConfigGuardianEndpoint.setOnClickListener {
-            showConfigureGuardianEndpointDialog()
+            showGuardianRoleChooserDialog()
+        }
+        b.btnGuardianPairAnother.setOnClickListener {
+            showPairChildPhoneDialog()
+        }
+        b.btnUnlinkChildPhone.setOnClickListener {
+            showUnlinkChildPhoneDialog()
+        }
+        b.btnSendTestGuardianAlert.setOnClickListener {
+            sendTestGuardianAlert()
+        }
+        b.btnUnlinkGuardianChild.setOnClickListener {
+            showUnlinkFromGuardianDialog()
         }
 
                 b.btnDeviceOwnerAdb.setOnClickListener {
@@ -1459,6 +1539,8 @@ class MainActivity : AppCompatActivity() {
         b.cardCatSalmon.setOnClickListener { selectLightCat(ScrollDataManager.THEME_SALMON) }
         b.cardCatKatrina.setOnClickListener { selectLightCat(ScrollDataManager.THEME_KATRINA) }
         b.cardCatCasper.setOnClickListener { selectLightCat(ScrollDataManager.THEME_CASPER) }
+        b.cardCatToni.setOnClickListener { selectLightCat(ScrollDataManager.THEME_TONI) }
+        b.cardCatCypher.setOnClickListener { selectLightCat(ScrollDataManager.THEME_CYPHER) }
 
         b.btnEquipOrUnlock.setOnClickListener {
             val isEquipped = (previewedTheme == dataManager.kittyTheme)
@@ -1547,6 +1629,8 @@ class MainActivity : AppCompatActivity() {
             ScrollDataManager.THEME_SALMON -> R.drawable.kitty_salmon_sticker
             ScrollDataManager.THEME_KATRINA -> R.drawable.kitty_katrina_sticker
             ScrollDataManager.THEME_CASPER -> R.drawable.kitty_casper_sticker
+            ScrollDataManager.THEME_TONI -> R.drawable.kitty_toni_sticker
+            ScrollDataManager.THEME_CYPHER -> R.drawable.kitty_cypher_sticker
             else -> R.drawable.kitty_ginger_sticker
         }
         b.ivHeroCat.setImageResource(stickerRes)
@@ -1559,6 +1643,8 @@ class MainActivity : AppCompatActivity() {
         updateLightCardBadge(b.badgeCatSalmon, ScrollDataManager.THEME_SALMON, equippedTheme)
         updateLightCardBadge(b.badgeCatKatrina, ScrollDataManager.THEME_KATRINA, equippedTheme)
         updateLightCardBadge(b.badgeCatCasper, ScrollDataManager.THEME_CASPER, equippedTheme)
+        updateLightCardBadge(b.badgeCatToni, ScrollDataManager.THEME_TONI, equippedTheme)
+        updateLightCardBadge(b.badgeCatCypher, ScrollDataManager.THEME_CYPHER, equippedTheme)
 
         updateLightModeEquipState()
     }
@@ -1687,6 +1773,8 @@ class MainActivity : AppCompatActivity() {
             ScrollDataManager.THEME_SALMON -> "Salmon ⚔️"
             ScrollDataManager.THEME_KATRINA -> "Katrina 🌸"
             ScrollDataManager.THEME_CASPER -> "Casper 👻"
+            ScrollDataManager.THEME_TONI -> "Toni 🥷"
+            ScrollDataManager.THEME_CYPHER -> "Cypher ⚡"
             else -> "Ginger 🍊"
         }
     }
@@ -1699,6 +1787,8 @@ class MainActivity : AppCompatActivity() {
             ScrollDataManager.THEME_SALMON -> R.drawable.kitty_salmon_loaf
             ScrollDataManager.THEME_KATRINA -> R.drawable.kitty_katrina_loaf
             ScrollDataManager.THEME_CASPER -> R.drawable.kitty_casper_loaf
+            ScrollDataManager.THEME_TONI -> R.drawable.kitty_toni_loaf
+            ScrollDataManager.THEME_CYPHER -> R.drawable.kitty_cypher_loaf
             else -> R.drawable.kitty_ginger_loaf
         }
     }
@@ -1759,6 +1849,8 @@ class MainActivity : AppCompatActivity() {
         binding.chipThemeSalmon.text = if (isUnlocked) "⚔️ Salmon" else "🔒 Salmon"
         binding.chipThemeKatrina.text = if (isUnlocked) "🌸 Katrina" else "🔒 Katrina"
         binding.chipThemeCasper.text = "👻 Casper"
+        binding.chipThemeToni.text = if (isUnlocked) "🥷 Toni" else "🔒 Toni"
+        binding.chipThemeCypher.text = if (isUnlocked) "⚡ Cypher" else "🔒 Cypher"
 
         val targetChipId = when (previewedTheme) {
             ScrollDataManager.THEME_TABBY, ScrollDataManager.THEME_BLACK -> R.id.chipThemeTabby
@@ -1767,6 +1859,8 @@ class MainActivity : AppCompatActivity() {
             ScrollDataManager.THEME_SALMON -> R.id.chipThemeSalmon
             ScrollDataManager.THEME_KATRINA -> R.id.chipThemeKatrina
             ScrollDataManager.THEME_CASPER -> R.id.chipThemeCasper
+            ScrollDataManager.THEME_TONI -> R.id.chipThemeToni
+            ScrollDataManager.THEME_CYPHER -> R.id.chipThemeCypher
             else -> R.id.chipThemeGinger
         }
         if (binding.chipGroupKittyTheme.checkedChipId != targetChipId) {
@@ -1777,60 +1871,217 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateGuardianChildModeUI() {
-        val isSubscribed = dataManager.isParentalSubscribed
-        binding.tvGuardianSubBadge.text = if (isSubscribed) "Active" else "Premium"
+        updateGuardianViews()
+    }
 
-        binding.switchChildMode.setOnCheckedChangeListener(null)
-        binding.switchChildMode.isChecked = dataManager.isChildModeEnabled
-        binding.switchChildMode.setOnCheckedChangeListener { _, isChecked ->
-            if (isChecked && !dataManager.isParentalSubscribed) {
-                binding.switchChildMode.isChecked = false
-                Toast.makeText(this, "Subscription required for Child Phone Guardian Alerts", Toast.LENGTH_LONG).show()
-                showPaywallDialog(BillingManager.PRODUCT_PARENTAL_MONTHLY)
-                return@setOnCheckedChangeListener
+    private fun startGuardianLinksListener() {
+        guardianLinksListener?.forEach { it.remove() }
+        guardianLinksListener = null
+        if (dataManager.guardianModeLinkCodes.isNotEmpty()) {
+            guardianLinksListener = GuardianLinkManager.listenToGuardianLinks(this) { links ->
+                if (isFinishing || isDestroyed) return@listenToGuardianLinks
+                updateGuardianViews(links)
             }
+        }
+    }
 
-            if (isChecked && !hasGuardianAlertTarget()) {
-                binding.switchChildMode.isChecked = false
-                showConfigureGuardianEndpointDialog {
-                    if (hasGuardianAlertTarget()) {
-                        dataManager.isChildModeEnabled = true
-                        binding.switchChildMode.isChecked = true
-                        GuardianHeartbeatWorker.scheduleHeartbeat(this)
-                        updateGuardianChildModeUI()
+    private fun adjustGuardianCardPosition(isGuardianMode: Boolean) {
+        val guardianCard = bindingLight?.cardGuardianProtection
+            ?: bindingDark?.cardGuardianProtection
+            ?: return
+        val topContainer = bindingLight?.containerTopGuardian
+            ?: bindingDark?.containerTopGuardian
+            ?: return
+        val bottomContainer = bindingLight?.containerBottomGuardian
+            ?: bindingDark?.containerBottomGuardian
+            ?: return
+        val currentParent = guardianCard.parent as? ViewGroup ?: return
+
+        if (isGuardianMode) {
+            if (currentParent != topContainer) {
+                currentParent.removeView(guardianCard)
+                topContainer.addView(guardianCard)
+            }
+        } else {
+            if (currentParent != bottomContainer) {
+                currentParent.removeView(guardianCard)
+                bottomContainer.addView(guardianCard)
+            }
+        }
+    }
+
+    private fun updateGuardianViews(links: List<GuardianLinkManager.LinkStatus> = emptyList()) {
+        val isGuardianMode = dataManager.guardianModeLinkCodes.isNotEmpty()
+        val isChildMode = dataManager.guardianLinkCode.isNotEmpty()
+
+        adjustGuardianCardPosition(isGuardianMode)
+
+        // 1. Update Light Theme
+        bindingLight?.let { b ->
+            when {
+                isGuardianMode -> {
+                    b.tvGuardianCardTitle.text = "Guardian Mode"
+                    b.tvGuardianEndpointSummary.text = "Live surveillance & tamper alerts active."
+                    b.btnConfigGuardianEndpoint.visibility = View.GONE
+                    b.llChildModeDetails.visibility = View.GONE
+                    b.llGuardianModeDetails.visibility = View.VISIBLE
+
+                    val paired = links.firstOrNull { it.isPaired }
+                    if (paired != null) {
+                        val name = paired.childDeviceName.ifEmpty { "Child Phone" }
+                        b.tvChildDeviceName.text = "$name (${GuardianLinkManager.formatCode(paired.code)})"
+                        val seen = paired.lastHeartbeat?.let {
+                            DateUtils.getRelativeTimeSpanString(it.time, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
+                        } ?: "never"
+                        b.tvChildStatusDot.text = statusLine(!paired.isOffline, if (paired.isOffline) "Offline · last check-in $seen" else "Active · last check-in $seen")
+                        b.tvChildStatusDot.setTextColor(getColor(R.color.sticker_ink))
+
+                        val count = paired.todayScrollCount
+                        val limit = if (paired.dailyLimit > 0) paired.dailyLimit else 100
+                        b.tvChildScrollCount.text = "$count / $limit reels today"
+                        val pct = if (limit > 0) ((count.toFloat() / limit) * 100).toInt().coerceIn(0, 100) else 0
+                        b.progressChildScroll.progress = pct
+
+                        if (count >= limit && limit > 0) {
+                            b.tvChildLimitBadge.text = "Limit Reached"
+                            b.tvChildLimitBadge.setBackgroundResource(R.drawable.bg_sticker_badge_limit_reached)
+                            b.tvChildLimitBadge.setTextColor(getColor(R.color.sticker_ink))
+                        } else {
+                            b.tvChildLimitBadge.text = "Within Budget"
+                            b.tvChildLimitBadge.setBackgroundResource(R.drawable.bg_sticker_active_pill)
+                            b.tvChildLimitBadge.setTextColor(getColor(R.color.sticker_ink))
+                        }
+                        b.btnGuardianPairAnother.text = "Link Another"
+                    } else {
+                        val activeCode = dataManager.guardianModeLinkCodes.firstOrNull() ?: ""
+                        b.tvChildDeviceName.text = if (activeCode.isNotEmpty()) "Pairing Code: ${GuardianLinkManager.formatCode(activeCode)}" else "No Phone Paired"
+                        b.tvChildStatusDot.text = "Waiting for child phone to link..."
+                        b.tvChildStatusDot.setTextColor(getColor(R.color.sticker_ink))
+                        b.tvChildLimitBadge.text = "Pending"
+                        b.tvChildLimitBadge.setBackgroundResource(R.drawable.bg_sticker_card_paper)
+                        b.tvChildLimitBadge.setTextColor(getColor(R.color.sticker_ink))
+                        b.tvChildScrollCount.text = "-- reels today"
+                        b.progressChildScroll.progress = 0
+                        b.btnGuardianPairAnother.text = "Show Code"
                     }
                 }
-                return@setOnCheckedChangeListener
+                isChildMode -> {
+                    b.tvGuardianCardTitle.text = "Protected Phone"
+                    b.tvGuardianEndpointSummary.text = "Linked to Guardian (${GuardianLinkManager.formatCode(dataManager.guardianLinkCode)})"
+                    b.btnConfigGuardianEndpoint.visibility = View.VISIBLE
+                    b.btnConfigGuardianEndpoint.text = "Change"
+                    b.llGuardianModeDetails.visibility = View.GONE
+                    b.llChildModeDetails.visibility = View.VISIBLE
+                    b.tvChildProtectedStatus.text = "● Protected · Scrolling & tamper alerts reporting to guardian."
+                }
+                else -> {
+                    b.tvGuardianCardTitle.text = "Guardian Alerts"
+                    b.tvGuardianEndpointSummary.text = "A parent or partner gets a ping if Clawse is removed."
+                    b.btnConfigGuardianEndpoint.visibility = View.VISIBLE
+                    b.btnConfigGuardianEndpoint.text = "Link"
+                    b.llGuardianModeDetails.visibility = View.GONE
+                    b.llChildModeDetails.visibility = View.GONE
+                }
             }
+        }
 
-            dataManager.isChildModeEnabled = isChecked
-            if (isChecked) {
-                GuardianHeartbeatWorker.scheduleHeartbeat(this)
-                Toast.makeText(this, "🛡️ Child Phone Protection active! Guardian will be alerted on uninstall attempts.", Toast.LENGTH_LONG).show()
-            } else {
-                GuardianHeartbeatWorker.cancelHeartbeat(this)
-                Toast.makeText(this, "Child Phone Protection paused.", Toast.LENGTH_SHORT).show()
+        // 2. Update Pixel / Dark Theme
+        bindingDark?.let { b ->
+            when {
+                isGuardianMode -> {
+                    b.tvGuardianCardTitle.text = "GUARDIAN MODE"
+                    b.tvGuardianEndpointSummary.text = "Live surveillance & tamper alerts active."
+                    b.btnConfigGuardianEndpoint.visibility = View.GONE
+                    b.llChildModeDetails.visibility = View.GONE
+                    b.llGuardianModeDetails.visibility = View.VISIBLE
+
+                    val paired = links.firstOrNull { it.isPaired }
+                    if (paired != null) {
+                        val name = paired.childDeviceName.ifEmpty { "Child Phone" }
+                        b.tvChildDeviceName.text = "$name (${GuardianLinkManager.formatCode(paired.code)})"
+                        val seen = paired.lastHeartbeat?.let {
+                            DateUtils.getRelativeTimeSpanString(it.time, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
+                        } ?: "never"
+                        b.tvChildStatusDot.text = if (paired.isOffline) "● Offline · last check-in $seen" else "● Active · last check-in $seen"
+                        b.tvChildStatusDot.setTextColor(getColor(if (paired.isOffline) R.color.accent_red else R.color.accent_green))
+
+                        val count = paired.todayScrollCount
+                        val limit = if (paired.dailyLimit > 0) paired.dailyLimit else 100
+                        b.tvChildScrollCount.text = "$count / $limit reels today"
+                        val pct = if (limit > 0) ((count.toFloat() / limit) * 100).toInt().coerceIn(0, 100) else 0
+                        b.progressChildScroll.progress = pct
+
+                        if (count >= limit && limit > 0) {
+                            b.tvChildLimitBadge.text = "LIMIT REACHED"
+                            b.tvChildLimitBadge.setTextColor(getColor(R.color.accent_red))
+                        } else {
+                            b.tvChildLimitBadge.text = "WITHIN BUDGET"
+                            b.tvChildLimitBadge.setTextColor(getColor(R.color.secondary_light))
+                        }
+                        b.btnGuardianPairAnother.text = "Link Another"
+                    } else {
+                        val activeCode = dataManager.guardianModeLinkCodes.firstOrNull() ?: ""
+                        b.tvChildDeviceName.text = if (activeCode.isNotEmpty()) "CODE: ${GuardianLinkManager.formatCode(activeCode)}" else "NO PHONE PAIRED"
+                        b.tvChildStatusDot.text = "Waiting for child phone to link..."
+                        b.tvChildStatusDot.setTextColor(getColor(R.color.text_secondary))
+                        b.tvChildLimitBadge.text = "PENDING"
+                        b.tvChildLimitBadge.setTextColor(getColor(R.color.text_secondary))
+                        b.tvChildScrollCount.text = "-- reels today"
+                        b.progressChildScroll.progress = 0
+                        b.btnGuardianPairAnother.text = "Show Code"
+                    }
+                }
+                isChildMode -> {
+                    b.tvGuardianCardTitle.text = "PROTECTED PHONE"
+                    b.tvGuardianEndpointSummary.text = "Linked to Guardian (${GuardianLinkManager.formatCode(dataManager.guardianLinkCode)})"
+                    b.btnConfigGuardianEndpoint.visibility = View.VISIBLE
+                    b.btnConfigGuardianEndpoint.text = "Change"
+                    b.llGuardianModeDetails.visibility = View.GONE
+                    b.llChildModeDetails.visibility = View.VISIBLE
+                    b.tvChildProtectedStatus.text = "● Protected · Scrolling & tamper alerts reporting to guardian."
+                }
+                else -> {
+                    b.tvGuardianCardTitle.text = "GUARDIAN ALERTS"
+                    b.tvGuardianEndpointSummary.text = "A parent or partner gets a ping if Clawse is removed."
+                    b.btnConfigGuardianEndpoint.visibility = View.VISIBLE
+                    b.btnConfigGuardianEndpoint.text = "Link"
+                    b.llGuardianModeDetails.visibility = View.GONE
+                    b.llChildModeDetails.visibility = View.GONE
+                }
             }
-            updateGuardianChildModeUI()
         }
+    }
 
-        val ep = dataManager.guardianAlertEndpoint
-        val code = dataManager.guardianLinkCode
-        val summary = when {
-            code.isNotEmpty() -> statusLine(true, "Linked to guardian's phone · code ${GuardianLinkManager.formatCode(code)}")
-            ep.isNotEmpty() -> statusLine(true, "Sending alerts to $ep")
-            else -> "A parent or partner gets a ping if Clawse is removed."
+    private fun sendTestGuardianAlert() {
+        if (!hasGuardianAlertTarget()) {
+            Toast.makeText(this, "Link a guardian phone first!", Toast.LENGTH_SHORT).show()
+            return
         }
-        val btnText = if (hasGuardianAlertTarget()) "Change Code" else "Link"
-
-        binding.tvGuardianEndpointSummary.text = summary
-        binding.btnConfigGuardianEndpoint.text = btnText
-
-        val bDark = bindingDark
-        if (bDark != null) {
-            bDark.tvGuardianEndpointSummary.text = summary
-            bDark.btnConfigGuardianEndpoint.text = btnText
+        Toast.makeText(this, "Sending test alert to guardian...", Toast.LENGTH_SHORT).show()
+        GuardianAlertManager.sendAlert(this, GuardianAlertManager.EVENT_SETUP_TEST) { ok, msg ->
+            Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
         }
+    }
+
+    private fun showUnlinkFromGuardianDialog() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Unlink from Guardian?")
+            .setMessage("This phone will stop reporting scrolling and sending alerts to the guardian.")
+            .setPositiveButton("Unlink") { _, _ ->
+                val code = dataManager.guardianLinkCode
+                if (code.isNotEmpty()) {
+                    GuardianLinkManager.unlink(this, code) {
+                        updateGuardianViews()
+                        Toast.makeText(this, "Unlinked from guardian.", Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    dataManager.guardianLinkCode = ""
+                    dataManager.isChildModeEnabled = false
+                    updateGuardianViews()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     /** One status line with a colored dot: green when healthy, red when attention is needed. */
@@ -1845,6 +2096,36 @@ class MainActivity : AppCompatActivity() {
 
     private fun hasGuardianAlertTarget(): Boolean =
         dataManager.guardianLinkCode.isNotEmpty() || dataManager.guardianAlertEndpoint.isNotEmpty()
+
+    private fun showGuardianRoleChooserDialog() {
+        val layoutRes = if (isLightMode) R.layout.dialog_guardian_role_light else R.layout.dialog_guardian_role
+        val dialogView = layoutInflater.inflate(layoutRes, null)
+        val btnGuardian = dialogView.findViewById<View>(R.id.btnRoleGuardian)
+        val btnChild = dialogView.findViewById<View>(R.id.btnRoleChild)
+        val btnCancel = dialogView.findViewById<View>(R.id.btnCancelRole)
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setView(dialogView)
+            .create()
+
+        applyGlassBlur(dialog)
+
+        btnGuardian.setOnClickListener {
+            dialog.dismiss()
+            showPairChildPhoneDialog()
+        }
+
+        btnChild.setOnClickListener {
+            dialog.dismiss()
+            showConfigureGuardianEndpointDialog()
+        }
+
+        btnCancel.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        dialog.show()
+    }
 
     private fun showConfigureGuardianEndpointDialog(onSaved: (() -> Unit)? = null) {
         // EditText backgrounds inset their text by about 4dp, so the container is 4dp narrower
@@ -1932,38 +2213,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateGuardianPhoneUI() {
-        if (dataManager.guardianModeLinkCodes.isEmpty()) {
-            binding.tvGuardianLinksStatus.text = "No phones linked yet"
-            binding.btnUnlinkChildPhone.visibility = View.GONE
-            binding.btnPairChildPhone.text = "Show Pairing Code"
-            return
-        }
         GuardianLinkManager.loadGuardianLinks(this) { links ->
             if (isFinishing || isDestroyed) return@loadGuardianLinks
-            val paired = links.filter { it.isPaired }
-            binding.btnUnlinkChildPhone.visibility = if (paired.isEmpty()) View.GONE else View.VISIBLE
-            binding.btnPairChildPhone.text = if (paired.isEmpty()) "Show Pairing Code" else "Link Another"
-            binding.tvGuardianLinksStatus.text = if (paired.isEmpty()) {
-                "No phones linked yet"
-            } else {
-                val status = android.text.SpannableStringBuilder()
-                paired.forEachIndexed { index, link ->
-                    if (index > 0) status.append("\n")
-                    val name = link.childDeviceName.ifEmpty { "Child phone" }
-                    val seen = link.lastHeartbeat?.let {
-                        DateUtils.getRelativeTimeSpanString(it.time, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
-                    } ?: "never"
-                    // Colored status dot: green while checking in, red once the phone went silent.
-                    val dotStart = status.length
-                    status.append("●  ")
-                    status.setSpan(
-                        android.text.style.ForegroundColorSpan(getColor(if (link.isOffline) R.color.accent_red else R.color.accent_green)),
-                        dotStart, dotStart + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                    )
-                    status.append(if (link.isOffline) "$name · not checked in since $seen" else "$name · last check-in $seen")
-                }
-                status
-            }
+            updateGuardianViews(links)
         }
     }
 
@@ -2037,6 +2289,8 @@ class MainActivity : AppCompatActivity() {
                 return@createLink
             }
             val formatted = GuardianLinkManager.formatCode(code)
+            updateGuardianViews()
+            startGuardianLinksListener()
             tvInstructions.text = "On the phone you want to protect, open Clawse → Guardian Alerts → Enter Code, and type this code:"
             tvCode.text = formatted
             tvCode.visibility = View.VISIBLE
@@ -2652,7 +2906,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun showMainMenuSheet() {
         val sheet = BottomSheetDialog(this)
-        val sheetView = layoutInflater.inflate(R.layout.sheet_main_menu, null)
+        val layoutRes = if (isLightMode) R.layout.sheet_main_menu_light else R.layout.sheet_main_menu
+        val sheetView = layoutInflater.inflate(layoutRes, null)
         sheet.setContentView(sheetView)
 
         sheet.setOnShowListener {

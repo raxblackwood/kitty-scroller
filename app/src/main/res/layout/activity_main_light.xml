@@ -175,6 +175,12 @@
                     android:focusable="true" />
             </LinearLayout>
 
+            <!-- Dynamic Guardian Surveillance Container (placed at top in Guardian Mode) -->
+            <FrameLayout
+                android:id="@+id/containerTopGuardian"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
             <!-- 3. Hero Card: The Cat hangs off the rod, talks, and counts -->
             <RelativeLayout
                 android:id="@+id/cardHeroFocus"
@@ -799,6 +805,134 @@
                             app:tint="@color/sticker_mint"
                             android:visibility="gone" />
                     </RelativeLayout>
+
+                    <!-- Toni -->
+                    <RelativeLayout
+                        android:id="@+id/cardCatToni"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_sticker_cat_toni"
+                        android:padding="12dp"
+                        android:clickable="true"
+                        android:focusable="true">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical">
+
+                            <ImageView
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:src="@drawable/kitty_toni_loaf"
+                                android:contentDescription="Toni" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="14dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Toni"
+                                    android:textColor="@color/sticker_ink"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold"
+                                    android:fontFamily="@font/bricolage_grotesque" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="1dp"
+                                    android:text="Stealth ninja cat slicing reels in silence"
+                                    android:textColor="@color/sticker_ink_muted"
+                                    android:textSize="12sp"
+                                    android:fontFamily="@font/bricolage_grotesque" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <ImageView
+                            android:id="@+id/badgeCatToni"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:layout_alignParentEnd="true"
+                            android:layout_centerVertical="true"
+                            android:layout_marginEnd="6dp"
+                            android:padding="6dp"
+                            android:background="@drawable/bg_sticker_cat_badge_equipped"
+                            android:src="@drawable/ic_check_24"
+                            app:tint="@color/sticker_mint"
+                            android:visibility="gone" />
+                    </RelativeLayout>
+
+                    <!-- Cypher -->
+                    <RelativeLayout
+                        android:id="@+id/cardCatCypher"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_sticker_cat_cypher"
+                        android:padding="12dp"
+                        android:clickable="true"
+                        android:focusable="true">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical">
+
+                            <ImageView
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:src="@drawable/kitty_cypher_loaf"
+                                android:contentDescription="Cypher" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="14dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Cypher"
+                                    android:textColor="@color/sticker_ink"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold"
+                                    android:fontFamily="@font/bricolage_grotesque" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="1dp"
+                                    android:text="Cyber calico hacking into your scrolling loop"
+                                    android:textColor="@color/sticker_ink_muted"
+                                    android:textSize="12sp"
+                                    android:fontFamily="@font/bricolage_grotesque" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <ImageView
+                            android:id="@+id/badgeCatCypher"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:layout_alignParentEnd="true"
+                            android:layout_centerVertical="true"
+                            android:layout_marginEnd="6dp"
+                            android:padding="6dp"
+                            android:background="@drawable/bg_sticker_cat_badge_equipped"
+                            android:src="@drawable/ic_check_24"
+                            app:tint="@color/sticker_mint"
+                            android:visibility="gone" />
+                    </RelativeLayout>
                 </LinearLayout>
             </LinearLayout>
 
@@ -1011,6 +1145,16 @@
                             android:textColor="@color/sticker_ink" />
 
                         <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/switchYouTubeAllVideos"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="16dp"
+                            android:checked="false"
+                            android:text="Cover All YouTube (Feed &amp; Videos)"
+                            android:textSize="13sp"
+                            android:textColor="@color/sticker_ink" />
+
+                        <com.google.android.material.switchmaterial.SwitchMaterial
                             android:id="@+id/switchSnapchat"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -1042,9 +1186,14 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- 2. Guardian Alerts -->
-                <LinearLayout
-                    android:id="@+id/cardGuardianProtection"
+                <!-- 2. Guardian Alerts Container -->
+                <FrameLayout
+                    android:id="@+id/containerBottomGuardian"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <LinearLayout
+                        android:id="@+id/cardGuardianProtection"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
@@ -1079,6 +1228,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                android:id="@+id/tvGuardianCardTitle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Guardian Alerts"
@@ -1088,6 +1238,7 @@
                                 android:fontFamily="@font/bricolage_grotesque" />
 
                             <TextView
+                                android:id="@+id/tvGuardianEndpointSummary"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
@@ -1114,7 +1265,215 @@
                             android:clickable="true"
                             android:focusable="true" />
                     </LinearLayout>
+
+                    <!-- Guardian Mode: Surveillance Dashboard -->
+                    <LinearLayout
+                        android:id="@+id/llGuardianModeDetails"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:visibility="gone"
+                        android:orientation="vertical">
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1.5dp"
+                            android:background="#261A1325"
+                            android:layout_marginBottom="12dp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvChildDeviceName"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Child Phone"
+                                    android:textColor="@color/sticker_ink"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold"
+                                    android:fontFamily="@font/bricolage_grotesque" />
+
+                                <TextView
+                                    android:id="@+id/tvChildStatusDot"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="● Active"
+                                    android:textColor="@color/sticker_ink"
+                                    android:textSize="12sp"
+                                    android:fontFamily="@font/bricolage_grotesque" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/tvChildLimitBadge"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_sticker_active_pill"
+                                android:paddingStart="10dp"
+                                android:paddingEnd="10dp"
+                                android:paddingTop="4dp"
+                                android:paddingBottom="4dp"
+                                android:text="Within Budget"
+                                android:textColor="@color/sticker_ink"
+                                android:textSize="11sp"
+                                android:textStyle="bold"
+                                android:fontFamily="@font/bricolage_grotesque" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_sticker_card_paper"
+                            android:orientation="vertical"
+                            android:padding="12dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="TODAY'S SCROLLING SURVEILLANCE"
+                                android:textColor="@color/sticker_ink"
+                                android:textSize="11sp"
+                                android:textStyle="bold"
+                                android:letterSpacing="0.05"
+                                android:fontFamily="@font/bricolage_grotesque" />
+
+                            <TextView
+                                android:id="@+id/tvChildScrollCount"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="0 / 100 reels today"
+                                android:textColor="@color/sticker_ink"
+                                android:textSize="20sp"
+                                android:textStyle="bold"
+                                android:fontFamily="@font/bricolage_grotesque" />
+
+                            <ProgressBar
+                                android:id="@+id/progressChildScroll"
+                                style="?android:attr/progressBarStyleHorizontal"
+                                android:layout_width="match_parent"
+                                android:layout_height="10dp"
+                                android:layout_marginTop="8dp"
+                                android:max="100"
+                                android:progress="0"
+                                android:progressDrawable="@drawable/progress_bar_guardian" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/btnGuardianPairAnother"
+                                android:layout_width="0dp"
+                                android:layout_height="38dp"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="Link Another"
+                                android:textColor="@color/sticker_paper"
+                                android:textSize="12.5sp"
+                                android:textStyle="bold"
+                                android:background="@drawable/bg_sticker_pill_dark"
+                                android:fontFamily="@font/bricolage_grotesque"
+                                android:clickable="true"
+                                android:focusable="true" />
+
+                            <TextView
+                                android:id="@+id/btnUnlinkChildPhone"
+                                android:layout_width="0dp"
+                                android:layout_height="38dp"
+                                android:layout_marginStart="10dp"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="Unlink"
+                                android:textColor="@color/sticker_ink"
+                                android:textSize="12.5sp"
+                                android:textStyle="bold"
+                                android:background="@drawable/bg_sticker_input_box"
+                                android:fontFamily="@font/bricolage_grotesque"
+                                android:clickable="true"
+                                android:focusable="true" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Protected Child Mode Details -->
+                    <LinearLayout
+                        android:id="@+id/llChildModeDetails"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:visibility="gone"
+                        android:orientation="vertical">
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1.5dp"
+                            android:background="#261A1325"
+                            android:layout_marginBottom="10dp" />
+
+                        <TextView
+                            android:id="@+id/tvChildProtectedStatus"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="● Protected · Guardian receiving alerts &amp; scroll stats"
+                            android:textColor="@color/sticker_ink"
+                            android:textSize="13sp"
+                            android:lineSpacingExtra="2dp"
+                            android:fontFamily="@font/bricolage_grotesque" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/btnSendTestGuardianAlert"
+                                android:layout_width="0dp"
+                                android:layout_height="38dp"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="Send Test Alert"
+                                android:textColor="@color/sticker_paper"
+                                android:textSize="12.5sp"
+                                android:textStyle="bold"
+                                android:background="@drawable/bg_sticker_pill_dark"
+                                android:fontFamily="@font/bricolage_grotesque"
+                                android:clickable="true"
+                                android:focusable="true" />
+
+                            <TextView
+                                android:id="@+id/btnUnlinkGuardianChild"
+                                android:layout_width="0dp"
+                                android:layout_height="38dp"
+                                android:layout_marginStart="10dp"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="Unlink"
+                                android:textColor="@color/sticker_ink"
+                                android:textSize="12.5sp"
+                                android:textStyle="bold"
+                                android:background="@drawable/bg_sticker_input_box"
+                                android:fontFamily="@font/bricolage_grotesque"
+                                android:clickable="true"
+                                android:focusable="true" />
+                        </LinearLayout>
+                    </LinearLayout>
                 </LinearLayout>
+            </FrameLayout>
 
                 <!-- 3. Device Owner -->
                 <LinearLayout
@@ -1267,7 +1626,7 @@
                             android:layout_weight="1"
                             android:layout_marginEnd="6dp"
                             android:gravity="center"
-                            android:text="Test 50% Purr"
+                            android:text="Test 50% Meow"
                             android:textColor="@color/sticker_ink"
                             android:textSize="13sp"
                             android:textStyle="bold"

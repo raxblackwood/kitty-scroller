@@ -103,7 +103,7 @@ class CatPurrSoundManager private constructor(context: Context) {
         }
     }
 
-    fun playNormalPurr(volume: Float = 0.9f) {
+    fun playNormalPurr(volume: Float = 0.65f) {
         stopCurrentSound()
         try {
             val pool = soundPool ?: return
@@ -115,7 +115,7 @@ class CatPurrSoundManager private constructor(context: Context) {
         }
     }
 
-    fun playAngryPurr(volume: Float = 0.95f) {
+    fun playAngryPurr(volume: Float = 0.70f) {
         stopCurrentSound()
         try {
             val pool = soundPool ?: return

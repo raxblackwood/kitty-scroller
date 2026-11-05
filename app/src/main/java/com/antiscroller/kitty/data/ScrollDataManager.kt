@@ -2,6 +2,8 @@ package com.antiscroller.kitty.data
 
 import android.content.Context
 import com.antiscroller.kitty.audio.CatPurrSoundManager
+import com.antiscroller.kitty.guardian.GuardianAlertManager
+import com.antiscroller.kitty.guardian.GuardianLinkManager
 import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
@@ -51,6 +53,7 @@ class ScrollDataManager(private val context: Context) {
         private const val KEY_SMART_FRICTION = "smart_friction_enabled"
         private const val KEY_TARGET_INSTA = "target_instagram"
         private const val KEY_TARGET_YOUTUBE = "target_youtube"
+        private const val KEY_YOUTUBE_ALL_VIDEOS = "youtube_all_videos"
         private const val KEY_TARGET_SNAPCHAT = "target_snapchat"
         private const val KEY_TARGET_FACEBOOK = "target_facebook"
         private const val KEY_KITTY_THEME = "kitty_theme"
@@ -77,6 +80,7 @@ class ScrollDataManager(private val context: Context) {
         private const val KEY_LAST_HEARTBEAT_TS = "last_heartbeat_timestamp"
         private const val KEY_GUARDIAN_LINK_CODE = "guardian_link_code"
         private const val KEY_GUARDIAN_MODE_CODES = "guardian_mode_link_codes"
+        private const val KEY_LAST_LIMIT_ALERT_DATE = "last_limit_alert_date"
 
         const val THEME_GINGER = "ginger"
         const val THEME_TABBY = "tabby"
@@ -85,6 +89,8 @@ class ScrollDataManager(private val context: Context) {
         const val THEME_SALMON = "salmon"
         const val THEME_KATRINA = "katrina"
         const val THEME_CASPER = "casper"
+        const val THEME_TONI = "toni"
+        const val THEME_CYPHER = "cypher"
 
         // Overall App UI Theme (Light Sticker Pop vs Dark OLED)
         const val UI_THEME_LIGHT = "light"
@@ -238,6 +244,12 @@ class ScrollDataManager(private val context: Context) {
             prefs.edit().putBoolean(KEY_TARGET_YOUTUBE, value).apply()
         }
 
+    var isYouTubeAllVideosEnabled: Boolean
+        get() = prefs.getBoolean(KEY_YOUTUBE_ALL_VIDEOS, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_YOUTUBE_ALL_VIDEOS, value).apply()
+        }
+
     var isSnapchatMonitored: Boolean
         get() = prefs.getBoolean(KEY_TARGET_SNAPCHAT, true)
         set(value) {
@@ -300,6 +312,8 @@ class ScrollDataManager(private val context: Context) {
                 THEME_SALMON -> THEME_SALMON
                 THEME_KATRINA -> THEME_KATRINA
                 THEME_CASPER -> THEME_CASPER
+                THEME_TONI -> THEME_TONI
+                THEME_CYPHER -> THEME_CYPHER
                 else -> THEME_GINGER
             }
         }
@@ -481,6 +495,8 @@ class ScrollDataManager(private val context: Context) {
                 .putFloat(KEY_ACCUMULATED_PX, currentAcc)
                 .putInt(KEY_SCROLL_COUNT, inMemoryScrollCount)
                 .apply()
+            checkAndDispatchLimitAlert()
+            syncTelemetryIfLinked()
         } else {
             scheduleDebouncedSave()
         }
@@ -499,6 +515,8 @@ class ScrollDataManager(private val context: Context) {
         prefs.edit()
             .putInt(KEY_SCROLL_COUNT, inMemoryScrollCount)
             .apply()
+        checkAndDispatchLimitAlert()
+        syncTelemetryIfLinked()
         return getDropPercentage(screenHeightPx)
     }
 
@@ -512,6 +530,34 @@ class ScrollDataManager(private val context: Context) {
 
         val totalEffectiveReels = count.toFloat() + fractionOfCurrentReel
         return (totalEffectiveReels / max.toFloat()).coerceIn(0f, 1f)
+    }
+
+
+    private var lastTelemetrySyncTime = 0L
+
+    fun syncTelemetryIfLinked(force: Boolean = false) {
+        if (guardianLinkCode.isEmpty()) return
+        val now = System.currentTimeMillis()
+        if (!force && now - lastTelemetrySyncTime < 10_000L) return
+        lastTelemetrySyncTime = now
+        GuardianLinkManager.syncChildScrollTelemetry(context, inMemoryScrollCount, inMemoryMaxScrolls)
+    }
+
+    fun checkAndDispatchLimitAlert() {
+        if (guardianLinkCode.isEmpty() && guardianAlertEndpoint.isEmpty()) return
+        if (inMemoryScrollCount >= inMemoryMaxScrolls) {
+            val todayStr = getTodayDateString()
+            val lastAlertDate = prefs.getString(KEY_LAST_LIMIT_ALERT_DATE, "") ?: ""
+            if (lastAlertDate != todayStr) {
+                prefs.edit().putString(KEY_LAST_LIMIT_ALERT_DATE, todayStr).apply()
+                syncTelemetryIfLinked(force = true)
+                GuardianAlertManager.sendAlert(
+                    context,
+                    GuardianAlertManager.EVENT_LIMIT_REACHED,
+                    "$inMemoryScrollCount / $inMemoryMaxScrolls"
+                )
+            }
+        }
     }
 
     fun isLimitReached(): Boolean {

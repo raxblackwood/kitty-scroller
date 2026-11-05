@@ -8,12 +8,16 @@ android {
     namespace = "com.antiscroller.kitty"
     compileSdk = 36
 
+    val targetAppId = project.findProperty("appId") as? String ?: "com.clawse.app"
+    val targetAppName = project.findProperty("appName") as? String ?: "Clawse"
+
     defaultConfig {
-        applicationId = "com.clawse.app"
+        applicationId = targetAppId
+        manifestPlaceholders["appName"] = targetAppName
         minSdk = 26
         targetSdk = 36
-        versionCode = 47
-        versionName = "1.0.46"
+        versionCode = 56
+        versionName = "1.0.55"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

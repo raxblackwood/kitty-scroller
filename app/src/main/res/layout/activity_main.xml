@@ -415,6 +415,20 @@
                             android:layout_height="wrap_content"
                             android:text="👻 Casper"
                             style="@style/Widget.Material3.Chip.Filter" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chipThemeToni"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="🥷 Toni"
+                            style="@style/Widget.Material3.Chip.Filter" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chipThemeCypher"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="⚡ Cypher"
+                            style="@style/Widget.Material3.Chip.Filter" />
                     </com.google.android.material.chip.ChipGroup>
 
                     <!-- Equip / Unlock Action Button for chosen preview cat -->
@@ -641,6 +655,16 @@
                             android:layout_height="wrap_content"
                             android:checked="true"
                             android:text="YouTube (Shorts)"
+                            android:textColor="@color/text_secondary" />
+
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/switchYouTubeAllVideos"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="16dp"
+                            android:checked="false"
+                            android:text="Cover All YouTube (Feed &amp; Videos)"
+                            android:textSize="13sp"
                             android:textColor="@color/text_secondary" />
 
                         <com.google.android.material.switchmaterial.SwitchMaterial

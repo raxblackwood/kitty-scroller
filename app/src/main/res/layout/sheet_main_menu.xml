@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="@drawable/bg_bottom_sheet_glass"
+    android:background="@drawable/bg_pixel_dark_dialog"
     android:paddingStart="20dp"
     android:paddingEnd="20dp"
     android:paddingTop="12dp"
@@ -11,19 +11,29 @@
 
     <!-- Handle indicator -->
     <View
-        android:layout_width="36dp"
+        android:layout_width="38dp"
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
         android:background="@drawable/bg_sheet_handle"
+        android:backgroundTint="@color/pixel_dark_ink_muted"
         android:layout_marginTop="6dp"
-        android:layout_marginBottom="24dp" />
+        android:layout_marginBottom="22dp" />
 
-    <!-- Apple-style Grouped Menu Container -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="SETTINGS &amp; PREFS ⚙️"
+        android:textColor="@color/pixel_dark_ink_bright"
+        android:textSize="17sp"
+        android:layout_marginBottom="14dp"
+        android:fontFamily="@font/silkscreen_bold" />
+
+    <!-- Grouped Menu Container in Pixel Dark Card -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:background="@drawable/bg_menu_group">
+        android:background="@drawable/bg_pixel_dark_cat_card_unselected">
 
         <!-- 1. Change Daily Limit -->
         <LinearLayout
@@ -32,36 +42,42 @@
             android:layout_height="56dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
             android:clickable="true"
             android:focusable="true"
             android:background="?attr/selectableItemBackground">
 
             <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🎯"
+                android:textSize="18sp" />
+
+            <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Change Daily Limit"
-                android:textColor="@color/text_primary"
-                android:textSize="16sp"
-                android:fontFamily="sans-serif-medium" />
+                android:layout_marginStart="14dp"
+                android:text="CHANGE DAILY LIMIT"
+                android:textColor="@color/pixel_dark_ink_bright"
+                android:textSize="13sp"
+                android:fontFamily="@font/silkscreen_bold" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="›"
-                android:textColor="#66FFFFFF"
+                android:textColor="@color/pixel_dark_ink_muted"
                 android:textSize="22sp" />
         </LinearLayout>
 
-        <!-- Subtle divider -->
         <View
             android:layout_width="match_parent"
-            android:layout_height="0.75dp"
-            android:layout_marginStart="20dp"
-            android:layout_marginEnd="20dp"
-            android:background="#1AFFFFFF" />
+            android:layout_height="1dp"
+            android:layout_marginStart="18dp"
+            android:layout_marginEnd="18dp"
+            android:background="#262035" />
 
         <!-- 2. Permissions -->
         <LinearLayout
@@ -70,119 +86,132 @@
             android:layout_height="56dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
             android:clickable="true"
             android:focusable="true"
             android:background="?attr/selectableItemBackground">
 
             <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🛡️"
+                android:textSize="18sp" />
+
+            <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Permissions"
-                android:textColor="@color/text_primary"
-                android:textSize="16sp"
-                android:fontFamily="sans-serif-medium" />
+                android:layout_marginStart="14dp"
+                android:text="PERMISSIONS"
+                android:textColor="@color/pixel_dark_ink_bright"
+                android:textSize="13sp"
+                android:fontFamily="@font/silkscreen_bold" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="›"
-                android:textColor="#66FFFFFF"
+                android:textColor="@color/pixel_dark_ink_muted"
                 android:textSize="22sp" />
         </LinearLayout>
 
-        <!-- Subtle divider -->
         <View
             android:layout_width="match_parent"
-            android:layout_height="0.75dp"
-            android:layout_marginStart="20dp"
-            android:layout_marginEnd="20dp"
-            android:background="#1AFFFFFF" />
+            android:layout_height="1dp"
+            android:layout_marginStart="18dp"
+            android:layout_marginEnd="18dp"
+            android:background="#262035" />
 
-        <!-- 3. How Clawse Works (Walkthrough) -->
+        <!-- 3. How It Works -->
         <LinearLayout
             android:id="@+id/menuItemHowItWorks"
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
             android:clickable="true"
             android:focusable="true"
             android:background="?attr/selectableItemBackground">
 
             <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="📖"
+                android:textSize="18sp" />
+
+            <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="How Clawse Works"
-                android:textColor="@color/text_primary"
-                android:textSize="16sp"
-                android:fontFamily="sans-serif-medium" />
+                android:layout_marginStart="14dp"
+                android:text="HOW IT WORKS"
+                android:textColor="@color/pixel_dark_ink_bright"
+                android:textSize="13sp"
+                android:fontFamily="@font/silkscreen_bold" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="›"
-                android:textColor="#66FFFFFF"
+                android:textColor="@color/pixel_dark_ink_muted"
                 android:textSize="22sp" />
         </LinearLayout>
 
-        <!-- Subtle divider -->
         <View
             android:layout_width="match_parent"
-            android:layout_height="0.75dp"
-            android:layout_marginStart="20dp"
-            android:layout_marginEnd="20dp"
-            android:background="#1AFFFFFF" />
+            android:layout_height="1dp"
+            android:layout_marginStart="18dp"
+            android:layout_marginEnd="18dp"
+            android:background="#262035" />
 
-        <!-- 4. Theme Mode (Appearance) -->
+        <!-- 4. Theme Mode -->
         <LinearLayout
             android:id="@+id/menuItemThemeMode"
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
             android:clickable="true"
             android:focusable="true"
             android:background="?attr/selectableItemBackground">
 
-            <LinearLayout
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🎨"
+                android:textSize="18sp" />
+
+            <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical">
+                android:layout_marginStart="14dp"
+                android:text="APP THEME"
+                android:textColor="@color/pixel_dark_ink_bright"
+                android:textSize="13sp"
+                android:fontFamily="@font/silkscreen_bold" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Theme &amp; Appearance"
-                    android:textColor="@color/text_primary"
-                    android:textSize="16sp"
-                    android:fontFamily="sans-serif-medium" />
-
-                <TextView
-                    android:id="@+id/tvCurrentThemeValue"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Sticker Pop (Light)"
-                    android:textColor="@color/primary"
-                    android:textSize="12sp" />
-            </LinearLayout>
+            <TextView
+                android:id="@+id/tvCurrentThemeValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:text="8-Bit Arcade (Dark)"
+                android:textColor="@color/pixel_dark_ink_muted"
+                android:textSize="12sp"
+                android:fontFamily="@font/bricolage_grotesque" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="›"
-                android:textColor="#66FFFFFF"
+                android:textColor="@color/pixel_dark_ink_muted"
                 android:textSize="22sp" />
         </LinearLayout>
     </LinearLayout>
-
 </LinearLayout>

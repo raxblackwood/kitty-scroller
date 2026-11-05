@@ -3,15 +3,19 @@ package com.antiscroller.kitty.ui
 import android.content.Intent
 import android.os.Bundle
 import android.os.CountDownTimer
+import android.view.View
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.antiscroller.kitty.R
 import com.antiscroller.kitty.data.ScrollDataManager
-import com.antiscroller.kitty.databinding.ActivityBreathingFrictionBinding
+import com.google.android.material.progressindicator.CircularProgressIndicator
 
 /**
  * 60-Second Cooling-Off Period (Cognitive Friction Engine).
@@ -24,17 +28,43 @@ import com.antiscroller.kitty.databinding.ActivityBreathingFrictionBinding
  */
 class BreathingFrictionActivity : AppCompatActivity() {
 
-    private lateinit var binding: ActivityBreathingFrictionBinding
     private lateinit var dataManager: ScrollDataManager
     private var countdownTimer: CountDownTimer? = null
     private var isProceedUnlocked = false
 
+    private lateinit var rootScrollView: View
+    private lateinit var containerLayout: View
+    private lateinit var cardFriction: View
+    private lateinit var btnKeepFocus: TextView
+    private lateinit var btnProceedDeactivate: TextView
+    private lateinit var progressCountdown: CircularProgressIndicator
+    private lateinit var tvCountdownSeconds: TextView
+    private var isLightMode = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityBreathingFrictionBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        dataManager = ScrollDataManager.getInstance(this)
+        isLightMode = dataManager.getUiTheme() == ScrollDataManager.UI_THEME_LIGHT
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, windowInsets ->
+        val layoutRes = if (isLightMode) R.layout.activity_breathing_friction_light else R.layout.activity_breathing_friction
+        setContentView(layoutRes)
+
+        val bgColor = ContextCompat.getColor(this, if (isLightMode) R.color.sticker_bg else R.color.pixel_dark_bg)
+        window.statusBarColor = bgColor
+        window.navigationBarColor = bgColor
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        insetsController.isAppearanceLightStatusBars = isLightMode
+        insetsController.isAppearanceLightNavigationBars = isLightMode
+
+        rootScrollView = findViewById(R.id.rootScrollView)
+        containerLayout = findViewById(R.id.containerLayout)
+        cardFriction = findViewById(R.id.cardFriction)
+        btnKeepFocus = findViewById(R.id.btnKeepFocus)
+        btnProceedDeactivate = findViewById(R.id.btnProceedDeactivate)
+        progressCountdown = findViewById(R.id.progressCountdown)
+        tvCountdownSeconds = findViewById(R.id.tvCountdownSeconds)
+
+        ViewCompat.setOnApplyWindowInsetsListener(rootScrollView) { view, windowInsets ->
             val insets = windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
@@ -46,8 +76,6 @@ class BreathingFrictionActivity : AppCompatActivity() {
             )
             windowInsets
         }
-
-        dataManager = ScrollDataManager.getInstance(this)
 
         setupListeners()
         startCoolingOffTimer()
@@ -61,8 +89,6 @@ class BreathingFrictionActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        // If re-entering the screen without having completed the proceed flow,
-        // unconditionally restart the 60-second timer from the beginning.
         if (!isProceedUnlocked && countdownTimer == null) {
             startCoolingOffTimer()
         }
@@ -78,8 +104,6 @@ class BreathingFrictionActivity : AppCompatActivity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        // User explicitly left the activity (Home gesture, app switch, etc.)
-        // Cancel timer and finish so it cannot tick down in the background.
         if (!isProceedUnlocked) {
             countdownTimer?.cancel()
             countdownTimer = null
@@ -89,7 +113,6 @@ class BreathingFrictionActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
-        // Stop timer immediately whenever activity is not the active foreground window
         if (!isProceedUnlocked) {
             countdownTimer?.cancel()
             countdownTimer = null
@@ -98,8 +121,6 @@ class BreathingFrictionActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
-        // If the activity is stopped or screen turned off without unlocking, finish it.
-        // Re-opening will always create a fresh instance with a full 60s timer.
         if (!isProceedUnlocked) {
             countdownTimer?.cancel()
             countdownTimer = null
@@ -108,23 +129,22 @@ class BreathingFrictionActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
-        // Tapping outside the card dismisses the popup and returns to Home (resetting timer)
-        binding.rootScrollView.setOnClickListener {
+        rootScrollView.setOnClickListener {
             returnToHome()
         }
-        binding.containerLayout.setOnClickListener {
+        containerLayout.setOnClickListener {
             returnToHome()
         }
-        binding.cardFriction.setOnClickListener {
+        cardFriction.setOnClickListener {
             // Consume tap inside card so it does not dismiss
         }
 
-        binding.btnKeepFocus.setOnClickListener {
+        btnKeepFocus.setOnClickListener {
             returnToHome()
         }
 
-        binding.btnProceedDeactivate.setOnClickListener {
-            // Only clickable after 60s countdown completes
+        btnProceedDeactivate.setOnClickListener {
+            if (!isProceedUnlocked) return@setOnClickListener
             isProceedUnlocked = true
             dataManager.unlockMaintenance(minutes = 5)
             Toast.makeText(this, "Settings unlocked for 5 minutes.", Toast.LENGTH_SHORT).show()
@@ -146,30 +166,43 @@ class BreathingFrictionActivity : AppCompatActivity() {
         countdownTimer = null
 
         // Unconditionally reset UI to full 60s state
-        binding.tvCountdownSeconds.text = "60"
-        binding.progressCountdown.progress = 60
-        binding.btnProceedDeactivate.isEnabled = false
-        binding.btnProceedDeactivate.alpha = 0.5f
-        binding.btnProceedDeactivate.text = "Wait 60s to Modify Settings"
-        binding.btnProceedDeactivate.setTextColor(getColor(R.color.text_secondary))
-        binding.btnProceedDeactivate.setBackgroundColor(getColor(R.color.surface_variant))
+        tvCountdownSeconds.text = "60"
+        progressCountdown.progress = 60
+        btnProceedDeactivate.isEnabled = false
+        btnProceedDeactivate.alpha = 0.5f
+        btnProceedDeactivate.text = if (isLightMode) "Wait 60s to Modify Settings" else "WAIT 60S TO MODIFY"
+
+        if (isLightMode) {
+            btnProceedDeactivate.setBackgroundResource(R.drawable.bg_sticker_card_paper)
+            btnProceedDeactivate.setTextColor(getColor(R.color.sticker_ink_muted))
+        } else {
+            btnProceedDeactivate.setBackgroundResource(R.drawable.bg_pixel_dark_btn_secondary)
+            btnProceedDeactivate.setTextColor(getColor(R.color.pixel_dark_ink_muted))
+        }
 
         countdownTimer = object : CountDownTimer(totalMillis, intervalMillis) {
             override fun onTick(millisUntilFinished: Long) {
                 val secondsRemaining = (millisUntilFinished / 1000L).toInt()
-                binding.tvCountdownSeconds.text = secondsRemaining.toString()
-                binding.progressCountdown.progress = secondsRemaining
-                binding.btnProceedDeactivate.text = "Wait ${secondsRemaining}s to Modify Settings"
+                tvCountdownSeconds.text = secondsRemaining.toString()
+                progressCountdown.progress = secondsRemaining
+                btnProceedDeactivate.text = if (isLightMode) "Wait ${secondsRemaining}s to Modify Settings" else "WAIT ${secondsRemaining}S TO MODIFY"
             }
 
             override fun onFinish() {
-                binding.tvCountdownSeconds.text = "0"
-                binding.progressCountdown.progress = 0
-                binding.btnProceedDeactivate.isEnabled = true
-                binding.btnProceedDeactivate.alpha = 1.0f
-                binding.btnProceedDeactivate.text = "Proceed to Settings (5m Access)"
-                binding.btnProceedDeactivate.setTextColor(getColor(R.color.on_secondary))
-                binding.btnProceedDeactivate.setBackgroundColor(getColor(R.color.secondary))
+                tvCountdownSeconds.text = "0"
+                progressCountdown.progress = 0
+                isProceedUnlocked = true
+                btnProceedDeactivate.isEnabled = true
+                btnProceedDeactivate.alpha = 1.0f
+                btnProceedDeactivate.text = if (isLightMode) "Proceed to Settings (5m Access)" else "PROCEED TO SETTINGS (5M)"
+
+                if (isLightMode) {
+                    btnProceedDeactivate.setBackgroundResource(R.drawable.bg_sticker_card_mint)
+                    btnProceedDeactivate.setTextColor(getColor(R.color.sticker_ink))
+                } else {
+                    btnProceedDeactivate.setBackgroundResource(R.drawable.bg_pixel_dark_btn_action)
+                    btnProceedDeactivate.setTextColor(getColor(R.color.pixel_dark_bg))
+                }
             }
         }.start()
     }

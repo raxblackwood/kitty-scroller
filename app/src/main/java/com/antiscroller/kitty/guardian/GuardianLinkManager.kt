@@ -8,6 +8,7 @@ import android.os.Looper
 import android.util.Log
 import com.antiscroller.kitty.BuildConfig
 import com.antiscroller.kitty.data.ScrollDataManager
+import com.antiscroller.kitty.worker.GuardianHeartbeatWorker
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.Timestamp
@@ -23,6 +24,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.SecureRandom
 import java.util.Date
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -32,8 +34,8 @@ import java.util.concurrent.TimeUnit
  * Both phones sign in anonymously (no accounts). The guardian creates a
  * `links/{code}` document holding its FCM token; the child claims it by entering
  * the code. Child alerts are posted to the Cloudflare Worker relay (see /worker),
- * which pushes them to the guardian. Missed check-ins are detected by the relay's
- * scheduled sweep from `links/{code}.lastHeartbeat`.
+ * which pushes them to the guardian. Real-time scroll counts and limits are synced
+ * to the link document so the guardian has complete surveillance.
  */
 object GuardianLinkManager {
 
@@ -51,7 +53,10 @@ object GuardianLinkManager {
         val isPaired: Boolean,
         val childDeviceName: String,
         val lastHeartbeat: Date?,
-        val isOffline: Boolean
+        val isOffline: Boolean,
+        val todayScrollCount: Int = 0,
+        val dailyLimit: Int = 0,
+        val lastScrollTime: Date? = null
     )
 
     private val executor = Executors.newSingleThreadExecutor()
@@ -75,7 +80,9 @@ object GuardianLinkManager {
             "Guardian Alerts",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Uninstall attempts and missed check-ins from linked child phones"
+            description = "Scroll limit reached and tamper alerts from linked child phones"
+            enableVibration(true)
+            setShowBadge(true)
         }
         manager.createNotificationChannel(channel)
     }
@@ -145,12 +152,19 @@ object GuardianLinkManager {
                         stale += code
                         continue
                     }
+                    val count = (snap.getLong("todayScrollCount") ?: 0L).toInt()
+                    val limit = (snap.getLong("dailyLimit") ?: 0L).toInt()
+                    val lastScroll = snap.getTimestamp("lastScrollTime")?.toDate()
+
                     statuses += LinkStatus(
                         code = code,
                         isPaired = childUid != null,
                         childDeviceName = snap.getString("childDeviceName").orEmpty(),
                         lastHeartbeat = snap.getTimestamp("lastHeartbeat")?.toDate(),
-                        isOffline = snap.getBoolean("offlineAlertSent") == true
+                        isOffline = snap.getBoolean("offlineAlertSent") == true,
+                        todayScrollCount = count,
+                        dailyLimit = limit,
+                        lastScrollTime = lastScroll
                     )
                 }
                 if (stale.isNotEmpty()) {
@@ -161,6 +175,46 @@ object GuardianLinkManager {
             }
             mainHandler.post { callback(statuses) }
         }
+    }
+
+    /** Real-time snapshot listener on all child links for the guardian dashboard. */
+    fun listenToGuardianLinks(context: Context, onUpdate: (List<LinkStatus>) -> Unit): List<ListenerRegistration> {
+        val dataManager = ScrollDataManager.getInstance(context.applicationContext)
+        val codes = dataManager.guardianModeLinkCodes
+        if (codes.isEmpty()) {
+            onUpdate(emptyList())
+            return emptyList()
+        }
+        val listeners = mutableListOf<ListenerRegistration>()
+        val latestStatuses = ConcurrentHashMap<String, LinkStatus>()
+
+        for (code in codes) {
+            val reg = db.collection(COLLECTION_LINKS).document(code).addSnapshotListener { snap, err ->
+                if (err != null || snap == null || !snap.exists()) {
+                    latestStatuses.remove(code)
+                    mainHandler.post { onUpdate(latestStatuses.values.toList()) }
+                    return@addSnapshotListener
+                }
+                val childUid = snap.getString("childUid")
+                val count = (snap.getLong("todayScrollCount") ?: 0L).toInt()
+                val limit = (snap.getLong("dailyLimit") ?: 0L).toInt()
+                val lastScroll = snap.getTimestamp("lastScrollTime")?.toDate()
+
+                latestStatuses[code] = LinkStatus(
+                    code = code,
+                    isPaired = childUid != null,
+                    childDeviceName = snap.getString("childDeviceName").orEmpty(),
+                    lastHeartbeat = snap.getTimestamp("lastHeartbeat")?.toDate(),
+                    isOffline = snap.getBoolean("offlineAlertSent") == true,
+                    todayScrollCount = count,
+                    dailyLimit = limit,
+                    lastScrollTime = lastScroll
+                )
+                mainHandler.post { onUpdate(latestStatuses.values.toList()) }
+            }
+            listeners.add(reg)
+        }
+        return listeners
     }
 
     /** Removes a link from either side. */
@@ -177,7 +231,10 @@ object GuardianLinkManager {
             }
             if (ok) {
                 dataManager.guardianModeLinkCodes = dataManager.guardianModeLinkCodes - code
-                if (dataManager.guardianLinkCode == code) dataManager.guardianLinkCode = ""
+                if (dataManager.guardianLinkCode == code) {
+                    dataManager.guardianLinkCode = ""
+                    dataManager.isChildModeEnabled = false
+                }
             }
             mainHandler.post { callback(ok) }
         }
@@ -220,23 +277,35 @@ object GuardianLinkManager {
                 when {
                     !snap.exists() -> false to "Code not found. Check it on the guardian phone."
                     snap.getString("childUid") == uid -> {
-                        ScrollDataManager.getInstance(appContext).guardianLinkCode = code
+                        val dm = ScrollDataManager.getInstance(appContext)
+                        dm.guardianLinkCode = code
+                        dm.isChildModeEnabled = true
+                        GuardianHeartbeatWorker.scheduleHeartbeat(appContext)
+                        syncChildScrollTelemetry(appContext, dm.dailyScrollCount, dm.maxDailyScrolls)
                         true to "Already linked"
                     }
                     snap.getString("childUid") != null -> false to "This code is already used by another phone."
                     expires != null && expires.before(Date()) -> false to "Code expired. Create a new one on the guardian phone."
                     else -> {
+                        val dm = ScrollDataManager.getInstance(appContext)
+                        dm.guardianLinkCode = code
+                        dm.isChildModeEnabled = true
+                        GuardianHeartbeatWorker.scheduleHeartbeat(appContext)
+
                         await(ref.update(mapOf(
                             "childUid" to uid,
                             "childDeviceName" to deviceName,
                             "pairedAt" to FieldValue.serverTimestamp(),
-                            "lastHeartbeat" to FieldValue.serverTimestamp()
+                            "lastHeartbeat" to FieldValue.serverTimestamp(),
+                            "todayScrollCount" to dm.dailyScrollCount,
+                            "dailyLimit" to dm.maxDailyScrolls,
+                            "lastScrollTime" to FieldValue.serverTimestamp()
                         )))
-                        ScrollDataManager.getInstance(appContext).guardianLinkCode = code
+
                         try {
                             sendAlertBlocking(
                                 code, "PAIRED", "🛡️ Phone linked",
-                                "$deviceName is now protected. You'll be alerted here if Clawse is tampered with.",
+                                "$deviceName is now protected. You will receive alerts here if Clawse is tampered with or reaches daily limit.",
                                 deviceName
                             )
                         } catch (e: Exception) {
@@ -250,6 +319,29 @@ object GuardianLinkManager {
                 false to friendlyError(e)
             }
             mainHandler.post { callback(result.first, result.second) }
+        }
+    }
+
+    /** Reports live child scrolling stats to the Firestore link document. */
+    fun syncChildScrollTelemetry(context: Context, todayScrollCount: Int, dailyLimit: Int) {
+        val appContext = context.applicationContext
+        val dataManager = ScrollDataManager.getInstance(appContext)
+        val code = dataManager.guardianLinkCode
+        if (code.isEmpty()) return
+
+        executor.execute {
+            try {
+                ensureSignedIn()
+                await(db.collection(COLLECTION_LINKS).document(code).update(mapOf(
+                    "todayScrollCount" to todayScrollCount,
+                    "dailyLimit" to dailyLimit,
+                    "lastScrollTime" to FieldValue.serverTimestamp(),
+                    "lastHeartbeat" to FieldValue.serverTimestamp(),
+                    "childDeviceName" to dataManager.childDeviceName
+                )))
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to sync scroll telemetry: ${e.message}")
+            }
         }
     }
 
