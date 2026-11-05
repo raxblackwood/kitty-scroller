@@ -55,6 +55,7 @@ import com.antiscroller.kitty.audio.CatPurrSoundManager
 import com.antiscroller.kitty.service.KittyAccessibilityService
 import com.antiscroller.kitty.ui.PaywallBottomSheetDialog
 import com.antiscroller.kitty.ui.ProgressHistoryBottomSheetDialog
+import com.antiscroller.kitty.ui.KittyCurtainView
 import com.antiscroller.kitty.worker.DailyResetWorker
 import com.antiscroller.kitty.worker.GuardianHeartbeatWorker
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -2911,6 +2912,45 @@ class MainActivity : AppCompatActivity() {
         btnClose?.setOnClickListener { sheet.dismiss() }
 
         val btnEquip = sheetView.findViewById<TextView>(R.id.btnDrawerEquipOrUnlock)
+        val drawerCurtainView = sheetView.findViewById<KittyCurtainView>(R.id.drawerHeroCurtainView)
+        val tvTag = sheetView.findViewById<TextView>(R.id.drawerBadgeBreedTag)
+        val tvName = sheetView.findViewById<TextView>(R.id.drawerTvCatName)
+        val tvDesc = sheetView.findViewById<TextView>(R.id.drawerTvCatDesc)
+        val tvSpeech = sheetView.findViewById<TextView>(R.id.drawerTvSpeechBubble)
+
+        drawerCurtainView?.catHorizontalBias = 0.80f
+        drawerCurtainView?.cornerRadius = resources.displayMetrics.density * 22f
+        drawerCurtainView?.applyTheme(previewedTheme)
+        drawerCurtainView?.setDropPercentage(0.42f, animate = false)
+
+        fun updateDrawerPreviewHero(theme: String) {
+            drawerCurtainView?.applyTheme(theme)
+            drawerCurtainView?.setDropPercentage(0.42f, animate = false)
+
+            val isEquipped = (theme == dataManager.kittyTheme)
+            val breedName = getBreedDisplayName(theme)
+
+            tvTag?.text = if (isEquipped) {
+                if (isLightMode) "$breedName on duty ✓" else "${breedName.uppercase()} ON DUTY"
+            } else {
+                if (isLightMode) "Previewing $breedName" else "PREVIEWING ${breedName.uppercase()}"
+            }
+            tvName?.text = breedName
+
+            val (desc, speech) = when (theme) {
+                ScrollDataManager.THEME_TABBY -> Pair("Dark slate guardian. Silent, watchful, and strict.", "Focus mode engaged. Put the phone down.")
+                ScrollDataManager.THEME_SATURN -> Pair("Athletic pull-up champion doing reps on your feed.", "One more pull-up! Scroll and I growl!")
+                ScrollDataManager.THEME_ROLEX -> Pair("Checking the time so you don't scroll past midnight.", "Tick tock! Check the clock, scroll later.")
+                ScrollDataManager.THEME_SALMON -> Pair("Fishy alibi to break infinite reels.", "Smells like reel trouble... time for fresh air!")
+                ScrollDataManager.THEME_KATRINA -> Pair("Feisty calico knocking phones out of doomscrolls.", "Knocking that reel right off the table! 🐾")
+                ScrollDataManager.THEME_CASPER -> Pair("Quietly haunts your feed to guard your limits.", "Boo! Back to the real world, human.")
+                ScrollDataManager.THEME_TONI -> Pair("Stealth ninja cat slicing reels in silence.", "Swift ninja slice! Reel scrolling terminated.")
+                ScrollDataManager.THEME_CYPHER -> Pair("Cyber calico hacking into your scrolling loop.", "Access denied! Scrolling loop breached.")
+                else -> Pair("The classic orange loaf. Loves naps, hates reels.", "Ready to stop your scrolling loop!")
+            }
+            tvDesc?.text = desc
+            tvSpeech?.text = speech
+        }
 
         fun updateDrawerEquipButton() {
             val isEquipped = (previewedTheme == dataManager.kittyTheme)
@@ -2972,6 +3012,7 @@ class MainActivity : AppCompatActivity() {
             } else {
                 selectDarkCat(theme)
             }
+            updateDrawerPreviewHero(theme)
             updateDrawerEquipButton()
             updateDrawerBadges()
         }
@@ -3009,6 +3050,7 @@ class MainActivity : AppCompatActivity() {
                 updateEquipButtonState()
                 updateDrawerEquipButton()
                 updateDrawerBadges()
+                updateDrawerPreviewHero(previewedTheme)
                 sheet.dismiss()
             } else {
                 sheet.dismiss()
@@ -3016,6 +3058,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        updateDrawerPreviewHero(previewedTheme)
         updateDrawerEquipButton()
         updateDrawerBadges()
         sheet.show()

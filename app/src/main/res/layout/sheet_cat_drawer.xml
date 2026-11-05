@@ -5,10 +5,10 @@
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:background="@drawable/bg_pixel_dark_dialog"
-    android:paddingStart="20dp"
-    android:paddingEnd="20dp"
+    android:paddingStart="18dp"
+    android:paddingEnd="18dp"
     android:paddingTop="12dp"
-    android:paddingBottom="28dp">
+    android:paddingBottom="24dp">
 
     <!-- Handle indicator -->
     <View
@@ -17,8 +17,8 @@
         android:layout_gravity="center_horizontal"
         android:background="@drawable/bg_sheet_handle"
         android:backgroundTint="@color/pixel_dark_ink_muted"
-        android:layout_marginTop="6dp"
-        android:layout_marginBottom="16dp" />
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="12dp" />
 
     <!-- Header Row -->
     <LinearLayout
@@ -36,7 +36,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="ALL COMPANIONS 🐾"
+                android:text="CAT SHOWCASE 🐾"
                 android:textColor="@color/pixel_dark_ink_bright"
                 android:textSize="18sp"
                 android:fontFamily="@font/silkscreen_bold" />
@@ -45,7 +45,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Tap any cat to preview and equip"
+                android:text="Tap any companion to preview live"
                 android:textColor="@color/pixel_dark_ink_muted"
                 android:textSize="12sp"
                 android:fontFamily="@font/bricolage_grotesque" />
@@ -62,340 +62,373 @@
             app:tint="@color/pixel_dark_ink_bright" />
     </LinearLayout>
 
-    <!-- Scrollable 3x3 Cats Grid -->
-    <androidx.core.widget.NestedScrollView
+    <!-- 1. Live Hero Preview Box (Dark Arcade Style) -->
+    <RelativeLayout
+        android:id="@+id/cardDrawerHero"
+        android:layout_width="match_parent"
+        android:layout_height="200dp"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_pixel_dark_hero_card"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="14dp">
+
+        <com.antiscroller.kitty.ui.KittyCurtainView
+            android:id="@+id/drawerHeroCurtainView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_alignParentTop="true"
+            android:layout_alignParentStart="true"
+            android:layout_alignParentEnd="true" />
+
+        <TextView
+            android:id="@+id/drawerBadgeBreedTag"
+            android:layout_width="wrap_content"
+            android:layout_height="24dp"
+            android:layout_alignParentStart="true"
+            android:layout_alignParentTop="true"
+            android:layout_marginTop="40dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:gravity="center"
+            android:text="GINGER ON DUTY"
+            android:textColor="@color/pixel_dark_awning_yellow"
+            android:textSize="11sp"
+            android:background="@drawable/bg_pixel_dark_badge_equipped"
+            android:fontFamily="@font/silkscreen_bold" />
+
+        <TextView
+            android:id="@+id/drawerTvCatName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/drawerBadgeBreedTag"
+            android:layout_alignParentStart="true"
+            android:layout_marginTop="4dp"
+            android:text="Ginger"
+            android:textColor="@color/pixel_dark_ink_bright"
+            android:textSize="24sp"
+            android:fontFamily="@font/silkscreen_bold" />
+
+        <TextView
+            android:id="@+id/drawerTvCatDesc"
+            android:layout_width="180dp"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/drawerTvCatName"
+            android:layout_alignParentStart="true"
+            android:layout_marginTop="2dp"
+            android:text="The classic orange loaf. Loves naps, hates reels."
+            android:textColor="@color/pixel_dark_ink_muted"
+            android:textSize="11.5sp"
+            android:fontFamily="@font/bricolage_grotesque" />
+
+        <TextView
+            android:id="@+id/drawerTvSpeechBubble"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentBottom="true"
+            android:layout_alignParentStart="true"
+            android:background="@drawable/bg_pixel_dark_speech_bubble"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            android:text="Ready when you are!"
+            android:textColor="@color/pixel_dark_ink_bright"
+            android:textSize="11sp"
+            android:fontFamily="@font/bricolage_grotesque" />
+    </RelativeLayout>
+
+    <!-- 2. Horizontal Cat Selector -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="CHOOSE COMPANION"
+        android:textColor="@color/pixel_dark_ink_bright"
+        android:textSize="12sp"
+        android:fontFamily="@font/silkscreen_bold" />
+
+    <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:maxHeight="440dp">
+        android:layout_marginTop="8dp"
+        android:scrollbars="none"
+        android:clipToPadding="false">
 
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="horizontal">
 
-            <!-- Row 1: Ginger, Tabby, Saturn -->
+            <!-- 1. Ginger -->
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:id="@+id/drawerCardGinger"
+                android:layout_width="82dp"
+                android:layout_height="106dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_pixel_dark_cat_card_selected"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:clickable="true"
+                android:focusable="true">
 
-                <LinearLayout
-                    android:id="@+id/drawerCardGinger"
-                    android:layout_width="0dp"
+                <ImageView
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:src="@drawable/kitty_ginger_loaf" />
+
+                <TextView
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_pixel_dark_cat_card_unselected"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:paddingTop="12dp"
-                    android:paddingBottom="12dp"
-                    android:paddingStart="4dp"
-                    android:paddingEnd="4dp"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:src="@drawable/kitty_ginger_loaf" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Ginger"
-                        android:textColor="@color/pixel_dark_ink_bright"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
-                </LinearLayout>
-
-                <Space android:layout_width="8dp" android:layout_height="1dp" />
-
-                <LinearLayout
-                    android:id="@+id/drawerCardTabby"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_pixel_dark_cat_card_unselected"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:paddingTop="12dp"
-                    android:paddingBottom="12dp"
-                    android:paddingStart="4dp"
-                    android:paddingEnd="4dp"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:src="@drawable/kitty_tabby_loaf" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Tabby"
-                        android:textColor="@color/pixel_dark_ink_bright"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
-                </LinearLayout>
-
-                <Space android:layout_width="8dp" android:layout_height="1dp" />
-
-                <LinearLayout
-                    android:id="@+id/drawerCardSaturn"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_pixel_dark_cat_card_unselected"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:paddingTop="12dp"
-                    android:paddingBottom="12dp"
-                    android:paddingStart="4dp"
-                    android:paddingEnd="4dp"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:src="@drawable/kitty_saturn_loaf" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Saturn"
-                        android:textColor="@color/pixel_dark_ink_bright"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
-                </LinearLayout>
+                    android:layout_marginTop="6dp"
+                    android:text="Ginger"
+                    android:textColor="@color/pixel_dark_ink_bright"
+                    android:textSize="12sp"
+                    android:fontFamily="@font/silkscreen_bold" />
             </LinearLayout>
 
-            <!-- Row 2: Rolex, Salmon, Katrina -->
+            <!-- 2. Tabby -->
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="horizontal">
+                android:id="@+id/drawerCardTabby"
+                android:layout_width="82dp"
+                android:layout_height="106dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_pixel_dark_cat_card_unselected"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:clickable="true"
+                android:focusable="true">
 
-                <LinearLayout
-                    android:id="@+id/drawerCardRolex"
-                    android:layout_width="0dp"
+                <ImageView
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:src="@drawable/kitty_tabby_loaf" />
+
+                <TextView
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_pixel_dark_cat_card_unselected"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:paddingTop="12dp"
-                    android:paddingBottom="12dp"
-                    android:paddingStart="4dp"
-                    android:paddingEnd="4dp"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:src="@drawable/kitty_rolex_loaf" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Rolex"
-                        android:textColor="@color/pixel_dark_ink_bright"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
-                </LinearLayout>
-
-                <Space android:layout_width="8dp" android:layout_height="1dp" />
-
-                <LinearLayout
-                    android:id="@+id/drawerCardSalmon"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_pixel_dark_cat_card_unselected"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:paddingTop="12dp"
-                    android:paddingBottom="12dp"
-                    android:paddingStart="4dp"
-                    android:paddingEnd="4dp"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:src="@drawable/kitty_salmon_loaf" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Salmon"
-                        android:textColor="@color/pixel_dark_ink_bright"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
-                </LinearLayout>
-
-                <Space android:layout_width="8dp" android:layout_height="1dp" />
-
-                <LinearLayout
-                    android:id="@+id/drawerCardKatrina"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_pixel_dark_cat_card_unselected"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:paddingTop="12dp"
-                    android:paddingBottom="12dp"
-                    android:paddingStart="4dp"
-                    android:paddingEnd="4dp"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:src="@drawable/kitty_katrina_loaf" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Katrina"
-                        android:textColor="@color/pixel_dark_ink_bright"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
-                </LinearLayout>
+                    android:layout_marginTop="6dp"
+                    android:text="Tabby"
+                    android:textColor="@color/pixel_dark_ink_bright"
+                    android:textSize="12sp"
+                    android:fontFamily="@font/silkscreen_bold" />
             </LinearLayout>
 
-            <!-- Row 3: Casper, Toni, Cypher -->
+            <!-- 3. Saturn -->
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="horizontal">
+                android:id="@+id/drawerCardSaturn"
+                android:layout_width="82dp"
+                android:layout_height="106dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_pixel_dark_cat_card_unselected"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:clickable="true"
+                android:focusable="true">
 
-                <LinearLayout
-                    android:id="@+id/drawerCardCasper"
-                    android:layout_width="0dp"
+                <ImageView
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:src="@drawable/kitty_saturn_loaf" />
+
+                <TextView
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_pixel_dark_cat_card_unselected"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:paddingTop="12dp"
-                    android:paddingBottom="12dp"
-                    android:paddingStart="4dp"
-                    android:paddingEnd="4dp"
-                    android:clickable="true"
-                    android:focusable="true">
+                    android:layout_marginTop="6dp"
+                    android:text="Saturn"
+                    android:textColor="@color/pixel_dark_ink_bright"
+                    android:textSize="12sp"
+                    android:fontFamily="@font/silkscreen_bold" />
+            </LinearLayout>
 
-                    <ImageView
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:src="@drawable/kitty_casper_loaf" />
+            <!-- 4. Rolex -->
+            <LinearLayout
+                android:id="@+id/drawerCardRolex"
+                android:layout_width="82dp"
+                android:layout_height="106dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_pixel_dark_cat_card_unselected"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:clickable="true"
+                android:focusable="true">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Casper"
-                        android:textColor="@color/pixel_dark_ink_bright"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
-                </LinearLayout>
+                <ImageView
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:src="@drawable/kitty_rolex_loaf" />
 
-                <Space android:layout_width="8dp" android:layout_height="1dp" />
-
-                <LinearLayout
-                    android:id="@+id/drawerCardToni"
-                    android:layout_width="0dp"
+                <TextView
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_pixel_dark_cat_card_unselected"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:paddingTop="12dp"
-                    android:paddingBottom="12dp"
-                    android:paddingStart="4dp"
-                    android:paddingEnd="4dp"
-                    android:clickable="true"
-                    android:focusable="true">
+                    android:layout_marginTop="6dp"
+                    android:text="Rolex"
+                    android:textColor="@color/pixel_dark_ink_bright"
+                    android:textSize="12sp"
+                    android:fontFamily="@font/silkscreen_bold" />
+            </LinearLayout>
 
-                    <ImageView
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:src="@drawable/kitty_toni_loaf" />
+            <!-- 5. Salmon -->
+            <LinearLayout
+                android:id="@+id/drawerCardSalmon"
+                android:layout_width="82dp"
+                android:layout_height="106dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_pixel_dark_cat_card_unselected"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:clickable="true"
+                android:focusable="true">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Toni"
-                        android:textColor="@color/pixel_dark_ink_bright"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
-                </LinearLayout>
+                <ImageView
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:src="@drawable/kitty_salmon_loaf" />
 
-                <Space android:layout_width="8dp" android:layout_height="1dp" />
-
-                <LinearLayout
-                    android:id="@+id/drawerCardCypher"
-                    android:layout_width="0dp"
+                <TextView
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_pixel_dark_cat_card_unselected"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:paddingTop="12dp"
-                    android:paddingBottom="12dp"
-                    android:paddingStart="4dp"
-                    android:paddingEnd="4dp"
-                    android:clickable="true"
-                    android:focusable="true">
+                    android:layout_marginTop="6dp"
+                    android:text="Salmon"
+                    android:textColor="@color/pixel_dark_ink_bright"
+                    android:textSize="12sp"
+                    android:fontFamily="@font/silkscreen_bold" />
+            </LinearLayout>
 
-                    <ImageView
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:src="@drawable/kitty_cypher_loaf" />
+            <!-- 6. Katrina -->
+            <LinearLayout
+                android:id="@+id/drawerCardKatrina"
+                android:layout_width="82dp"
+                android:layout_height="106dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_pixel_dark_cat_card_unselected"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:clickable="true"
+                android:focusable="true">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Cypher"
-                        android:textColor="@color/pixel_dark_ink_bright"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
-                </LinearLayout>
+                <ImageView
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:src="@drawable/kitty_katrina_loaf" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Katrina"
+                    android:textColor="@color/pixel_dark_ink_bright"
+                    android:textSize="12sp"
+                    android:fontFamily="@font/silkscreen_bold" />
+            </LinearLayout>
+
+            <!-- 7. Casper -->
+            <LinearLayout
+                android:id="@+id/drawerCardCasper"
+                android:layout_width="82dp"
+                android:layout_height="106dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_pixel_dark_cat_card_unselected"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:src="@drawable/kitty_casper_loaf" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Casper"
+                    android:textColor="@color/pixel_dark_ink_bright"
+                    android:textSize="12sp"
+                    android:fontFamily="@font/silkscreen_bold" />
+            </LinearLayout>
+
+            <!-- 8. Toni -->
+            <LinearLayout
+                android:id="@+id/drawerCardToni"
+                android:layout_width="82dp"
+                android:layout_height="106dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_pixel_dark_cat_card_unselected"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:src="@drawable/kitty_toni_loaf" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Toni"
+                    android:textColor="@color/pixel_dark_ink_bright"
+                    android:textSize="12sp"
+                    android:fontFamily="@font/silkscreen_bold" />
+            </LinearLayout>
+
+            <!-- 9. Cypher -->
+            <LinearLayout
+                android:id="@+id/drawerCardCypher"
+                android:layout_width="82dp"
+                android:layout_height="106dp"
+                android:background="@drawable/bg_pixel_dark_cat_card_unselected"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:src="@drawable/kitty_cypher_loaf" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Cypher"
+                    android:textColor="@color/pixel_dark_ink_bright"
+                    android:textSize="12sp"
+                    android:fontFamily="@font/silkscreen_bold" />
             </LinearLayout>
         </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
+    </HorizontalScrollView>
 
-    <!-- Bottom Equip Action -->
+    <!-- 3. Bottom Equip Action -->
     <TextView
         android:id="@+id/btnDrawerEquipOrUnlock"
         android:layout_width="match_parent"
         android:layout_height="48dp"
-        android:layout_marginTop="18dp"
+        android:layout_marginTop="16dp"
         android:gravity="center"
         android:text="✓ GINGER ON DUTY"
         android:textColor="@color/pixel_dark_ink_bright"
