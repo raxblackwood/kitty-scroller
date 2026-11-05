@@ -763,3 +763,21 @@ Anti-doomscrolling Android app dropping an animated kitten curtain over Instagra
     - Bumped `versionCode` to 57 and `versionName` to "1.0.56".
     - Compiled signed release build and installed directly onto physical device `000693485000641` via ADB.
     - Captured device screen verification showing the pleated curtain header and the 3x3 cat grid.
+- v1.0.57: Authentic live `KittyCurtainView` hero integration and peeking cat drawer bottom sheet.
+  - Live Hero Curtain Engine Integration:
+    - Replaced the static yellow rod, xml fabric, and static sticker in `cardHeroFocus` (`activity_main_light.xml`) with the authentic `KittyCurtainView`.
+    - Added `catHorizontalBias` (0.80f) and `cornerRadius` (26dp) in `KittyCurtainView.kt` so the live curtain draws its fabric, pole, and swaying cat seamlessly inside the hero card while keeping the left stats clear.
+    - Added playful tug-and-bounce touch feedback when the hero curtain is tapped.
+    - Tapping any cat updates `heroCurtainView.applyTheme()` in real-time, matching the exact scrolling overlay on Reels and Shorts.
+  - Compact Cat Preview with Faded Drawer Trigger:
+    - Capped the main dashboard cat section height to 215dp (`containerCatPreview`).
+    - Row 1 (Ginger, Tabby, Saturn) displays fully.
+    - Row 2 (Rolex, Salmon, Katrina) peeks out with its cute circular loaf icons.
+    - Added a linear gradient fade overlay (`bg_faded_cat_drawer_overlay.xml`) with a centered pill button `🐾 View all 9 cats ▾`.
+  - Cat Companions Bottom Sheet Drawer:
+    - Built `sheet_cat_drawer_light.xml` and `sheet_cat_drawer.xml` with drag handle, title, close button, and a 3x3 grid of all 9 cats.
+    - Wired `showCatDrawerSheet()` in `MainActivity.kt` with dynamic selection, instant hero preview synchronization, and equip/unlock actions.
+  - Verification & Distribution:
+    - Bumped `versionCode` to 58 and `versionName` to "1.0.57".
+    - Compiled signed release build and installed onto physical test device `000693485000641`.
+    - Captured live screenshots verifying both the authentic hero curtain and the peeking drawer flow.

@@ -316,12 +316,23 @@
                     android:focusable="true" />
             </LinearLayout>
 
-            <!-- 5. 7 Cat Breed Grid (Clean 3x2 + Casper, matching reference design) -->
-            <!-- Row 1: Ginger, Tabby, Saturn -->
-            <LinearLayout
+            <!-- 5. Cat Breed Grid with partial peek and faded Show More drawer trigger -->
+            <FrameLayout
+                android:id="@+id/containerCatPreview"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:layout_height="215dp"
+                android:layout_marginTop="12dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <!-- Row 1: Ginger, Tabby, Saturn -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
 
                 <!-- Ginger -->
                 <LinearLayout
@@ -759,6 +770,47 @@
                         android:fontFamily="@font/bricolage_grotesque" />
                 </LinearLayout>
             </LinearLayout>
+        </LinearLayout>
+
+        <!-- Faded gradient overlay with "View all 9 cats" drawer trigger -->
+        <RelativeLayout
+            android:id="@+id/btnOpenCatDrawer"
+            android:layout_width="match_parent"
+            android:layout_height="90dp"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_faded_cat_drawer_overlay_dark"
+            android:clickable="true"
+            android:focusable="true">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_alignParentBottom="true"
+                android:layout_centerHorizontal="true"
+                android:layout_marginBottom="4dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:gravity="center"
+                android:background="@drawable/bg_pixel_dark_btn_menu"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🐾 VIEW ALL 9 CATS"
+                    android:textColor="@color/pixel_dark_ink_bright"
+                    android:textSize="12sp"
+                    android:fontFamily="@font/silkscreen_bold" />
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_marginStart="6dp"
+                    android:src="@drawable/ic_chevron_down"
+                    app:tint="@color/pixel_dark_ink_bright" />
+            </LinearLayout>
+        </RelativeLayout>
+    </FrameLayout>
 
             <!-- 6. Protection Section (3 Consistent Panels in 8-Bit Arcade Dark) -->
             <TextView

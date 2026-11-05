@@ -745,6 +745,7 @@ class MainActivity : AppCompatActivity() {
         b.cardCatCasper.setOnClickListener { selectDarkCat(ScrollDataManager.THEME_CASPER) }
         b.cardCatToni.setOnClickListener { selectDarkCat(ScrollDataManager.THEME_TONI) }
         b.cardCatCypher.setOnClickListener { selectDarkCat(ScrollDataManager.THEME_CYPHER) }
+        b.btnOpenCatDrawer.setOnClickListener { showCatDrawerSheet() }
 
 
 
@@ -1231,20 +1232,20 @@ class MainActivity : AppCompatActivity() {
         b.switchFacebook.isChecked = dataManager.isFacebookMonitored
         b.switchFacebook.tag = null
 
-        // Start hanging cat gentle sway animation (reproducing CSS @keyframes wiggle)
-        b.ivHeroCat.post {
-            b.ivHeroCat.pivotX = b.ivHeroCat.width / 2f
-            b.ivHeroCat.pivotY = 0f
-            catSwayAnimator?.cancel()
-            val sway = ObjectAnimator.ofFloat(b.ivHeroCat, View.ROTATION, -3f, 3f).apply {
-                duration = 1600
-                repeatMode = ValueAnimator.REVERSE
-                repeatCount = ValueAnimator.INFINITE
-                interpolator = AccelerateDecelerateInterpolator()
-            }
-            catSwayAnimator = sway
-            sway.start()
+        // Live authentic Kitty Curtain in hero preview card
+        b.heroCurtainView.catHorizontalBias = 0.80f
+        b.heroCurtainView.cornerRadius = resources.displayMetrics.density * 26f
+        b.heroCurtainView.applyTheme(previewedTheme)
+        b.heroCurtainView.setDropPercentage(0.42f, animate = false)
+        b.heroCurtainView.setOnClickListener {
+            // Little playful tug animation
+            b.heroCurtainView.setDropPercentage(0.48f, animate = true)
+            handler.postDelayed({
+                b.heroCurtainView.setDropPercentage(0.42f, animate = true)
+            }, 300)
         }
+
+        b.btnOpenCatDrawer.setOnClickListener { showCatDrawerSheet() }
 
         b.badgeHeaderStatus.setOnClickListener { showPermissionSetupDialog() }
         b.btnMenu.setOnClickListener { showMainMenuSheet() }
@@ -1622,33 +1623,8 @@ class MainActivity : AppCompatActivity() {
         val isUnlocked = dataManager.isCosmeticPackUnlocked
         b.btnUnlockCosmeticsBanner.visibility = if (isUnlocked) View.GONE else View.VISIBLE
 
-        val stickerRes = when (previewedTheme) {
-            ScrollDataManager.THEME_TABBY, ScrollDataManager.THEME_BLACK -> R.drawable.kitty_tabby_sticker
-            ScrollDataManager.THEME_SATURN -> R.drawable.kitty_saturn_sticker
-            ScrollDataManager.THEME_ROLEX -> R.drawable.kitty_rolex_sticker
-            ScrollDataManager.THEME_SALMON -> R.drawable.kitty_salmon_sticker
-            ScrollDataManager.THEME_KATRINA -> R.drawable.kitty_katrina_sticker
-            ScrollDataManager.THEME_CASPER -> R.drawable.kitty_casper_sticker
-            ScrollDataManager.THEME_TONI -> R.drawable.kitty_toni_sticker
-            ScrollDataManager.THEME_CYPHER -> R.drawable.kitty_cypher_sticker
-            else -> R.drawable.kitty_ginger_sticker
-        }
-        b.ivHeroCat.setImageResource(stickerRes)
-
-        val curtainColor = when (previewedTheme) {
-            ScrollDataManager.THEME_TABBY, ScrollDataManager.THEME_BLACK -> android.graphics.Color.parseColor("#37474F")
-            ScrollDataManager.THEME_SATURN -> android.graphics.Color.parseColor("#7B1FA2")
-            ScrollDataManager.THEME_ROLEX -> android.graphics.Color.parseColor("#FFD54F")
-            ScrollDataManager.THEME_SALMON -> android.graphics.Color.parseColor("#FF7043")
-            ScrollDataManager.THEME_KATRINA -> android.graphics.Color.parseColor("#EC407A")
-            ScrollDataManager.THEME_CASPER -> android.graphics.Color.parseColor("#78909C")
-            ScrollDataManager.THEME_TONI -> android.graphics.Color.parseColor("#212121")
-            ScrollDataManager.THEME_CYPHER -> android.graphics.Color.parseColor("#00E676")
-            else -> android.graphics.Color.parseColor("#E65100")
-        }
-        (b.viewHeroCurtainFabric.background as? android.graphics.drawable.LayerDrawable)?.let { layers ->
-            (layers.getDrawable(0) as? android.graphics.drawable.GradientDrawable)?.setColor(curtainColor)
-        }
+        b.heroCurtainView.applyTheme(previewedTheme)
+        b.heroCurtainView.setDropPercentage(0.42f, animate = false)
 
         val equippedTheme = dataManager.kittyTheme
         updateLightCardBadge(b.badgeCatGinger, ScrollDataManager.THEME_GINGER, equippedTheme)
@@ -2917,6 +2893,132 @@ class MainActivity : AppCompatActivity() {
         btnDone.setOnClickListener { dismissAction() }
 
         dialog.show()
+    }
+
+    private fun showCatDrawerSheet() {
+        val sheet = BottomSheetDialog(this)
+        val layoutRes = if (isLightMode) R.layout.sheet_cat_drawer_light else R.layout.sheet_cat_drawer
+        val sheetView = layoutInflater.inflate(layoutRes, null)
+        sheet.setContentView(sheetView)
+
+        sheet.setOnShowListener {
+            val bottomSheet = sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            bottomSheet?.setBackgroundResource(android.R.color.transparent)
+        }
+        applyGlassBlur(sheet)
+
+        val btnClose = sheetView.findViewById<View>(R.id.btnDrawerClose)
+        btnClose?.setOnClickListener { sheet.dismiss() }
+
+        val btnEquip = sheetView.findViewById<TextView>(R.id.btnDrawerEquipOrUnlock)
+
+        fun updateDrawerEquipButton() {
+            val isEquipped = (previewedTheme == dataManager.kittyTheme)
+            val isUnlocked = dataManager.isThemeUnlocked(previewedTheme)
+            val breedName = getBreedDisplayName(previewedTheme)
+
+            if (isEquipped) {
+                btnEquip?.text = if (isLightMode) "✓ $breedName's on duty" else "✓ ${breedName.uppercase()} ON DUTY"
+                btnEquip?.setBackgroundResource(if (isLightMode) R.drawable.bg_sticker_action_dark else R.drawable.bg_pixel_dark_btn_equipped)
+                btnEquip?.setTextColor(getColor(if (isLightMode) R.color.sticker_paper else R.color.pixel_dark_ink_bright))
+            } else if (isUnlocked) {
+                btnEquip?.text = if (isLightMode) "Equip $breedName 🐾" else "EQUIP ${breedName.uppercase()} 🐾"
+                btnEquip?.setBackgroundResource(if (isLightMode) R.drawable.bg_sticker_pill_yellow else R.drawable.bg_pixel_dark_btn_action)
+                btnEquip?.setTextColor(getColor(if (isLightMode) R.color.sticker_ink else R.color.pixel_dark_awning_yellow))
+            } else {
+                btnEquip?.text = if (isLightMode) "✨ Unlock $breedName" else "✨ UNLOCK ${breedName.uppercase()}"
+                btnEquip?.setBackgroundResource(if (isLightMode) R.drawable.bg_sticker_pill_yellow else R.drawable.bg_pixel_dark_btn_action)
+                btnEquip?.setTextColor(getColor(if (isLightMode) R.color.sticker_ink else R.color.pixel_dark_awning_yellow))
+            }
+        }
+
+        fun updateDrawerBadges() {
+            val equippedTheme = dataManager.kittyTheme
+            val cats = listOf(
+                Pair(R.id.drawerBadgeGinger, ScrollDataManager.THEME_GINGER),
+                Pair(R.id.drawerBadgeTabby, ScrollDataManager.THEME_TABBY),
+                Pair(R.id.drawerBadgeSaturn, ScrollDataManager.THEME_SATURN),
+                Pair(R.id.drawerBadgeRolex, ScrollDataManager.THEME_ROLEX),
+                Pair(R.id.drawerBadgeSalmon, ScrollDataManager.THEME_SALMON),
+                Pair(R.id.drawerBadgeKatrina, ScrollDataManager.THEME_KATRINA),
+                Pair(R.id.drawerBadgeCasper, ScrollDataManager.THEME_CASPER),
+                Pair(R.id.drawerBadgeToni, ScrollDataManager.THEME_TONI),
+                Pair(R.id.drawerBadgeCypher, ScrollDataManager.THEME_CYPHER)
+            )
+
+            for ((viewId, theme) in cats) {
+                val badge = sheetView.findViewById<ImageView>(viewId) ?: continue
+                if (isLightMode) {
+                    updateLightCardBadge(badge, theme, equippedTheme)
+                } else {
+                    val isEquipped = (theme == equippedTheme)
+                    val isUnlocked = dataManager.isThemeUnlocked(theme)
+                    if (isEquipped) {
+                        badge.visibility = View.VISIBLE
+                        badge.setImageResource(R.drawable.ic_check_24)
+                    } else if (isUnlocked) {
+                        badge.visibility = View.GONE
+                    } else {
+                        badge.visibility = View.VISIBLE
+                        badge.setImageResource(R.drawable.ic_sec_lock)
+                    }
+                }
+            }
+        }
+
+        fun selectCatInDrawer(theme: String) {
+            if (isLightMode) {
+                selectLightCat(theme)
+            } else {
+                selectDarkCat(theme)
+            }
+            updateDrawerEquipButton()
+            updateDrawerBadges()
+        }
+
+        val cards = listOf(
+            Pair(R.id.drawerCardGinger, ScrollDataManager.THEME_GINGER),
+            Pair(R.id.drawerCardTabby, ScrollDataManager.THEME_TABBY),
+            Pair(R.id.drawerCardSaturn, ScrollDataManager.THEME_SATURN),
+            Pair(R.id.drawerCardRolex, ScrollDataManager.THEME_ROLEX),
+            Pair(R.id.drawerCardSalmon, ScrollDataManager.THEME_SALMON),
+            Pair(R.id.drawerCardKatrina, ScrollDataManager.THEME_KATRINA),
+            Pair(R.id.drawerCardCasper, ScrollDataManager.THEME_CASPER),
+            Pair(R.id.drawerCardToni, ScrollDataManager.THEME_TONI),
+            Pair(R.id.drawerCardCypher, ScrollDataManager.THEME_CYPHER)
+        )
+
+        for ((cardId, theme) in cards) {
+            sheetView.findViewById<View>(cardId)?.setOnClickListener {
+                selectCatInDrawer(theme)
+            }
+        }
+
+        btnEquip?.setOnClickListener {
+            val isEquipped = (previewedTheme == dataManager.kittyTheme)
+            val isUnlocked = dataManager.isThemeUnlocked(previewedTheme)
+            val breedName = getBreedDisplayName(previewedTheme)
+
+            if (isEquipped) {
+                Toast.makeText(this, "$breedName is already on duty! 🐾", Toast.LENGTH_SHORT).show()
+                sheet.dismiss()
+            } else if (isUnlocked) {
+                dataManager.kittyTheme = previewedTheme
+                Toast.makeText(this, "$breedName equipped! 🐾", Toast.LENGTH_SHORT).show()
+                updateThemeChips()
+                updateEquipButtonState()
+                updateDrawerEquipButton()
+                updateDrawerBadges()
+                sheet.dismiss()
+            } else {
+                sheet.dismiss()
+                showPaywallDialog()
+            }
+        }
+
+        updateDrawerEquipButton()
+        updateDrawerBadges()
+        sheet.show()
     }
 
     private fun showMainMenuSheet() {

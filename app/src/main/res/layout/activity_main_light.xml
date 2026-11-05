@@ -194,40 +194,14 @@
                 android:paddingTop="20dp"
                 android:paddingBottom="20dp">
 
-                <!-- Curtain fabric header above the pole -->
-                <View
-                    android:id="@+id/viewHeroCurtainFabric"
+                <!-- Live Authentic Kitty Curtain & Hanging Cat Preview -->
+                <com.antiscroller.kitty.ui.KittyCurtainView
+                    android:id="@+id/heroCurtainView"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
+                    android:layout_height="250dp"
                     android:layout_alignParentTop="true"
-                    android:layout_marginStart="-13dp"
-                    android:layout_marginEnd="-13dp"
-                    android:layout_marginTop="-17dp"
-                    android:background="@drawable/bg_hero_curtain_fabric" />
-
-                <!-- Yellow Rod extending across top, placed below curtain fabric -->
-                <View
-                    android:id="@+id/viewYellowRod"
-                    android:layout_width="match_parent"
-                    android:layout_height="20dp"
-                    android:layout_alignParentTop="true"
-                    android:layout_marginStart="-8dp"
-                    android:layout_marginEnd="-8dp"
-                    android:layout_marginTop="26dp"
-                    android:background="@drawable/bg_sticker_rod" />
-
-                <!-- Hanging Cat Sticker (anchored to rod, brought slightly down so curtain is visible) -->
-                <ImageView
-                    android:id="@+id/ivHeroCat"
-                    android:layout_width="120dp"
-                    android:layout_height="228dp"
-                    android:layout_alignParentEnd="true"
-                    android:layout_alignParentTop="true"
-                    android:layout_marginTop="28dp"
-                    android:layout_marginEnd="6dp"
-                    android:src="@drawable/kitty_ginger_sticker"
-                    android:scaleType="fitXY"
-                    android:contentDescription="Hanging Cat" />
+                    android:layout_alignParentStart="true"
+                    android:layout_alignParentEnd="true" />
 
                 <!-- "TODAY'S FOCUS" black pill tag -->
                 <TextView
@@ -236,7 +210,7 @@
                     android:layout_height="28dp"
                     android:layout_alignParentStart="true"
                     android:layout_alignParentTop="true"
-                    android:layout_marginTop="54dp"
+                    android:layout_marginTop="50dp"
                     android:paddingStart="12dp"
                     android:paddingEnd="12dp"
                     android:gravity="center"
@@ -410,14 +384,20 @@
                     android:focusable="true" />
             </LinearLayout>
 
-            <!-- 3x2 Grid of Cat Cards -->
-            <LinearLayout
+            <!-- Cat Preview Grid with partial peek and faded Show More drawer trigger -->
+            <FrameLayout
+                android:id="@+id/containerCatPreview"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:orientation="vertical">
+                android:layout_height="215dp"
+                android:layout_marginTop="16dp">
 
-                <!-- Row 1: Ginger, Tabby, Saturn -->
+                <!-- 3 Rows of Cat Cards (Row 1 full, Row 2 peeking icons, Row 3 clipped for drawer) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <!-- Row 1: Ginger, Tabby, Saturn -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -912,6 +892,47 @@
                     </RelativeLayout>
                 </LinearLayout>
             </LinearLayout>
+
+            <!-- Faded gradient overlay with "View all 9 cats" drawer trigger -->
+            <RelativeLayout
+                android:id="@+id/btnOpenCatDrawer"
+                android:layout_width="match_parent"
+                android:layout_height="90dp"
+                android:layout_gravity="bottom"
+                android:background="@drawable/bg_faded_cat_drawer_overlay"
+                android:clickable="true"
+                android:focusable="true">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_alignParentBottom="true"
+                    android:layout_centerHorizontal="true"
+                    android:layout_marginBottom="4dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:gravity="center"
+                    android:background="@drawable/bg_sticker_pill_dark"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="🐾 View all 9 cats"
+                        android:textColor="@color/sticker_paper"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/bricolage_grotesque" />
+
+                    <ImageView
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:layout_marginStart="6dp"
+                        android:src="@drawable/ic_chevron_down"
+                        app:tint="@color/sticker_paper" />
+                </LinearLayout>
+            </RelativeLayout>
+        </FrameLayout>
 
             <!-- Big Bottom Action Button: Ginger's on duty -->
             <TextView

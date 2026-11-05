@@ -1,0 +1,589 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/bg_sticker_dialog_paper"
+    android:paddingStart="20dp"
+    android:paddingEnd="20dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="28dp">
+
+    <!-- Handle indicator -->
+    <View
+        android:layout_width="38dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:background="@drawable/bg_sheet_handle"
+        android:backgroundTint="@color/sticker_ink_muted"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="16dp" />
+
+    <!-- Header Row -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="All Cat Companions 🐾"
+                android:textColor="@color/sticker_ink"
+                android:textSize="20sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/bricolage_grotesque" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Tap any cat to preview and equip"
+                android:textColor="@color/sticker_ink_muted"
+                android:textSize="12.5sp"
+                android:fontFamily="@font/bricolage_grotesque" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/btnDrawerClose"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:padding="9dp"
+            android:background="@drawable/bg_sticker_circle_btn_white"
+            android:src="@drawable/ic_close"
+            android:contentDescription="Close"
+            app:tint="@color/sticker_ink" />
+    </LinearLayout>
+
+    <!-- Scrollable 3x3 Cats Grid -->
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:maxHeight="440dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- Row 1: Ginger, Tabby, Saturn -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <!-- Ginger -->
+                <RelativeLayout
+                    android:id="@+id/drawerCardGinger"
+                    android:layout_width="0dp"
+                    android:layout_height="126dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_sticker_cat_ginger"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <FrameLayout
+                        android:layout_width="54dp"
+                        android:layout_height="54dp"
+                        android:layout_centerHorizontal="true"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_sticker_cat_inner_circle">
+
+                        <ImageView
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/kitty_ginger_loaf"
+                            android:scaleType="fitCenter" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentBottom="true"
+                        android:layout_centerHorizontal="true"
+                        android:layout_marginBottom="12dp"
+                        android:text="Ginger"
+                        android:textColor="@color/sticker_ink"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/bricolage_grotesque" />
+
+                    <ImageView
+                        android:id="@+id/drawerBadgeGinger"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_alignParentTop="true"
+                        android:layout_marginTop="5dp"
+                        android:layout_marginEnd="5dp"
+                        android:padding="5dp"
+                        android:background="@drawable/bg_sticker_cat_badge_equipped"
+                        android:src="@drawable/ic_check_24"
+                        app:tint="@color/sticker_mint" />
+                </RelativeLayout>
+
+                <!-- Tabby -->
+                <RelativeLayout
+                    android:id="@+id/drawerCardTabby"
+                    android:layout_width="0dp"
+                    android:layout_height="126dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="3dp"
+                    android:layout_marginEnd="3dp"
+                    android:background="@drawable/bg_sticker_cat_tabby"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <FrameLayout
+                        android:layout_width="54dp"
+                        android:layout_height="54dp"
+                        android:layout_centerHorizontal="true"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_sticker_cat_inner_circle">
+
+                        <ImageView
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/kitty_tabby_loaf"
+                            android:scaleType="fitCenter" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentBottom="true"
+                        android:layout_centerHorizontal="true"
+                        android:layout_marginBottom="12dp"
+                        android:text="Tabby"
+                        android:textColor="@color/sticker_ink"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/bricolage_grotesque" />
+
+                    <ImageView
+                        android:id="@+id/drawerBadgeTabby"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_alignParentTop="true"
+                        android:layout_marginTop="5dp"
+                        android:layout_marginEnd="5dp"
+                        android:padding="5dp"
+                        android:background="@drawable/bg_sticker_cat_badge_locked"
+                        android:src="@drawable/ic_sec_lock"
+                        app:tint="@color/sticker_ink" />
+                </RelativeLayout>
+
+                <!-- Saturn -->
+                <RelativeLayout
+                    android:id="@+id/drawerCardSaturn"
+                    android:layout_width="0dp"
+                    android:layout_height="126dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_sticker_cat_saturn"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <FrameLayout
+                        android:layout_width="54dp"
+                        android:layout_height="54dp"
+                        android:layout_centerHorizontal="true"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_sticker_cat_inner_circle">
+
+                        <ImageView
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/kitty_saturn_loaf"
+                            android:scaleType="fitCenter" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentBottom="true"
+                        android:layout_centerHorizontal="true"
+                        android:layout_marginBottom="12dp"
+                        android:text="Saturn"
+                        android:textColor="@color/sticker_ink"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/bricolage_grotesque" />
+
+                    <ImageView
+                        android:id="@+id/drawerBadgeSaturn"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_alignParentTop="true"
+                        android:layout_marginTop="5dp"
+                        android:layout_marginEnd="5dp"
+                        android:padding="5dp"
+                        android:background="@drawable/bg_sticker_cat_badge_locked"
+                        android:src="@drawable/ic_sec_lock"
+                        app:tint="@color/sticker_ink" />
+                </RelativeLayout>
+            </LinearLayout>
+
+            <!-- Row 2: Rolex, Salmon, Katrina -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <!-- Rolex -->
+                <RelativeLayout
+                    android:id="@+id/drawerCardRolex"
+                    android:layout_width="0dp"
+                    android:layout_height="126dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_sticker_cat_rolex"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <FrameLayout
+                        android:layout_width="54dp"
+                        android:layout_height="54dp"
+                        android:layout_centerHorizontal="true"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_sticker_cat_inner_circle">
+
+                        <ImageView
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/kitty_rolex_loaf"
+                            android:scaleType="fitCenter" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentBottom="true"
+                        android:layout_centerHorizontal="true"
+                        android:layout_marginBottom="12dp"
+                        android:text="Rolex"
+                        android:textColor="@color/sticker_ink"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/bricolage_grotesque" />
+
+                    <ImageView
+                        android:id="@+id/drawerBadgeRolex"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_alignParentTop="true"
+                        android:layout_marginTop="5dp"
+                        android:layout_marginEnd="5dp"
+                        android:padding="5dp"
+                        android:background="@drawable/bg_sticker_cat_badge_locked"
+                        android:src="@drawable/ic_sec_lock"
+                        app:tint="@color/sticker_ink" />
+                </RelativeLayout>
+
+                <!-- Salmon -->
+                <RelativeLayout
+                    android:id="@+id/drawerCardSalmon"
+                    android:layout_width="0dp"
+                    android:layout_height="126dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="3dp"
+                    android:layout_marginEnd="3dp"
+                    android:background="@drawable/bg_sticker_cat_salmon"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <FrameLayout
+                        android:layout_width="54dp"
+                        android:layout_height="54dp"
+                        android:layout_centerHorizontal="true"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_sticker_cat_inner_circle">
+
+                        <ImageView
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/kitty_salmon_loaf"
+                            android:scaleType="fitCenter" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentBottom="true"
+                        android:layout_centerHorizontal="true"
+                        android:layout_marginBottom="12dp"
+                        android:text="Salmon"
+                        android:textColor="@color/sticker_ink"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/bricolage_grotesque" />
+
+                    <ImageView
+                        android:id="@+id/drawerBadgeSalmon"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_alignParentTop="true"
+                        android:layout_marginTop="5dp"
+                        android:layout_marginEnd="5dp"
+                        android:padding="5dp"
+                        android:background="@drawable/bg_sticker_cat_badge_locked"
+                        android:src="@drawable/ic_sec_lock"
+                        app:tint="@color/sticker_ink" />
+                </RelativeLayout>
+
+                <!-- Katrina -->
+                <RelativeLayout
+                    android:id="@+id/drawerCardKatrina"
+                    android:layout_width="0dp"
+                    android:layout_height="126dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_sticker_cat_katrina"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <FrameLayout
+                        android:layout_width="54dp"
+                        android:layout_height="54dp"
+                        android:layout_centerHorizontal="true"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_sticker_cat_inner_circle">
+
+                        <ImageView
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/kitty_katrina_loaf"
+                            android:scaleType="fitCenter" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentBottom="true"
+                        android:layout_centerHorizontal="true"
+                        android:layout_marginBottom="12dp"
+                        android:text="Katrina"
+                        android:textColor="@color/sticker_ink"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/bricolage_grotesque" />
+
+                    <ImageView
+                        android:id="@+id/drawerBadgeKatrina"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_alignParentTop="true"
+                        android:layout_marginTop="5dp"
+                        android:layout_marginEnd="5dp"
+                        android:padding="5dp"
+                        android:background="@drawable/bg_sticker_cat_badge_locked"
+                        android:src="@drawable/ic_sec_lock"
+                        app:tint="@color/sticker_ink" />
+                </RelativeLayout>
+            </LinearLayout>
+
+            <!-- Row 3: Casper, Toni, Cypher -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <!-- Casper -->
+                <RelativeLayout
+                    android:id="@+id/drawerCardCasper"
+                    android:layout_width="0dp"
+                    android:layout_height="126dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_sticker_cat_casper"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <FrameLayout
+                        android:layout_width="54dp"
+                        android:layout_height="54dp"
+                        android:layout_centerHorizontal="true"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_sticker_cat_inner_circle">
+
+                        <ImageView
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/kitty_casper_loaf"
+                            android:scaleType="fitCenter" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentBottom="true"
+                        android:layout_centerHorizontal="true"
+                        android:layout_marginBottom="12dp"
+                        android:text="Casper"
+                        android:textColor="@color/sticker_ink"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/bricolage_grotesque" />
+
+                    <ImageView
+                        android:id="@+id/drawerBadgeCasper"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_alignParentTop="true"
+                        android:layout_marginTop="5dp"
+                        android:layout_marginEnd="5dp"
+                        android:padding="5dp"
+                        android:background="@drawable/bg_sticker_cat_badge_locked"
+                        android:src="@drawable/ic_sec_lock"
+                        app:tint="@color/sticker_ink" />
+                </RelativeLayout>
+
+                <!-- Toni -->
+                <RelativeLayout
+                    android:id="@+id/drawerCardToni"
+                    android:layout_width="0dp"
+                    android:layout_height="126dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="3dp"
+                    android:layout_marginEnd="3dp"
+                    android:background="@drawable/bg_sticker_cat_toni"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <FrameLayout
+                        android:layout_width="54dp"
+                        android:layout_height="54dp"
+                        android:layout_centerHorizontal="true"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_sticker_cat_inner_circle">
+
+                        <ImageView
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/kitty_toni_loaf"
+                            android:scaleType="fitCenter" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentBottom="true"
+                        android:layout_centerHorizontal="true"
+                        android:layout_marginBottom="12dp"
+                        android:text="Toni"
+                        android:textColor="@color/sticker_ink"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/bricolage_grotesque" />
+
+                    <ImageView
+                        android:id="@+id/drawerBadgeToni"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_alignParentTop="true"
+                        android:layout_marginTop="5dp"
+                        android:layout_marginEnd="5dp"
+                        android:padding="5dp"
+                        android:background="@drawable/bg_sticker_cat_badge_locked"
+                        android:src="@drawable/ic_sec_lock"
+                        app:tint="@color/sticker_ink" />
+                </RelativeLayout>
+
+                <!-- Cypher -->
+                <RelativeLayout
+                    android:id="@+id/drawerCardCypher"
+                    android:layout_width="0dp"
+                    android:layout_height="126dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_sticker_cat_cypher"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <FrameLayout
+                        android:layout_width="54dp"
+                        android:layout_height="54dp"
+                        android:layout_centerHorizontal="true"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_sticker_cat_inner_circle">
+
+                        <ImageView
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/kitty_cypher_loaf"
+                            android:scaleType="fitCenter" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentBottom="true"
+                        android:layout_centerHorizontal="true"
+                        android:layout_marginBottom="12dp"
+                        android:text="Cypher"
+                        android:textColor="@color/sticker_ink"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/bricolage_grotesque" />
+
+                    <ImageView
+                        android:id="@+id/drawerBadgeCypher"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_alignParentTop="true"
+                        android:layout_marginTop="5dp"
+                        android:layout_marginEnd="5dp"
+                        android:padding="5dp"
+                        android:background="@drawable/bg_sticker_cat_badge_locked"
+                        android:src="@drawable/ic_sec_lock"
+                        app:tint="@color/sticker_ink" />
+                </RelativeLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- Bottom Equip / Unlock Action -->
+    <TextView
+        android:id="@+id/btnDrawerEquipOrUnlock"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:layout_marginTop="18dp"
+        android:gravity="center"
+        android:text="✓ Ginger's on duty"
+        android:textColor="@color/sticker_paper"
+        android:textSize="15.5sp"
+        android:textStyle="bold"
+        android:background="@drawable/bg_sticker_action_dark"
+        android:fontFamily="@font/bricolage_grotesque"
+        android:clickable="true"
+        android:focusable="true" />
+</LinearLayout>

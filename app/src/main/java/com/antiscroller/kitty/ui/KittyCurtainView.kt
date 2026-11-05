@@ -244,6 +244,25 @@ class KittyCurtainView @JvmOverloads constructor(
     private var animatedProgress: Float = 0f
     private var progressVelocity: Float = 0f
 
+    /**
+     * Horizontal placement of the hanging cat along the stick (0.0 = left, 0.5 = center, 1.0 = right).
+     * Defaults to 0.5 (center) for full-screen reel overlay. Set to ~0.80 for hero dashboard card.
+     */
+    var catHorizontalBias: Float = 0.5f
+        set(value) {
+            field = value.coerceIn(0f, 1f)
+            invalidate()
+        }
+
+    /**
+     * Optional corner radius for the top of the curtain fabric (matching rounded hero card borders).
+     */
+    var cornerRadius: Float = 0f
+        set(value) {
+            field = value.coerceAtLeast(0f)
+            invalidate()
+        }
+
     // Critically damped spring: retargets mid-flight without losing velocity, so bursty coalesced
     // scroll events (Instagram sends ~2500px jumps 100-500ms apart on a hard fling) read as one continuous drop
     private val springAnimator = TimeAnimator().apply {
@@ -601,10 +620,11 @@ class KittyCurtainView @JvmOverloads constructor(
         }
 
         // 3. Draw Hanging Cat sprite (stick stays rock-solid, cat sways like a pendulum)
+        val catCenterX = totalW * catHorizontalBias
         val catTop = stickTop - (catH * stickTopRatio)
-        drawHangingSpriteCat(canvas, centerX, catTop, catW, catH, stickTop, stickBottom)
+        drawHangingSpriteCat(canvas, catCenterX, catTop, catW, catH, stickTop, stickBottom)
 
-        drawPurrCue(canvas, centerX, catTop + catH * 0.55f, catW, progress)
+        drawPurrCue(canvas, catCenterX, catTop + catH * 0.55f, catW, progress)
 
         canvas.restore()
     }
@@ -630,11 +650,17 @@ class KittyCurtainView @JvmOverloads constructor(
         if (bottomY <= 0f) return
 
         curtainPath.reset()
-        curtainPath.moveTo(0f, 0f)
-        curtainPath.lineTo(w, 0f)
-        curtainPath.lineTo(w, bottomY)
-        curtainPath.lineTo(0f, bottomY)
-        curtainPath.close()
+        if (cornerRadius > 0f) {
+            val r = cornerRadius
+            val radii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+            curtainPath.addRoundRect(0f, 0f, w, bottomY, radii, Path.Direction.CW)
+        } else {
+            curtainPath.moveTo(0f, 0f)
+            curtainPath.lineTo(w, 0f)
+            curtainPath.lineTo(w, bottomY)
+            curtainPath.lineTo(0f, bottomY)
+            curtainPath.close()
+        }
         canvas.drawPath(curtainPath, curtainBodyPaint)
 
         // Vertical decorative pleats / stripes
