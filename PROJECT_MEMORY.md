@@ -781,3 +781,17 @@ Anti-doomscrolling Android app dropping an animated kitten curtain over Instagra
     - Bumped `versionCode` to 58 and `versionName` to "1.0.57".
     - Compiled signed release build and installed onto physical test device `000693485000641`.
     - Captured live screenshots verifying both the authentic hero curtain and the peeking drawer flow.
+- v1.0.58: Interactive hero preview card inside cat showcase drawer with horizontal breed carousel.
+  - User Pain Point Addressed:
+    - Previously, opening the cat drawer forced users to select a cat without seeing its live animated curtain, requiring them to dismiss the sheet to check what the cat looked like.
+  - Architectural & Visual Fixes:
+    - Embedded `cardDrawerHero` (`height="210dp"`) at the top of both light and dark mode drawer bottom sheets (`sheet_cat_drawer_light.xml` and `sheet_cat_drawer.xml`).
+    - Added an independent instance of `KittyCurtainView` (`drawerHeroCurtainView`) configured with `catHorizontalBias = 0.80f` and `cornerRadius = 22dp`.
+    - Included breed badge tag, cat name, personality bio, and live speech bubble inside the drawer hero card.
+    - Replaced vertical grid inside drawer with a fast horizontal scrolling carousel (`HorizontalScrollView`) displaying all 9 cats with high-density cards.
+    - Tapping any cat card in the carousel instantly updates `drawerHeroCurtainView`, personality bio, speech bubble, and equip action button without dismissing the sheet.
+    - Dismissing or equipping updates the main dashboard hero preview in sync.
+  - Verification & Distribution:
+    - Bumped `versionCode` to 59 and `versionName` to "1.0.58".
+    - Compiled signed release build and installed directly onto physical device `000693485000641` via ADB.
+    - Verified build output and stream install succeeded.
