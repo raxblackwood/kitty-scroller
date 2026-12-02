@@ -80,6 +80,13 @@
                     app:tint="@color/pixel_dark_ink_bright" />
             </LinearLayout>
 
+            <!-- Ad slot: blank, collapses to nothing until a banner loads into it -->
+            <FrameLayout
+                android:id="@+id/layoutAdContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal" />
+
             <!-- 2. Permission Floater Warning -->
             <LinearLayout
                 android:id="@+id/cardPermissionFloater"
@@ -268,6 +275,25 @@
                             android:textStyle="bold"
                             android:fontFamily="@font/bricolage_grotesque" />
 
+                        <!-- Ad-earned bonus reels: small box in the stats bar -->
+                        <TextView
+                            android:id="@+id/btnBonusReels"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:gravity="center"
+                            android:paddingStart="8dp"
+                            android:paddingEnd="8dp"
+                            android:paddingTop="5dp"
+                            android:paddingBottom="5dp"
+                            android:text="+10 reels\nwatch 1 ad"
+                            android:textColor="@color/pixel_dark_awning_yellow"
+                            android:textSize="9sp"
+                            android:background="@drawable/bg_pixel_dark_btn_secondary"
+                            android:fontFamily="@font/silkscreen_bold"
+                            android:clickable="true"
+                            android:focusable="true" />
+
                         <!-- Mini Histogram Bar Chart Button -->
                         <ImageView
                             android:id="@+id/btnProgressChart"
@@ -285,6 +311,7 @@
             </com.google.android.material.card.MaterialCardView>
 
             <!-- 4. "Your Cat" Section Header -->
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -350,12 +377,24 @@
                     android:clickable="true"
                     android:focusable="true">
 
-                    <ImageView
-                        android:id="@+id/ivCatGinger"
+                    <FrameLayout
                         android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        android:src="@drawable/kitty_ginger_loaf"
-                        android:contentDescription="Ginger" />
+                        android:layout_height="56dp">
+                        <ImageView
+                            android:id="@+id/ivCatGinger"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:src="@drawable/kitty_ginger_loaf"
+                            android:contentDescription="Ginger" />
+                        <ImageView
+                            android:id="@+id/badgeCatGinger"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="top|end"
+                            android:padding="3dp"
+                            android:visibility="gone"
+                            android:contentDescription="Lock status" />
+                    </FrameLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -398,12 +437,24 @@
                     android:clickable="true"
                     android:focusable="true">
 
-                    <ImageView
-                        android:id="@+id/ivCatTabby"
+                    <FrameLayout
                         android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        android:src="@drawable/kitty_tabby_loaf"
-                        android:contentDescription="Tabby" />
+                        android:layout_height="56dp">
+                        <ImageView
+                            android:id="@+id/ivCatTabby"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:src="@drawable/kitty_tabby_loaf"
+                            android:contentDescription="Tabby" />
+                        <ImageView
+                            android:id="@+id/badgeCatTabby"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="top|end"
+                            android:padding="3dp"
+                            android:visibility="gone"
+                            android:contentDescription="Lock status" />
+                    </FrameLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -446,12 +497,24 @@
                     android:clickable="true"
                     android:focusable="true">
 
-                    <ImageView
-                        android:id="@+id/ivCatSaturn"
+                    <FrameLayout
                         android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        android:src="@drawable/kitty_saturn_loaf"
-                        android:contentDescription="Saturn" />
+                        android:layout_height="56dp">
+                        <ImageView
+                            android:id="@+id/ivCatSaturn"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:src="@drawable/kitty_saturn_loaf"
+                            android:contentDescription="Saturn" />
+                        <ImageView
+                            android:id="@+id/badgeCatSaturn"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="top|end"
+                            android:padding="3dp"
+                            android:visibility="gone"
+                            android:contentDescription="Lock status" />
+                    </FrameLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -498,12 +561,24 @@
                     android:clickable="true"
                     android:focusable="true">
 
-                    <ImageView
-                        android:id="@+id/ivCatRolex"
+                    <FrameLayout
                         android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        android:src="@drawable/kitty_rolex_loaf"
-                        android:contentDescription="Rolex" />
+                        android:layout_height="56dp">
+                        <ImageView
+                            android:id="@+id/ivCatRolex"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:src="@drawable/kitty_rolex_loaf"
+                            android:contentDescription="Rolex" />
+                        <ImageView
+                            android:id="@+id/badgeCatRolex"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="top|end"
+                            android:padding="3dp"
+                            android:visibility="gone"
+                            android:contentDescription="Lock status" />
+                    </FrameLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -546,12 +621,24 @@
                     android:clickable="true"
                     android:focusable="true">
 
-                    <ImageView
-                        android:id="@+id/ivCatSalmon"
+                    <FrameLayout
                         android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        android:src="@drawable/kitty_salmon_loaf"
-                        android:contentDescription="Salmon" />
+                        android:layout_height="56dp">
+                        <ImageView
+                            android:id="@+id/ivCatSalmon"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:src="@drawable/kitty_salmon_loaf"
+                            android:contentDescription="Salmon" />
+                        <ImageView
+                            android:id="@+id/badgeCatSalmon"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="top|end"
+                            android:padding="3dp"
+                            android:visibility="gone"
+                            android:contentDescription="Lock status" />
+                    </FrameLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -594,12 +681,24 @@
                     android:clickable="true"
                     android:focusable="true">
 
-                    <ImageView
-                        android:id="@+id/ivCatKatrina"
+                    <FrameLayout
                         android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        android:src="@drawable/kitty_katrina_loaf"
-                        android:contentDescription="Katrina" />
+                        android:layout_height="56dp">
+                        <ImageView
+                            android:id="@+id/ivCatKatrina"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:src="@drawable/kitty_katrina_loaf"
+                            android:contentDescription="Katrina" />
+                        <ImageView
+                            android:id="@+id/badgeCatKatrina"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="top|end"
+                            android:padding="3dp"
+                            android:visibility="gone"
+                            android:contentDescription="Lock status" />
+                    </FrameLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -646,12 +745,24 @@
                     android:clickable="true"
                     android:focusable="true">
 
-                    <ImageView
-                        android:id="@+id/ivCatCasper"
+                    <FrameLayout
                         android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        android:src="@drawable/kitty_casper_loaf"
-                        android:contentDescription="Casper" />
+                        android:layout_height="56dp">
+                        <ImageView
+                            android:id="@+id/ivCatCasper"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:src="@drawable/kitty_casper_loaf"
+                            android:contentDescription="Casper" />
+                        <ImageView
+                            android:id="@+id/badgeCatCasper"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="top|end"
+                            android:padding="3dp"
+                            android:visibility="gone"
+                            android:contentDescription="Lock status" />
+                    </FrameLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -694,12 +805,24 @@
                     android:clickable="true"
                     android:focusable="true">
 
-                    <ImageView
-                        android:id="@+id/ivCatToni"
+                    <FrameLayout
                         android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        android:src="@drawable/kitty_toni_loaf"
-                        android:contentDescription="Toni" />
+                        android:layout_height="56dp">
+                        <ImageView
+                            android:id="@+id/ivCatToni"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:src="@drawable/kitty_toni_loaf"
+                            android:contentDescription="Toni" />
+                        <ImageView
+                            android:id="@+id/badgeCatToni"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="top|end"
+                            android:padding="3dp"
+                            android:visibility="gone"
+                            android:contentDescription="Lock status" />
+                    </FrameLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -742,12 +865,24 @@
                     android:clickable="true"
                     android:focusable="true">
 
-                    <ImageView
-                        android:id="@+id/ivCatCypher"
+                    <FrameLayout
                         android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        android:src="@drawable/kitty_cypher_loaf"
-                        android:contentDescription="Cypher" />
+                        android:layout_height="56dp">
+                        <ImageView
+                            android:id="@+id/ivCatCypher"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:src="@drawable/kitty_cypher_loaf"
+                            android:contentDescription="Cypher" />
+                        <ImageView
+                            android:id="@+id/badgeCatCypher"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="top|end"
+                            android:padding="3dp"
+                            android:visibility="gone"
+                            android:contentDescription="Lock status" />
+                    </FrameLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -772,7 +907,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Faded gradient overlay with "View all 9 cats" drawer trigger -->
+        <!-- Faded gradient overlay with "View all cats" drawer trigger -->
         <RelativeLayout
             android:id="@+id/btnOpenCatDrawer"
             android:layout_width="match_parent"
@@ -797,7 +932,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="🐾 VIEW ALL 9 CATS"
+                    android:text="🐾 VIEW ALL CATS"
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="12sp"
                     android:fontFamily="@font/silkscreen_bold" />
@@ -1007,22 +1142,69 @@
                             android:textSize="11.5sp"
                             android:fontFamily="@font/silkscreen_bold" />
 
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/switchInstagram"
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:checked="true"
-                            android:text="Instagram (Reels &amp; Feed)"
-                            android:textColor="@color/pixel_dark_ink_bright" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/switchYouTube"
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchInstagram"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:checked="true"
+                                android:text="Instagram (Reels &amp; Feed)"
+                                android:textColor="@color/pixel_dark_ink_bright" />
+
+                            <TextView
+                                android:id="@+id/btnConfigInstagram"
+                                android:layout_width="wrap_content"
+                                android:layout_height="26dp"
+                                android:gravity="center"
+                                android:paddingStart="8dp"
+                                android:paddingEnd="8dp"
+                                android:text="⚙️ LIMITS"
+                                android:textColor="@color/pixel_dark_awning_yellow"
+                                android:textSize="10sp"
+                                android:background="@drawable/bg_pixel_dark_btn_secondary"
+                                android:fontFamily="@font/silkscreen_bold"
+                                android:clickable="true"
+                                android:focusable="true" />
+                        </LinearLayout>
+
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:checked="true"
-                            android:text="YouTube (Shorts)"
-                            android:textColor="@color/pixel_dark_ink_bright" />
+                            android:layout_marginTop="2dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchYouTube"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:checked="true"
+                                android:text="YouTube (Shorts)"
+                                android:textColor="@color/pixel_dark_ink_bright" />
+
+                            <TextView
+                                android:id="@+id/btnConfigYouTube"
+                                android:layout_width="wrap_content"
+                                android:layout_height="26dp"
+                                android:gravity="center"
+                                android:paddingStart="8dp"
+                                android:paddingEnd="8dp"
+                                android:text="⚙️ LIMITS"
+                                android:textColor="@color/pixel_dark_awning_yellow"
+                                android:textSize="10sp"
+                                android:background="@drawable/bg_pixel_dark_btn_secondary"
+                                android:fontFamily="@font/silkscreen_bold"
+                                android:clickable="true"
+                                android:focusable="true" />
+                        </LinearLayout>
 
                         <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/switchYouTubeAllVideos"
@@ -1034,21 +1216,69 @@
                             android:textSize="13sp"
                             android:textColor="@color/pixel_dark_ink_bright" />
 
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/switchSnapchat"
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:checked="true"
-                            android:text="Snapchat (Spotlight)"
-                            android:textColor="@color/pixel_dark_ink_bright" />
+                            android:layout_marginTop="2dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/switchFacebook"
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchSnapchat"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:checked="true"
+                                android:text="Snapchat (Spotlight)"
+                                android:textColor="@color/pixel_dark_ink_bright" />
+
+                            <TextView
+                                android:id="@+id/btnConfigSnapchat"
+                                android:layout_width="wrap_content"
+                                android:layout_height="26dp"
+                                android:gravity="center"
+                                android:paddingStart="8dp"
+                                android:paddingEnd="8dp"
+                                android:text="⚙️ LIMITS"
+                                android:textColor="@color/pixel_dark_awning_yellow"
+                                android:textSize="10sp"
+                                android:background="@drawable/bg_pixel_dark_btn_secondary"
+                                android:fontFamily="@font/silkscreen_bold"
+                                android:clickable="true"
+                                android:focusable="true" />
+                        </LinearLayout>
+
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:checked="true"
-                            android:text="Facebook (Reels)"
-                            android:textColor="@color/pixel_dark_ink_bright" />
+                            android:layout_marginTop="2dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchFacebook"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:checked="true"
+                                android:text="Facebook (Reels)"
+                                android:textColor="@color/pixel_dark_ink_bright" />
+
+                            <TextView
+                                android:id="@+id/btnConfigFacebook"
+                                android:layout_width="wrap_content"
+                                android:layout_height="26dp"
+                                android:gravity="center"
+                                android:paddingStart="8dp"
+                                android:paddingEnd="8dp"
+                                android:text="⚙️ LIMITS"
+                                android:textColor="@color/pixel_dark_awning_yellow"
+                                android:textSize="10sp"
+                                android:background="@drawable/bg_pixel_dark_btn_secondary"
+                                android:fontFamily="@font/silkscreen_bold"
+                                android:clickable="true"
+                                android:focusable="true" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/btnGuardianResetToday"
@@ -1076,10 +1306,10 @@
                         android:id="@+id/cardGuardianProtection"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
+                    android:layout_marginTop="14dp"
                     android:background="@drawable/bg_pixel_dark_hero_card"
                     android:orientation="vertical"
-                    android:padding="14dp">
+                    android:padding="16dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -1088,16 +1318,16 @@
                         android:orientation="horizontal">
 
                         <FrameLayout
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="@drawable/bg_pixel_btn_menu">
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:background="@drawable/bg_pixel_dark_input_box">
 
                             <ImageView
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_sec_bell"
-                                app:tint="@color/pixel_dark_ink_bright" />
+                                app:tint="@color/pixel_dark_awning_yellow" />
                         </FrameLayout>
 
                         <LinearLayout
@@ -1242,10 +1472,24 @@
                                 android:progressDrawable="@drawable/progress_bar_guardian" />
                         </LinearLayout>
 
+                        <TextView
+                            android:id="@+id/btnGuardianManageChildLimits"
+                            android:layout_width="match_parent"
+                            android:layout_height="38dp"
+                            android:layout_marginTop="10dp"
+                            android:gravity="center"
+                            android:text="⚙️ APP LIMITS &amp; FOUNDATIONS"
+                            android:textColor="@color/pixel_dark_bg"
+                            android:textSize="11.5sp"
+                            android:background="@drawable/bg_pixel_dark_btn_action"
+                            android:fontFamily="@font/silkscreen_bold"
+                            android:clickable="true"
+                            android:focusable="true" />
+
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
+                            android:layout_marginTop="8dp"
                             android:orientation="horizontal">
 
                             <TextView
@@ -1306,7 +1550,7 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
+                            android:layout_marginTop="8dp"
                             android:orientation="horizontal">
 
                             <TextView
@@ -1396,22 +1640,22 @@
                                 android:textSize="12.5sp"
                                 android:fontFamily="@font/bricolage_grotesque" />
                         </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/btnDeviceOwnerAdb"
-                            android:layout_width="wrap_content"
-                            android:layout_height="38dp"
-                            android:paddingStart="14dp"
-                            android:paddingEnd="14dp"
-                            android:gravity="center"
-                            android:text="Set up"
-                            android:textColor="@color/pixel_dark_bg"
-                            android:textSize="11.5sp"
-                            android:background="@drawable/bg_pixel_dark_btn_action"
-                            android:fontFamily="@font/silkscreen_bold"
-                            android:clickable="true"
-                            android:focusable="true" />
                     </LinearLayout>
+
+                    <!-- Own row: the pixel font is wide, beside the title it squeezed the text column to one letter per line -->
+                    <TextView
+                        android:id="@+id/btnDeviceOwnerAdb"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center"
+                        android:text="Set up"
+                        android:textColor="@color/pixel_dark_bg"
+                        android:textSize="11.5sp"
+                        android:background="@drawable/bg_pixel_dark_btn_action"
+                        android:fontFamily="@font/silkscreen_bold"
+                        android:clickable="true"
+                        android:focusable="true" />
                 </LinearLayout>
 
                 <!-- Panel 4: Cat Purr Audio Settings -->
@@ -1462,7 +1706,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="3dp"
-                                android:text="Purrs at 50% &amp; angry growl at 75%."
+                                android:text="Audio cues at 50%, 75%, and curtain lock."
                                 android:textColor="@color/pixel_dark_ink_muted"
                                 android:textSize="12.5sp"
                                 android:fontFamily="@font/bricolage_grotesque" />
@@ -1487,11 +1731,11 @@
                             android:layout_width="0dp"
                             android:layout_height="36dp"
                             android:layout_weight="1"
-                            android:layout_marginEnd="6dp"
+                            android:layout_marginEnd="4dp"
                             android:gravity="center"
-                            android:text="Test 50% Meow"
+                            android:text="Test 50%"
                             android:textColor="@color/pixel_dark_ink_bright"
-                            android:textSize="11.5sp"
+                            android:textSize="10.5sp"
                             android:background="@drawable/bg_pixel_dark_btn_secondary"
                             android:fontFamily="@font/silkscreen_bold"
                             android:clickable="true"
@@ -1502,11 +1746,27 @@
                             android:layout_width="0dp"
                             android:layout_height="36dp"
                             android:layout_weight="1"
-                            android:layout_marginStart="6dp"
+                            android:layout_marginStart="4dp"
+                            android:layout_marginEnd="4dp"
                             android:gravity="center"
-                            android:text="Test 75% Growl"
+                            android:text="Test 75%"
                             android:textColor="@color/pixel_dark_awning_yellow"
-                            android:textSize="11.5sp"
+                            android:textSize="10.5sp"
+                            android:background="@drawable/bg_pixel_dark_btn_secondary"
+                            android:fontFamily="@font/silkscreen_bold"
+                            android:clickable="true"
+                            android:focusable="true" />
+
+                        <TextView
+                            android:id="@+id/btnTestEndSound"
+                            android:layout_width="0dp"
+                            android:layout_height="36dp"
+                            android:layout_weight="1"
+                            android:layout_marginStart="4dp"
+                            android:gravity="center"
+                            android:text="Test End"
+                            android:textColor="@color/pixel_dark_awning_yellow"
+                            android:textSize="10.5sp"
                             android:background="@drawable/bg_pixel_dark_btn_secondary"
                             android:fontFamily="@font/silkscreen_bold"
                             android:clickable="true"
@@ -1514,6 +1774,7 @@
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
+
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

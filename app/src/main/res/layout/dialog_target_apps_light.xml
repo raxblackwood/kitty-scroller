@@ -1,0 +1,379 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipToPadding="false"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@drawable/bg_sticker_dialog_paper"
+        android:padding="22dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Target Apps &amp; Limits 📱"
+            android:textColor="@color/sticker_ink"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:fontFamily="@font/bricolage_grotesque" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Choose which apps are protected. Turning ON is instant; turning OFF takes effect tomorrow (24h cooling-off)."
+            android:textColor="@color/sticker_ink_soft"
+            android:textSize="13sp"
+            android:lineSpacingExtra="1dp"
+            android:fontFamily="@font/bricolage_grotesque" />
+
+        <!-- 1. Instagram -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_sticker_card_paper"
+            android:padding="12dp"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Instagram"
+                        android:textColor="@color/sticker_ink"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/bricolage_grotesque" />
+
+                    <TextView
+                        android:id="@+id/tvSubtitleInstagram"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="Reels &amp; Feed"
+                        android:textColor="@color/sticker_ink_soft"
+                        android:textSize="12sp"
+                        android:fontFamily="@font/bricolage_grotesque" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnConfigTargetInstagram"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:layout_marginEnd="8dp"
+                    android:text="⚙️ Limits"
+                    android:textColor="@color/sticker_ink"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_sticker_card_yellow"
+                    android:fontFamily="@font/bricolage_grotesque"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/switchTargetInstagram"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvStatusInstagram"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone"
+                android:textColor="@color/accent_red"
+                android:textSize="11.5sp"
+                android:fontFamily="@font/bricolage_grotesque" />
+        </LinearLayout>
+
+        <!-- 2. YouTube -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_sticker_card_paper"
+            android:padding="12dp"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="YouTube"
+                        android:textColor="@color/sticker_ink"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/bricolage_grotesque" />
+
+                    <TextView
+                        android:id="@+id/tvSubtitleYouTube"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="Shorts &amp; Videos"
+                        android:textColor="@color/sticker_ink_soft"
+                        android:textSize="12sp"
+                        android:fontFamily="@font/bricolage_grotesque" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnConfigTargetYouTube"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:layout_marginEnd="8dp"
+                    android:text="⚙️ Limits"
+                    android:textColor="@color/sticker_ink"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_sticker_card_yellow"
+                    android:fontFamily="@font/bricolage_grotesque"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/switchTargetYouTube"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvStatusYouTube"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone"
+                android:textColor="@color/accent_red"
+                android:textSize="11.5sp"
+                android:fontFamily="@font/bricolage_grotesque" />
+
+            <!-- YouTube All Videos Toggle Row -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Protect entire YouTube app (feeds &amp; long videos)"
+                    android:textColor="@color/sticker_ink_soft"
+                    android:textSize="11.5sp"
+                    android:fontFamily="@font/bricolage_grotesque" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/switchTargetYouTubeAllVideos"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="false" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 3. Snapchat -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_sticker_card_paper"
+            android:padding="12dp"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Snapchat"
+                        android:textColor="@color/sticker_ink"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/bricolage_grotesque" />
+
+                    <TextView
+                        android:id="@+id/tvSubtitleSnapchat"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="Spotlight Reels"
+                        android:textColor="@color/sticker_ink_soft"
+                        android:textSize="12sp"
+                        android:fontFamily="@font/bricolage_grotesque" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnConfigTargetSnapchat"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:layout_marginEnd="8dp"
+                    android:text="⚙️ Limits"
+                    android:textColor="@color/sticker_ink"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_sticker_card_yellow"
+                    android:fontFamily="@font/bricolage_grotesque"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/switchTargetSnapchat"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvStatusSnapchat"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone"
+                android:textColor="@color/accent_red"
+                android:textSize="11.5sp"
+                android:fontFamily="@font/bricolage_grotesque" />
+        </LinearLayout>
+
+        <!-- 4. Facebook -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_sticker_card_paper"
+            android:padding="12dp"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Facebook"
+                        android:textColor="@color/sticker_ink"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/bricolage_grotesque" />
+
+                    <TextView
+                        android:id="@+id/tvSubtitleFacebook"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="Reels &amp; Feed"
+                        android:textColor="@color/sticker_ink_soft"
+                        android:textSize="12sp"
+                        android:fontFamily="@font/bricolage_grotesque" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnConfigTargetFacebook"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:layout_marginEnd="8dp"
+                    android:text="⚙️ Limits"
+                    android:textColor="@color/sticker_ink"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_sticker_card_yellow"
+                    android:fontFamily="@font/bricolage_grotesque"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/switchTargetFacebook"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvStatusFacebook"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone"
+                android:textColor="@color/accent_red"
+                android:textSize="11.5sp"
+                android:fontFamily="@font/bricolage_grotesque" />
+        </LinearLayout>
+
+        <!-- Close Button -->
+        <TextView
+            android:id="@+id/btnCloseTargetApps"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/bg_sticker_card_yellow"
+            android:gravity="center"
+            android:text="Done 🐾"
+            android:textColor="@color/sticker_ink"
+            android:textSize="14.5sp"
+            android:textStyle="bold"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/bricolage_grotesque" />
+
+    </LinearLayout>
+</ScrollView>

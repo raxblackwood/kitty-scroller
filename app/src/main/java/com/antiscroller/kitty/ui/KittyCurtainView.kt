@@ -555,22 +555,26 @@ class KittyCurtainView @JvmOverloads constructor(
         val isCasper = currentBreed == CatBreed.CASPER
         val isToni = currentBreed == CatBreed.TONI
         val isCypher = currentBreed == CatBreed.CYPHER
-        val catW = if (isSaturn) (totalW * 0.28f).coerceIn(240f, 320f) else (totalW * 0.22f).coerceIn(210f, 270f)
+        val baseCatW = if (isSaturn) (totalW * 0.28f).coerceIn(240f, 320f) else (totalW * 0.22f).coerceIn(210f, 270f)
         // Aspect ratio:
         // Saturn is 588x587 (~1.0)
         // Rolex is 280x475 (~0.589)
         // Salmon & Katrina is 280x510 (~0.549, full-length tail)
         // Ginger/Tabby is 628x1162 (~0.540)
         // Toni is 850x1482 (~0.574)
-        // Cypher is 406x1065 (~0.381)
+        // Cypher is 393x1066 (~0.369)
         val catH = when {
-            isSaturn -> catW * (587f / 588f)
-            isRolex -> (catW / 0.589f)
-            isSalmon || isKatrina -> (catW / 0.549f)
-            isCasper -> (catW / 0.540f)
-            isToni -> (catW / 0.574f)
-            isCypher -> (catW / 0.381f)
-            else -> (catW / 0.540f)
+            isSaturn -> baseCatW * (587f / 588f)
+            isRolex -> (baseCatW / 0.589f)
+            isSalmon || isKatrina -> (baseCatW / 0.549f)
+            isCasper -> (baseCatW / 0.540f)
+            isToni -> (baseCatW / 0.574f)
+            isCypher -> (baseCatW / 0.540f)
+            else -> (baseCatW / 0.540f)
+        }
+        val catW = when {
+            isCypher -> catH * (393f / 1066f)
+            else -> baseCatW
         }
 
         // Stick offsets within the sprite coordinate space:
@@ -579,14 +583,14 @@ class KittyCurtainView @JvmOverloads constructor(
         // Salmon & Katrina: stick y=30..47 in 510 height space
         // Ginger/Tabby: stick y=28..76 in 1162 height space
         // Toni: stick y=40..110 in 1482 height space
-        // Cypher: stick y=30..75 in 1065 height space
+        // Cypher: stick y=28..75 in 1066 height space
         val stickTopRatio = when {
             isSaturn -> (18f / 587f)
             isRolex -> (30f / 475f)
             isSalmon || isKatrina -> (30f / 510f)
             isCasper -> (14f / 622f)
             isToni -> (40f / 1482f)
-            isCypher -> (30f / 1065f)
+            isCypher -> (28f / 1066f)
             else -> (28f / 1162f)
         }
         val stickBotRatio = when {
@@ -595,7 +599,7 @@ class KittyCurtainView @JvmOverloads constructor(
             isSalmon || isKatrina -> (47f / 510f)
             isCasper -> (56f / 622f)
             isToni -> (110f / 1482f)
-            isCypher -> (75f / 1065f)
+            isCypher -> (75f / 1066f)
             else -> (76f / 1162f)
         }
 
@@ -751,8 +755,13 @@ class KittyCurtainView @JvmOverloads constructor(
             else -> bodyBitmap
         }
         if (bmp != null) {
-            val bmpW = (totalW * 0.46f).coerceIn(240f, 360f)
-            val bmpH = bmpW * (bmp.height.toFloat() / bmp.width.toFloat())
+            val maxH = (totalH * 0.45f).coerceIn(240f, 440f)
+            var bmpW = (totalW * 0.46f).coerceIn(240f, 360f)
+            var bmpH = bmpW * (bmp.height.toFloat() / bmp.width.toFloat())
+            if (bmpH > maxH) {
+                bmpH = maxH
+                bmpW = bmpH * (bmp.width.toFloat() / bmp.height.toFloat())
+            }
             catRect.set(
                 centerX - (bmpW / 2f),
                 (totalH * 0.45f) - (bmpH / 2f),

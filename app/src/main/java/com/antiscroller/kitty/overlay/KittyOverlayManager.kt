@@ -2,6 +2,7 @@ package com.antiscroller.kitty.overlay
 
 import android.content.Context
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.os.Handler
 import android.os.HandlerThread
 import android.provider.Settings
@@ -80,8 +81,14 @@ class KittyOverlayManager(private val context: Context) {
             return
         }
 
+        val clampedDrop = dropPercentage.coerceIn(0f, 1f)
+        if (clampedDrop <= 0.0001f) {
+            hideOverlay()
+            return
+        }
+
         val theme = ScrollDataManager.getInstance(context).kittyTheme
-        currentDropPercentage = dropPercentage.coerceIn(0f, 1f)
+        currentDropPercentage = clampedDrop
 
         overlayHandler.post {
             val wasAttached = isOverlayAttached && overlayView != null
@@ -180,4 +187,86 @@ class KittyOverlayManager(private val context: Context) {
     }
 
     fun isAttached(): Boolean = isOverlayAttached
+
+    private var reelsMaskView: View? = null
+    @Volatile
+    private var isReelsMaskAttached = false
+    private var lastReelsBounds: Rect? = null
+
+    /**
+     * Shows a touch-consuming mask overlay directly over the Instagram Reels tab button.
+     * Prevents visual display and touch events on the Reels tab.
+     */
+    @Synchronized
+    fun showReelsMask(bounds: Rect, targetColor: Int = 0xFF0C1014.toInt()) {
+        if (!canDrawOverlay() || bounds.isEmpty) return
+        overlayHandler.post {
+            if (isReelsMaskAttached && reelsMaskView != null) {
+                reelsMaskView?.setBackgroundColor(targetColor)
+                if (lastReelsBounds != bounds) {
+                    lastReelsBounds = Rect(bounds)
+                    try {
+                        val params = reelsMaskView?.layoutParams as? WindowManager.LayoutParams
+                        if (params != null) {
+                            params.x = bounds.left
+                            params.y = bounds.top
+                            params.width = bounds.width()
+                            params.height = bounds.height()
+                            windowManager.updateViewLayout(reelsMaskView, params)
+                        }
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Error updating reels mask bounds: ${e.message}")
+                    }
+                }
+                return@post
+            }
+
+            try {
+                lastReelsBounds = Rect(bounds)
+                val mask = View(context).apply {
+                    isClickable = true
+                    isFocusable = false
+                    setBackgroundColor(targetColor)
+                }
+                val layoutParams = WindowManager.LayoutParams(
+                    bounds.width(),
+                    bounds.height(),
+                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                    PixelFormat.TRANSLUCENT
+                ).apply {
+                    gravity = Gravity.TOP or Gravity.START
+                    x = bounds.left
+                    y = bounds.top
+                }
+                windowManager.addView(mask, layoutParams)
+                reelsMaskView = mask
+                isReelsMaskAttached = true
+                Log.i(TAG, "Reels mask overlay attached at $bounds with color $targetColor")
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to attach reels mask overlay: ${e.message}")
+            }
+        }
+    }
+
+    /**
+     * Hides and removes the reels mask overlay.
+     */
+    @Synchronized
+    fun hideReelsMask() {
+        overlayHandler.post {
+            if (isReelsMaskAttached && reelsMaskView != null) {
+                try {
+                    windowManager.removeView(reelsMaskView)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error removing reels mask overlay: ${e.message}")
+                }
+                reelsMaskView = null
+                isReelsMaskAttached = false
+                lastReelsBounds = null
+            }
+        }
+    }
 }

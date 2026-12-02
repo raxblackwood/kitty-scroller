@@ -16,3 +16,4 @@ google-services.json
 *firebase-adminsdk*.json
 *service-account*.json
 firebase-debug.log
+keystore/promo_ed25519_private.pem

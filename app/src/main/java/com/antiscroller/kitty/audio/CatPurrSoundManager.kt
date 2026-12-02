@@ -8,10 +8,11 @@ import com.antiscroller.kitty.R
 import com.antiscroller.kitty.data.ScrollDataManager
 
 /**
- * Manages real acoustic cat vocalizations (purrs and growls) triggered in stages
+ * Manages real acoustic cat vocalizations triggered in stages
  * as the doomscroll curtain descends:
- * - Stage 1 (>= 50% / halfway down): Real soothing cat purr (R.raw.cat_purr_normal)
- * - Stage 2 (>= 75% down): Agitated angry cat purr / low growl (R.raw.cat_purr_angry)
+ * - Stage 1 (>= 50% / halfway down): 50% cat sound (R.raw.cat_purr_50)
+ * - Stage 2 (>= 75% down): 75% cat sound (R.raw.cat_purr_75)
+ * - Stage 3 (>= 98% / 100% full lock): Curtain end sound (R.raw.cat_purr_end)
  *
  * User can enable/disable this feature in settings via ScrollDataManager.isPurrSoundEnabled.
  */
@@ -34,13 +35,15 @@ class CatPurrSoundManager private constructor(context: Context) {
     private val dataManager = ScrollDataManager.getInstance(appContext)
 
     private var soundPool: SoundPool? = null
-    private var normalPurrId: Int = 0
-    private var angryPurrId: Int = 0
-    private var normalPurrLoaded = false
-    private var angryPurrLoaded = false
+    private var sound50Id: Int = 0
+    private var sound75Id: Int = 0
+    private var soundEndId: Int = 0
+    private var sound50Loaded = false
+    private var sound75Loaded = false
+    private var soundEndLoaded = false
 
     private var activeStreamId: Int = 0
-    private var lastPlayedStage: Int = 0 // 0 = none, 1 = 50% normal purr, 2 = 75% angry purr
+    private var lastPlayedStage: Int = 0 // 0 = none, 1 = 50%, 2 = 75%, 3 = end
 
     init {
         initSoundPool()
@@ -54,19 +57,21 @@ class CatPurrSoundManager private constructor(context: Context) {
                 .build()
 
             val pool = SoundPool.Builder()
-                .setMaxStreams(2)
+                .setMaxStreams(3)
                 .setAudioAttributes(audioAttributes)
                 .build()
 
             pool.setOnLoadCompleteListener { _, sampleId, status ->
                 if (status == 0) {
-                    if (sampleId == normalPurrId) normalPurrLoaded = true
-                    if (sampleId == angryPurrId) angryPurrLoaded = true
+                    if (sampleId == sound50Id) sound50Loaded = true
+                    if (sampleId == sound75Id) sound75Loaded = true
+                    if (sampleId == soundEndId) soundEndLoaded = true
                 }
             }
 
-            normalPurrId = pool.load(appContext, R.raw.cat_purr_normal, 1)
-            angryPurrId = pool.load(appContext, R.raw.cat_purr_angry, 1)
+            sound50Id = pool.load(appContext, R.raw.cat_purr_50, 1)
+            sound75Id = pool.load(appContext, R.raw.cat_purr_75, 1)
+            soundEndId = pool.load(appContext, R.raw.cat_purr_end, 1)
             soundPool = pool
         } catch (e: Exception) {
             Log.e(TAG, "Error initializing SoundPool: ${e.message}")
@@ -87,45 +92,68 @@ class CatPurrSoundManager private constructor(context: Context) {
             return
         }
 
-        // Stage 1: Halfway down (50% to 74%)
-        if (dropPercentage in 0.50f..0.749f) {
-            if (lastPlayedStage < 1) {
-                lastPlayedStage = 1
-                playNormalPurr()
+        // Stage 3: Curtain fully dropped / closed (100% or full screen covered >= 98%)
+        if (dropPercentage >= 0.98f) {
+            if (lastPlayedStage < 3) {
+                lastPlayedStage = 3
+                playEndSound()
             }
         }
-        // Stage 2: 75% down and beyond
+        // Stage 2: 75% down
         else if (dropPercentage >= 0.75f) {
             if (lastPlayedStage < 2) {
                 lastPlayedStage = 2
-                playAngryPurr()
+                play75Sound()
+            }
+        }
+        // Stage 1: Halfway down (50% to 74%)
+        else if (dropPercentage >= 0.50f) {
+            if (lastPlayedStage < 1) {
+                lastPlayedStage = 1
+                play50Sound()
             }
         }
     }
 
-    fun playNormalPurr(volume: Float = 0.65f) {
+    fun play50Sound(volume: Float = 0.65f) {
         stopCurrentSound()
         try {
             val pool = soundPool ?: return
-            if (normalPurrLoaded && normalPurrId != 0) {
-                activeStreamId = pool.play(normalPurrId, volume, volume, 1, 0, 1.0f)
+            if (sound50Loaded && sound50Id != 0) {
+                activeStreamId = pool.play(sound50Id, volume, volume, 1, 0, 1.0f)
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Failed playing normal purr: ${e.message}")
+            Log.e(TAG, "Failed playing 50% sound: ${e.message}")
         }
     }
 
-    fun playAngryPurr(volume: Float = 0.70f) {
+    fun play75Sound(volume: Float = 0.70f) {
         stopCurrentSound()
         try {
             val pool = soundPool ?: return
-            if (angryPurrLoaded && angryPurrId != 0) {
-                activeStreamId = pool.play(angryPurrId, volume, volume, 1, 0, 1.0f)
+            if (sound75Loaded && sound75Id != 0) {
+                activeStreamId = pool.play(sound75Id, volume, volume, 1, 0, 1.0f)
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Failed playing angry purr: ${e.message}")
+            Log.e(TAG, "Failed playing 75% sound: ${e.message}")
         }
     }
+
+    fun playEndSound(volume: Float = 0.75f) {
+        stopCurrentSound()
+        try {
+            val pool = soundPool ?: return
+            if (soundEndLoaded && soundEndId != 0) {
+                activeStreamId = pool.play(soundEndId, volume, volume, 1, 0, 1.0f)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed playing end sound: ${e.message}")
+        }
+    }
+
+    // Backward-compatibility aliases for callers/tests
+    fun playNormalPurr(volume: Float = 0.65f) = play50Sound(volume)
+    fun playAngryPurr(volume: Float = 0.70f) = play75Sound(volume)
 
     fun stopCurrentSound() {
         try {

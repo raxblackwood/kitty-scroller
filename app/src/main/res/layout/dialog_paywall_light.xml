@@ -1,0 +1,390 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated pair: dialog_paywall.xml (8-Bit Arcade) and dialog_paywall_light.xml (Sticker Pop)
+     must keep identical ids and view types, PaywallBottomSheetDialog binds both with one binding class. -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_sticker_dialog_paper">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="28dp">
+
+        <View
+            android:layout_width="38dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="18dp"
+            android:background="@drawable/bg_sheet_handle"
+            android:backgroundTint="@color/sticker_ink_muted" />
+
+        <TextView
+            android:id="@+id/tvPaywallTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Clawse Premium"
+            android:textColor="@color/sticker_ink"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:fontFamily="@font/bricolage_grotesque" />
+
+        <TextView
+            android:id="@+id/tvPaywallSubtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Ginger and Casper are free forever. Premium adds more cats and alerts for a guardian."
+            android:textColor="@color/sticker_ink_soft"
+            android:textSize="14sp"
+            android:lineSpacingExtra="2dp"
+            android:fontFamily="@font/bricolage_grotesque" />
+
+        <LinearLayout
+            android:id="@+id/cardCosmetics"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_sticker_card_yellow"
+            android:orientation="vertical"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="20dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="All-cats pack"
+                    android:textColor="@color/sticker_ink"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:fontFamily="@font/bricolage_grotesque" />
+
+                <TextView
+                    android:id="@+id/tvCosmeticsPriceBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_sticker_pill_dark"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
+                    android:text="$2.50 one-time"
+                    android:textColor="@color/sticker_paper"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:fontFamily="@font/bricolage_grotesque" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Unlock every premium cat"
+                android:textColor="@color/sticker_ink"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/bricolage_grotesque" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_sticker_input_box"
+                android:padding="10dp"
+                android:orientation="vertical">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:weightSum="4"
+                    android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:adjustViewBounds="true"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:contentDescription="Tabby"
+                    android:src="@drawable/kitty_tabby_loaf" />
+                <ImageView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:adjustViewBounds="true"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:contentDescription="Saturn"
+                    android:src="@drawable/kitty_saturn_loaf" />
+                <ImageView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:adjustViewBounds="true"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:contentDescription="Rolex"
+                    android:src="@drawable/kitty_rolex_loaf" />
+                <ImageView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:adjustViewBounds="true"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:contentDescription="Salmon"
+                    android:src="@drawable/kitty_salmon_loaf" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center_horizontal"
+                    android:weightSum="4"
+                    android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:adjustViewBounds="true"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:contentDescription="Katrina"
+                    android:src="@drawable/kitty_katrina_loaf" />
+                <ImageView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:adjustViewBounds="true"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:contentDescription="Toni"
+                    android:src="@drawable/kitty_toni_pixel_loaf" />
+                <ImageView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:adjustViewBounds="true"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:contentDescription="Cypher"
+                    android:src="@drawable/kitty_cypher_pixel_loaf" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Pay once and keep every premium cat, including new ones as they arrive, on any Android phone signed in to your Google account."
+                android:textColor="@color/sticker_ink"
+                android:textSize="13.5sp"
+                android:lineSpacingExtra="3dp"
+                android:fontFamily="@font/bricolage_grotesque" />
+
+            <TextView
+                android:id="@+id/btnBuyCosmetics"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="14dp"
+                android:gravity="center"
+                android:text="Unlock all cats for $2.50"
+                android:textColor="@color/sticker_paper"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:background="@drawable/bg_sticker_pill_dark"
+                android:fontFamily="@font/bricolage_grotesque"
+                android:clickable="true"
+                android:focusable="true" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/cardParental"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_sticker_card_mint"
+            android:orientation="vertical"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="20dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Guardian alerts"
+                    android:textColor="@color/sticker_ink"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:fontFamily="@font/bricolage_grotesque" />
+
+                <TextView
+                    android:id="@+id/tvParentalPriceBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_sticker_pill_dark"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
+                    android:text="$3.00 / mo"
+                    android:textColor="@color/sticker_paper"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:fontFamily="@font/bricolage_grotesque" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Know when protection is switched off"
+                android:textColor="@color/sticker_ink"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/bricolage_grotesque" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="• Instant alert if Clawse is uninstalled or its admin is turned off\n• Check-ins every 15 minutes, so a phone that goes quiet is noticed too\n• Sent to the guardian\'s linked phone, or to a webhook or ntfy topic"
+                android:textColor="@color/sticker_ink"
+                android:textSize="13.5sp"
+                android:lineSpacingExtra="3dp"
+                android:fontFamily="@font/bricolage_grotesque" />
+
+            <TextView
+                android:id="@+id/tvParentalTrialBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="First 3 days free, then renews automatically"
+                android:textColor="@color/sticker_ink"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/bricolage_grotesque"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="horizontal">
+                <TextView
+                    android:id="@+id/btnPlanMonthly"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:gravity="center"
+                    android:text="Monthly"
+                    android:textColor="@color/sticker_plan_toggle_text"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_sticker_plan_toggle"
+                    android:fontFamily="@font/bricolage_grotesque"
+                    android:clickable="true"
+                    android:focusable="true" />
+                <TextView
+                    android:id="@+id/btnPlanAnnual"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="4dp"
+                    android:gravity="center"
+                    android:text="Yearly, save 17%"
+                    android:textColor="@color/sticker_plan_toggle_text"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_sticker_plan_toggle"
+                    android:fontFamily="@font/bricolage_grotesque"
+                    android:clickable="true"
+                    android:focusable="true" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnBuyParental"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="14dp"
+                android:gravity="center"
+                android:text="Subscribe for $3.00 / mo"
+                android:textColor="@color/sticker_paper"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:background="@drawable/bg_sticker_pill_dark"
+                android:fontFamily="@font/bricolage_grotesque"
+                android:clickable="true"
+                android:focusable="true" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:text="Pay by card or UPI through Google Play. Subscriptions renew until you cancel them in the Play Store."
+            android:textColor="@color/sticker_ink_soft"
+            android:textSize="12sp"
+            android:lineSpacingExtra="2dp"
+            android:fontFamily="@font/bricolage_grotesque" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/btnRestorePurchases"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="Restore purchases"
+                android:textColor="@color/sticker_ink"
+                android:textSize="13.5sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/bricolage_grotesque"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true" />
+            <TextView
+                android:id="@+id/btnRedeemPromo"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="Redeem promo key"
+                android:textColor="@color/sticker_ink"
+                android:textSize="13.5sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/bricolage_grotesque"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true" />
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

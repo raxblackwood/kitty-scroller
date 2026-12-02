@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.widget.Toast
 import com.antiscroller.kitty.BuildConfig
 import com.antiscroller.kitty.data.ScrollDataManager
 import com.antiscroller.kitty.worker.GuardianHeartbeatWorker
@@ -56,7 +57,11 @@ object GuardianLinkManager {
         val isOffline: Boolean,
         val todayScrollCount: Int = 0,
         val dailyLimit: Int = 0,
-        val lastScrollTime: Date? = null
+        val lastScrollTime: Date? = null,
+        val lastAlertTitle: String? = null,
+        val lastAlertBody: String? = null,
+        val lastAlertTime: Date? = null,
+        val appLimits: String? = null
     )
 
     private val executor = Executors.newSingleThreadExecutor()
@@ -156,15 +161,27 @@ object GuardianLinkManager {
                     val limit = (snap.getLong("dailyLimit") ?: 0L).toInt()
                     val lastScroll = snap.getTimestamp("lastScrollTime")?.toDate()
 
+                    val lastHb = snap.getTimestamp("lastHeartbeat")?.toDate()
+                    val isStaleHb = lastHb?.let { (System.currentTimeMillis() - it.time) > 35 * 60 * 1000L } ?: false
+                    val alertMap = snap.get("lastAlert") as? Map<*, *>
+                    val alertTitle = alertMap?.get("title") as? String
+                    val alertBody = alertMap?.get("body") as? String
+                    val alertTime = (alertMap?.get("timestamp") as? com.google.firebase.Timestamp)?.toDate()
+                        ?: (alertMap?.get("timestamp") as? Date)
+
                     statuses += LinkStatus(
                         code = code,
                         isPaired = childUid != null,
                         childDeviceName = snap.getString("childDeviceName").orEmpty(),
-                        lastHeartbeat = snap.getTimestamp("lastHeartbeat")?.toDate(),
-                        isOffline = snap.getBoolean("offlineAlertSent") == true,
+                        lastHeartbeat = lastHb,
+                        isOffline = (snap.getBoolean("offlineAlertSent") == true) || isStaleHb,
                         todayScrollCount = count,
                         dailyLimit = limit,
-                        lastScrollTime = lastScroll
+                        lastScrollTime = lastScroll,
+                        lastAlertTitle = alertTitle,
+                        lastAlertBody = alertBody,
+                        lastAlertTime = alertTime,
+                        appLimits = snap.getString("appLimits")
                     )
                 }
                 if (stale.isNotEmpty()) {
@@ -200,15 +217,27 @@ object GuardianLinkManager {
                 val limit = (snap.getLong("dailyLimit") ?: 0L).toInt()
                 val lastScroll = snap.getTimestamp("lastScrollTime")?.toDate()
 
+                val lastHb = snap.getTimestamp("lastHeartbeat")?.toDate()
+                val isStaleHb = lastHb?.let { (System.currentTimeMillis() - it.time) > 35 * 60 * 1000L } ?: false
+                val alertMap = snap.get("lastAlert") as? Map<*, *>
+                val alertTitle = alertMap?.get("title") as? String
+                val alertBody = alertMap?.get("body") as? String
+                val alertTime = (alertMap?.get("timestamp") as? com.google.firebase.Timestamp)?.toDate()
+                    ?: (alertMap?.get("timestamp") as? Date)
+
                 latestStatuses[code] = LinkStatus(
                     code = code,
                     isPaired = childUid != null,
                     childDeviceName = snap.getString("childDeviceName").orEmpty(),
-                    lastHeartbeat = snap.getTimestamp("lastHeartbeat")?.toDate(),
-                    isOffline = snap.getBoolean("offlineAlertSent") == true,
+                    lastHeartbeat = lastHb,
+                    isOffline = (snap.getBoolean("offlineAlertSent") == true) || isStaleHb,
                     todayScrollCount = count,
                     dailyLimit = limit,
-                    lastScrollTime = lastScroll
+                    lastScrollTime = lastScroll,
+                    lastAlertTitle = alertTitle,
+                    lastAlertBody = alertBody,
+                    lastAlertTime = alertTime,
+                    appLimits = snap.getString("appLimits")
                 )
                 mainHandler.post { onUpdate(latestStatuses.values.toList()) }
             }
@@ -345,6 +374,59 @@ object GuardianLinkManager {
         }
     }
 
+    /** Guardian pushes updated app limits & schedules to the child phone's Firestore doc. */
+    fun pushChildAppLimits(
+        code: String,
+        appLimitsJson: String,
+        dailyLimit: Int? = null,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        executor.execute {
+            try {
+                ensureSignedIn()
+                val updates = mutableMapOf<String, Any>(
+                    "appLimits" to appLimitsJson,
+                    "lastLimitsUpdate" to FieldValue.serverTimestamp()
+                )
+                if (dailyLimit != null && dailyLimit > 0) {
+                    updates["dailyLimit"] = dailyLimit
+                }
+                await(db.collection(COLLECTION_LINKS).document(code).update(updates))
+                mainHandler.post { onSuccess() }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed pushing child app limits: ${e.message}")
+                mainHandler.post { onError(friendlyError(e)) }
+            }
+        }
+    }
+
+    /** Child listens to updates pushed by Guardian. Returns registration to remove when unlinking. */
+    fun listenToChildLink(context: Context): ListenerRegistration? {
+        val appContext = context.applicationContext
+        val dataManager = ScrollDataManager.getInstance(appContext)
+        val code = dataManager.guardianLinkCode
+        if (code.isEmpty()) return null
+
+        return db.collection(COLLECTION_LINKS).document(code).addSnapshotListener { snap, err ->
+            if (err != null || snap == null || !snap.exists()) return@addSnapshotListener
+            val remoteAppLimits = snap.getString("appLimits")
+            if (!remoteAppLimits.isNullOrEmpty()) {
+                val currentLocal = dataManager.exportAppRulesJson()
+                if (remoteAppLimits != currentLocal) {
+                    dataManager.importAppRulesJson(remoteAppLimits)
+                    mainHandler.post {
+                        Toast.makeText(appContext, "Guardian updated your app limits & schedules", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            val remoteDailyLimit = snap.getLong("dailyLimit")?.toInt()
+            if (remoteDailyLimit != null && remoteDailyLimit > 0 && remoteDailyLimit != dataManager.maxDailyScrolls) {
+                dataManager.maxDailyScrolls = remoteDailyLimit
+            }
+        }
+    }
+
     /** Blocking: asks the relay to push an alert to the guardian. Call from a background thread. */
     fun sendAlertBlocking(code: String, eventType: String, title: String, body: String, deviceName: String): Boolean {
         ensureSignedIn()
@@ -364,6 +446,7 @@ object GuardianLinkManager {
             doOutput = true
             setRequestProperty("Content-Type", "application/json; charset=utf-8")
             setRequestProperty("Authorization", "Bearer $idToken")
+            setRequestProperty("User-Agent", "Clawse-Android/${BuildConfig.VERSION_NAME}")
         }
         try {
             OutputStreamWriter(conn.outputStream, "UTF-8").use { it.write(payload.toString()) }

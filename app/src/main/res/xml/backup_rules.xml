@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 6-11 (API 23-30) backup. Excludes the prefs file holding purchase flags and
+     the Guardian PIN hash, so adb backup/restore can't forge entitlements or exfiltrate the PIN. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="anti_scroller_prefs.xml" />
+</full-backup-content>

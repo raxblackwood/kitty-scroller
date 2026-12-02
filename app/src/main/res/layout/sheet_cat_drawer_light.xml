@@ -63,23 +63,23 @@
             app:tint="@color/sticker_ink" />
     </LinearLayout>
 
-    <!-- 1. Live Hero Preview Box (Popped up into drawer so user sees cat immediately!) -->
+    <!-- 1. Live Hero Preview Box (Same size and structure as main dashboard blue box) -->
     <RelativeLayout
         android:id="@+id/cardDrawerHero"
         android:layout_width="match_parent"
-        android:layout_height="210dp"
+        android:layout_height="350dp"
         android:layout_marginTop="14dp"
         android:background="@drawable/bg_sticker_hero"
-        android:paddingStart="14dp"
-        android:paddingEnd="14dp"
-        android:paddingTop="14dp"
-        android:paddingBottom="14dp">
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="20dp"
+        android:paddingBottom="20dp">
 
         <!-- Live Authentic Kitty Curtain View (Right-biased cat hanging from pole) -->
         <com.antiscroller.kitty.ui.KittyCurtainView
             android:id="@+id/drawerHeroCurtainView"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="250dp"
             android:layout_alignParentTop="true"
             android:layout_alignParentStart="true"
             android:layout_alignParentEnd="true" />
@@ -88,18 +88,19 @@
         <TextView
             android:id="@+id/drawerBadgeBreedTag"
             android:layout_width="wrap_content"
-            android:layout_height="26dp"
+            android:layout_height="28dp"
             android:layout_alignParentStart="true"
             android:layout_alignParentTop="true"
-            android:layout_marginTop="44dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:layout_marginTop="50dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
             android:gravity="center"
             android:text="GINGER ON DUTY"
             android:textColor="@color/sticker_paper"
-            android:textSize="11.5sp"
+            android:textSize="12sp"
             android:textStyle="bold"
-            android:letterSpacing="0.06"
+            android:letterSpacing="0.08"
+            android:rotation="-2"
             android:background="@drawable/bg_sticker_badge_focus"
             android:fontFamily="@font/bricolage_grotesque" />
 
@@ -110,39 +111,40 @@
             android:layout_height="wrap_content"
             android:layout_below="@id/drawerBadgeBreedTag"
             android:layout_alignParentStart="true"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="8dp"
             android:text="Ginger"
             android:textColor="@color/sticker_ink"
-            android:textSize="26sp"
+            android:textSize="30sp"
             android:textStyle="bold"
             android:fontFamily="@font/bricolage_grotesque" />
 
         <!-- Cat Bio / Personality -->
         <TextView
             android:id="@+id/drawerTvCatDesc"
-            android:layout_width="190dp"
+            android:layout_width="200dp"
             android:layout_height="wrap_content"
             android:layout_below="@id/drawerTvCatName"
             android:layout_alignParentStart="true"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="4dp"
             android:text="The classic orange loaf. Loves naps, hates reels."
             android:textColor="@color/sticker_ink_muted"
-            android:textSize="12sp"
+            android:textSize="13sp"
             android:fontFamily="@font/bricolage_grotesque"
-            android:lineSpacingExtra="1dp" />
+            android:lineSpacingExtra="2dp" />
 
         <!-- Speech Bubble in drawer preview -->
         <LinearLayout
             android:id="@+id/drawerLayoutSpeechBubble"
-            android:layout_width="190dp"
+            android:layout_width="210dp"
             android:layout_height="wrap_content"
-            android:layout_alignParentBottom="true"
+            android:layout_below="@id/drawerTvCatDesc"
             android:layout_alignParentStart="true"
+            android:layout_marginTop="16dp"
             android:background="@drawable/bg_sticker_speech"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:paddingTop="7dp"
-            android:paddingBottom="7dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
             android:orientation="horizontal">
 
             <TextView
@@ -151,8 +153,9 @@
                 android:layout_height="wrap_content"
                 android:text="Ready to stop your scrolling loop!"
                 android:textColor="@color/sticker_ink"
-                android:textSize="12sp"
+                android:textSize="13.5sp"
                 android:textStyle="bold"
+                android:lineSpacingExtra="2dp"
                 android:fontFamily="@font/bricolage_grotesque" />
         </LinearLayout>
     </RelativeLayout>

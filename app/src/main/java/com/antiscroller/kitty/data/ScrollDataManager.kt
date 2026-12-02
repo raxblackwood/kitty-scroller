@@ -13,6 +13,8 @@ import java.util.Locale
 import android.util.Log
 import org.json.JSONObject
 import java.util.Calendar
+import android.provider.Settings
+import com.antiscroller.kitty.billing.PromoKey
 
 /**
  * Manages daily scroll distance, limits, target apps, kitty themes,
@@ -58,6 +60,8 @@ class ScrollDataManager(private val context: Context) {
         private const val KEY_TARGET_FACEBOOK = "target_facebook"
         private const val KEY_KITTY_THEME = "kitty_theme"
         private const val KEY_GUARDIAN_PIN = "guardian_pin"
+        private const val KEY_GUARDIAN_PIN_HASH = "guardian_pin_hash"
+        private const val KEY_GUARDIAN_PIN_SALT = "guardian_pin_salt"
         private const val KEY_MAINTENANCE_EXPIRES = "maintenance_expires_ts"
         private const val KEY_INITIAL_SETUP_DONE = "initial_setup_done"
         private const val KEY_DAILY_HISTORY = "daily_history_records"
@@ -74,6 +78,8 @@ class ScrollDataManager(private val context: Context) {
         // Play Store In-App Purchases & Parental Subscriptions
         private const val KEY_COSMETIC_PACK_UNLOCKED = "cosmetic_pack_unlocked"
         private const val KEY_PARENTAL_SUBSCRIBED = "parental_control_subscribed"
+        private const val KEY_PROMO_KEY = "promo_key"
+        private const val KEY_LAST_PAYWALL_PROMPT_TS = "last_paywall_prompt_ts"
         private const val KEY_CHILD_MODE_ENABLED = "child_mode_enabled"
         private const val KEY_GUARDIAN_ENDPOINT = "guardian_alert_endpoint"
         private const val KEY_CHILD_DEVICE_NAME = "child_device_name"
@@ -81,6 +87,14 @@ class ScrollDataManager(private val context: Context) {
         private const val KEY_GUARDIAN_LINK_CODE = "guardian_link_code"
         private const val KEY_GUARDIAN_MODE_CODES = "guardian_mode_link_codes"
         private const val KEY_LAST_LIMIT_ALERT_DATE = "last_limit_alert_date"
+        private const val KEY_APP_RULES = "app_limit_rules_json"
+        private const val KEY_HIDE_REELS_BUTTON = "hide_reels_button_enabled"
+        private const val KEY_PENDING_DISABLE_HIDE_REELS = "pending_disable_hide_reels"
+        private const val KEY_PENDING_DISABLE_HIDE_REELS_AT = "pending_disable_hide_reels_at"
+        private const val KEY_AUTO_SKIP_ADS = "auto_skip_ads_enabled"
+        private const val KEY_BONUS_GRANTS_TODAY = "bonus_reel_grants_today"
+        private const val KEY_BONUS_ADS_PROGRESS = "bonus_ads_toward_next_grant"
+        const val BONUS_REELS_PER_GRANT = 10
 
         const val THEME_GINGER = "ginger"
         const val THEME_TABBY = "tabby"
@@ -125,6 +139,7 @@ class ScrollDataManager(private val context: Context) {
     }
 
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    private val appUsageSecondsMap = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     init {
         checkAndPerformMidnightReset()
@@ -154,6 +169,8 @@ class ScrollDataManager(private val context: Context) {
                 .putString(KEY_LAST_DATE, today)
                 .putInt(KEY_SCROLL_COUNT, 0)
                 .putFloat(KEY_ACCUMULATED_PX, 0f)
+                .remove(KEY_BONUS_GRANTS_TODAY)
+                .remove(KEY_BONUS_ADS_PROGRESS)
 
             // Apply any pending limit increase scheduled during cooling-off
             val pendingCap = prefs.getInt(KEY_PENDING_MAX_SCROLLS, 0)
@@ -164,24 +181,43 @@ class ScrollDataManager(private val context: Context) {
             }
 
             // Apply any pending app monitoring unhooks scheduled during cooling-off
+            val currentRules = getAllAppRules().toMutableMap()
+            var rulesModified = false
             if (prefs.getBoolean(KEY_PENDING_DISABLE_INSTA, false)) {
                 editor.putBoolean(KEY_TARGET_INSTA, false)
                 editor.remove(KEY_PENDING_DISABLE_INSTA)
+                currentRules[PKG_INSTAGRAM] = (currentRules[PKG_INSTAGRAM] ?: getDefaultAppRule(PKG_INSTAGRAM)).copy(isEnabled = false)
+                rulesModified = true
             }
             if (prefs.getBoolean(KEY_PENDING_DISABLE_YOUTUBE, false)) {
                 editor.putBoolean(KEY_TARGET_YOUTUBE, false)
                 editor.remove(KEY_PENDING_DISABLE_YOUTUBE)
+                currentRules[PKG_YOUTUBE] = (currentRules[PKG_YOUTUBE] ?: getDefaultAppRule(PKG_YOUTUBE)).copy(isEnabled = false)
+                rulesModified = true
             }
             if (prefs.getBoolean(KEY_PENDING_DISABLE_SNAPCHAT, false)) {
                 editor.putBoolean(KEY_TARGET_SNAPCHAT, false)
                 editor.remove(KEY_PENDING_DISABLE_SNAPCHAT)
+                currentRules[PKG_SNAPCHAT] = (currentRules[PKG_SNAPCHAT] ?: getDefaultAppRule(PKG_SNAPCHAT)).copy(isEnabled = false)
+                rulesModified = true
             }
             if (prefs.getBoolean(KEY_PENDING_DISABLE_FACEBOOK, false)) {
                 editor.putBoolean(KEY_TARGET_FACEBOOK, false)
                 editor.remove(KEY_PENDING_DISABLE_FACEBOOK)
+                currentRules[PKG_FACEBOOK] = (currentRules[PKG_FACEBOOK] ?: getDefaultAppRule(PKG_FACEBOOK)).copy(isEnabled = false)
+                rulesModified = true
+            }
+            if (prefs.getBoolean(KEY_PENDING_DISABLE_HIDE_REELS, false)) {
+                editor.putBoolean(KEY_HIDE_REELS_BUTTON, false)
+                editor.remove(KEY_PENDING_DISABLE_HIDE_REELS)
+                editor.remove(KEY_PENDING_DISABLE_HIDE_REELS_AT)
+            }
+            if (rulesModified) {
+                editor.putString(KEY_APP_RULES, serializeAppRules(currentRules))
             }
 
             editor.apply()
+            resetAppUsage()
             return true
         }
         return false
@@ -226,11 +262,82 @@ class ScrollDataManager(private val context: Context) {
             prefs.edit().putInt(KEY_MAX_SCROLLS, clamped).apply()
         }
 
+    // ==========================================
+    // AD-EARNED BONUS REELS (today only)
+    // ==========================================
+
+    /** Extra reels earned today by watching rewarded ads; added on top of every reel limit. */
+    val bonusReelsToday: Int
+        get() = prefs.getInt(KEY_BONUS_GRANTS_TODAY, 0) * BONUS_REELS_PER_GRANT
+
+    /** The Nth bonus of the day costs N ads: 1 ad, then 2, then 3, ... */
+    val bonusAdsNeededForNext: Int
+        get() = prefs.getInt(KEY_BONUS_GRANTS_TODAY, 0) + 1
+
+    val bonusAdsWatchedTowardNext: Int
+        get() = prefs.getInt(KEY_BONUS_ADS_PROGRESS, 0)
+
+    /** The cap actually enforced today: the user's limit plus today's ad bonus. */
+    val effectiveDailyLimit: Int
+        get() = maxDailyScrolls + bonusReelsToday
+
+    /** Counts one finished rewarded ad. Returns true when it completed a +10 grant. */
+    @Synchronized
+    fun recordBonusAdWatched(): Boolean {
+        checkAndPerformMidnightReset()
+        val grants = prefs.getInt(KEY_BONUS_GRANTS_TODAY, 0)
+        val watched = prefs.getInt(KEY_BONUS_ADS_PROGRESS, 0) + 1
+        if (watched < grants + 1) {
+            prefs.edit().putInt(KEY_BONUS_ADS_PROGRESS, watched).apply()
+            return false
+        }
+        prefs.edit().putInt(KEY_BONUS_GRANTS_TODAY, grants + 1).putInt(KEY_BONUS_ADS_PROGRESS, 0).apply()
+        // The curtain is about to retract, so let the purr stages play again on the way back down.
+        try { CatPurrSoundManager.getInstance(context).resetStages() } catch (_: Exception) {}
+        return true
+    }
+
     var isSmartFrictionEnabled: Boolean
         get() = prefs.getBoolean(KEY_SMART_FRICTION, true)
         set(value) {
             prefs.edit().putBoolean(KEY_SMART_FRICTION, value).apply()
         }
+
+    var isPendingDisableHideReels: Boolean
+        get() = prefs.getBoolean(KEY_PENDING_DISABLE_HIDE_REELS, false)
+        set(value) = prefs.edit().putBoolean(KEY_PENDING_DISABLE_HIDE_REELS, value).apply()
+
+    var pendingDisableHideReelsAt: Long
+        get() = prefs.getLong(KEY_PENDING_DISABLE_HIDE_REELS_AT, 0L)
+        set(value) = prefs.edit().putLong(KEY_PENDING_DISABLE_HIDE_REELS_AT, value).apply()
+
+    var isHideReelsButtonEnabled: Boolean
+        get() {
+            if (isPendingDisableHideReels) {
+                val unlockAt = pendingDisableHideReelsAt
+                if (unlockAt > 0 && System.currentTimeMillis() >= unlockAt) {
+                    prefs.edit()
+                        .putBoolean(KEY_HIDE_REELS_BUTTON, false)
+                        .remove(KEY_PENDING_DISABLE_HIDE_REELS)
+                        .remove(KEY_PENDING_DISABLE_HIDE_REELS_AT)
+                        .apply()
+                    return false
+                }
+            }
+            return prefs.getBoolean(KEY_HIDE_REELS_BUTTON, true)
+        }
+        set(value) = prefs.edit().putBoolean(KEY_HIDE_REELS_BUTTON, value).apply()
+
+    fun isHideShortFormButtonEnabled(packageName: String?): Boolean {
+        if (packageName == null) return false
+        val canonical = if (packageName == PKG_FACEBOOK_LITE) PKG_FACEBOOK else packageName
+        val rule = getAppRule(canonical)
+        return isHideReelsButtonEnabled || rule.hideReelsButton
+    }
+
+    var isAutoSkipAdsEnabled: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_SKIP_ADS, true)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_SKIP_ADS, value).apply()
 
     var isInstagramMonitored: Boolean
         get() = prefs.getBoolean(KEY_TARGET_INSTA, true)
@@ -302,6 +409,40 @@ class ScrollDataManager(private val context: Context) {
             prefs.edit().putBoolean(KEY_PENDING_DISABLE_FACEBOOK, value).apply()
         }
 
+    fun isAppPendingDisable(packageName: String): Boolean {
+        val canonical = if (packageName == PKG_FACEBOOK_LITE) PKG_FACEBOOK else packageName
+        return when (canonical) {
+            PKG_INSTAGRAM -> pendingDisableInstagram
+            PKG_YOUTUBE -> pendingDisableYouTube
+            PKG_SNAPCHAT -> pendingDisableSnapchat
+            PKG_FACEBOOK -> pendingDisableFacebook
+            else -> false
+        }
+    }
+
+    fun setAppPendingDisable(packageName: String, pending: Boolean) {
+        val canonical = if (packageName == PKG_FACEBOOK_LITE) PKG_FACEBOOK else packageName
+        when (canonical) {
+            PKG_INSTAGRAM -> pendingDisableInstagram = pending
+            PKG_YOUTUBE -> pendingDisableYouTube = pending
+            PKG_SNAPCHAT -> pendingDisableSnapchat = pending
+            PKG_FACEBOOK -> pendingDisableFacebook = pending
+        }
+    }
+
+    fun setAppMonitoredImmediate(packageName: String, enabled: Boolean) {
+        val canonical = if (packageName == PKG_FACEBOOK_LITE) PKG_FACEBOOK else packageName
+        when (canonical) {
+            PKG_INSTAGRAM -> isInstagramMonitored = enabled
+            PKG_YOUTUBE -> isYouTubeMonitored = enabled
+            PKG_SNAPCHAT -> isSnapchatMonitored = enabled
+            PKG_FACEBOOK -> isFacebookMonitored = enabled
+        }
+        val rule = (getAllAppRules()[canonical] ?: getDefaultAppRule(canonical)).copy(isEnabled = enabled)
+        saveAppRule(rule)
+        setAppPendingDisable(canonical, false)
+    }
+
     var kittyTheme: String
         get() {
             val saved = prefs.getString(KEY_KITTY_THEME, THEME_GINGER) ?: THEME_GINGER
@@ -334,7 +475,7 @@ class ScrollDataManager(private val context: Context) {
     // ==========================================
 
     var isCosmeticPackUnlocked: Boolean
-        get() = prefs.getBoolean(KEY_COSMETIC_PACK_UNLOCKED, false)
+        get() = prefs.getBoolean(KEY_COSMETIC_PACK_UNLOCKED, false) || isPromoUnlocked
         set(value) {
             prefs.edit().putBoolean(KEY_COSMETIC_PACK_UNLOCKED, value).apply()
         }
@@ -347,10 +488,38 @@ class ScrollDataManager(private val context: Context) {
     }
 
     var isParentalSubscribed: Boolean
-        get() = prefs.getBoolean(KEY_PARENTAL_SUBSCRIBED, false)
+        get() = prefs.getBoolean(KEY_PARENTAL_SUBSCRIBED, false) || isPromoUnlocked
         set(value) {
             prefs.edit().putBoolean(KEY_PARENTAL_SUBSCRIBED, value).apply()
         }
+
+    // Promo (PRO_PROMO) lives in its own key, ORed into the getters above, so Play Billing's
+    // sync (which writes the purchase flags to false when Play owns nothing) can never revoke it.
+
+    /** Stable 8-char ID promo keys are locked to. ANDROID_ID is per signing key, so it survives reinstalls. */
+    val promoDeviceId: String by lazy {
+        PromoKey.deviceIdFrom(Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID) ?: "")
+    }
+
+    @Volatile
+    private var promoUnlockedCache: Boolean? = null
+
+    /** Re-verified against this device, so a prefs file copied from another phone unlocks nothing. */
+    val isPromoUnlocked: Boolean
+        get() = promoUnlockedCache ?: (prefs.getString(KEY_PROMO_KEY, null)
+            ?.let { PromoKey.isValid(it, promoDeviceId) } == true).also { promoUnlockedCache = it }
+
+    fun redeemPromoKey(key: String): Boolean {
+        if (!PromoKey.isValid(key, promoDeviceId)) return false
+        prefs.edit().putString(KEY_PROMO_KEY, key.trim()).apply()
+        promoUnlockedCache = true
+        return true
+    }
+
+    /** Timestamp the premium paywall was last shown unprompted (on app open), 0 if never. */
+    var lastPaywallPromptTs: Long
+        get() = prefs.getLong(KEY_LAST_PAYWALL_PROMPT_TS, 0L)
+        set(value) = prefs.edit().putLong(KEY_LAST_PAYWALL_PROMPT_TS, value).apply()
 
     var isChildModeEnabled: Boolean
         get() = prefs.getBoolean(KEY_CHILD_MODE_ENABLED, false)
@@ -395,20 +564,46 @@ class ScrollDataManager(private val context: Context) {
     // ==========================================
 
     val isGuardianLockEnabled: Boolean
-        get() = getGuardianPin().isNotEmpty()
+        get() {
+            migrateLegacyPlaintextPin()
+            return prefs.getString(KEY_GUARDIAN_PIN_HASH, "")?.isNotEmpty() == true
+        }
 
-    fun getGuardianPin(): String {
-        return prefs.getString(KEY_GUARDIAN_PIN, "") ?: ""
+    /** One-time upgrade path: hashes any PIN set before this version stored it in plaintext. */
+    private fun migrateLegacyPlaintextPin() {
+        val legacyPin = prefs.getString(KEY_GUARDIAN_PIN, "") ?: ""
+        if (legacyPin.isNotEmpty() && prefs.getString(KEY_GUARDIAN_PIN_HASH, "").isNullOrEmpty()) {
+            setGuardianPin(legacyPin)
+        }
+    }
+
+    /** Hashes a PIN with the given salt (SHA-256) so the PIN is never stored in plaintext. */
+    private fun hashPin(pin: String, salt: String): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        digest.update(salt.toByteArray(Charsets.UTF_8))
+        val hashBytes = digest.digest(pin.toByteArray(Charsets.UTF_8))
+        return hashBytes.joinToString("") { "%02x".format(it) }
     }
 
     fun setGuardianPin(pin: String) {
-        prefs.edit().putString(KEY_GUARDIAN_PIN, pin.trim()).apply()
+        val trimmed = pin.trim()
+        val salt = java.security.SecureRandom().let { rng ->
+            val bytes = ByteArray(16)
+            rng.nextBytes(bytes)
+            bytes.joinToString("") { "%02x".format(it) }
+        }
+        prefs.edit()
+            .putString(KEY_GUARDIAN_PIN_SALT, salt)
+            .putString(KEY_GUARDIAN_PIN_HASH, hashPin(trimmed, salt))
+            .remove(KEY_GUARDIAN_PIN)
+            .apply()
     }
 
     fun removeGuardianPin(pin: String): Boolean {
         if (verifyPin(pin)) {
             prefs.edit()
-                .remove(KEY_GUARDIAN_PIN)
+                .remove(KEY_GUARDIAN_PIN_HASH)
+                .remove(KEY_GUARDIAN_PIN_SALT)
                 .remove(KEY_MAINTENANCE_EXPIRES)
                 .apply()
             return true
@@ -417,11 +612,13 @@ class ScrollDataManager(private val context: Context) {
     }
 
     fun verifyPin(inputPin: String): Boolean {
-        val stored = getGuardianPin()
-        if (stored.isEmpty()) return true
+        migrateLegacyPlaintextPin()
+        val storedHash = prefs.getString(KEY_GUARDIAN_PIN_HASH, "") ?: ""
+        if (storedHash.isEmpty()) return true
         // A 4-digit PIN falls to unlimited guessing: lock out for a minute after 5 wrong tries
         if (getPinLockoutRemainingSeconds() > 0) return false
-        if (stored == inputPin.trim()) {
+        val salt = prefs.getString(KEY_GUARDIAN_PIN_SALT, "") ?: ""
+        if (storedHash == hashPin(inputPin.trim(), salt)) {
             prefs.edit().remove(KEY_PIN_FAIL_COUNT).apply()
             return true
         }
@@ -474,9 +671,9 @@ class ScrollDataManager(private val context: Context) {
      * Every screenHeight pixels scrolled accumulates to 1 full Reel unit.
      */
     @Synchronized
-    fun addScrollPixels(pixels: Float, screenHeightPx: Int): Float {
+    fun addScrollPixels(pixels: Float, screenHeightPx: Int, packageName: String? = null): Float {
         checkAndPerformMidnightReset()
-        if (screenHeightPx <= 0) return getDropPercentage()
+        if (screenHeightPx <= 0) return getDropPercentage(packageName = packageName)
 
         var currentAcc = inMemoryAccumulatedPx + pixels
         var reelsToAdd = 0
@@ -501,14 +698,14 @@ class ScrollDataManager(private val context: Context) {
             scheduleDebouncedSave()
         }
 
-        return getDropPercentage(screenHeightPx)
+        return getDropPercentage(screenHeightPx, packageName)
     }
 
     /**
      * Adds 1 full reel unit directly (e.g. when tapping "Next" on YouTube Shorts miniplayer).
      */
     @Synchronized
-    fun addSingleScrollReel(screenHeightPx: Int = 0): Float {
+    fun addSingleScrollReel(screenHeightPx: Int = 0, packageName: String? = null): Float {
         checkAndPerformMidnightReset()
         inMemoryScrollCount += 1
         saveHandler.removeCallbacks(saveRunnable)
@@ -517,12 +714,41 @@ class ScrollDataManager(private val context: Context) {
             .apply()
         checkAndDispatchLimitAlert()
         syncTelemetryIfLinked()
-        return getDropPercentage(screenHeightPx)
+        return getDropPercentage(screenHeightPx, packageName)
     }
 
-    fun getDropPercentage(screenHeightPx: Int = 0): Float {
+    fun getDropPercentage(screenHeightPx: Int = 0, packageName: String? = null): Float {
+        if (packageName != null) {
+            val canonicalPkg = if (packageName == PKG_FACEBOOK_LITE) PKG_FACEBOOK else packageName
+            if (!isPackageMonitored(canonicalPkg)) {
+                return 0f
+            }
+            val rule = getAppRule(canonicalPkg)
+
+            // 1. Outside scheduled active hours -> curtain locked down completely!
+            if (rule.scheduleEnabled && !rule.isWithinActiveHours()) {
+                return 1.0f
+            }
+
+            // 2. Time-based mode
+            if (rule.mode == AppRule.MODE_TIME) {
+                val usedSeconds = getAppUsageSeconds(canonicalPkg)
+                val totalAllowedSeconds = (rule.timeLimitMinutes.coerceAtLeast(1) * 60).toFloat()
+                return (usedSeconds.toFloat() / totalAllowedSeconds).coerceIn(0f, 1f)
+            }
+
+            // 3. Reels mode with per-app limit
+            val count = inMemoryScrollCount.coerceAtLeast(0)
+            val max = (rule.reelLimit + bonusReelsToday).coerceAtLeast(1)
+            val fractionOfCurrentReel = if (screenHeightPx > 0 && inMemoryAccumulatedPx > 0f) {
+                inMemoryAccumulatedPx / screenHeightPx.toFloat()
+            } else 0f
+            val totalEffectiveReels = count.toFloat() + fractionOfCurrentReel
+            return (totalEffectiveReels / max.toFloat()).coerceIn(0f, 1f)
+        }
+
         val count = inMemoryScrollCount.coerceAtLeast(0)
-        val max = inMemoryMaxScrolls.coerceAtLeast(1)
+        val max = (inMemoryMaxScrolls + bonusReelsToday).coerceAtLeast(1)
 
         val fractionOfCurrentReel = if (screenHeightPx > 0 && inMemoryAccumulatedPx > 0f) {
             inMemoryAccumulatedPx / screenHeightPx.toFloat()
@@ -545,7 +771,7 @@ class ScrollDataManager(private val context: Context) {
 
     fun checkAndDispatchLimitAlert() {
         if (guardianLinkCode.isEmpty() && guardianAlertEndpoint.isEmpty()) return
-        if (inMemoryScrollCount >= inMemoryMaxScrolls) {
+        if (inMemoryScrollCount >= inMemoryMaxScrolls + bonusReelsToday) {
             val todayStr = getTodayDateString()
             val lastAlertDate = prefs.getString(KEY_LAST_LIMIT_ALERT_DATE, "") ?: ""
             if (lastAlertDate != todayStr) {
@@ -561,7 +787,7 @@ class ScrollDataManager(private val context: Context) {
     }
 
     fun isLimitReached(): Boolean {
-        return dailyScrollCount >= maxDailyScrolls
+        return dailyScrollCount >= effectiveDailyLimit
     }
 
     fun resetDailyCount() {
@@ -578,10 +804,226 @@ class ScrollDataManager(private val context: Context) {
     }
 
     fun isPackageMonitored(packageName: String): Boolean {
-        return (isInstagramMonitored && packageName == PKG_INSTAGRAM) ||
-               (isYouTubeMonitored && packageName == PKG_YOUTUBE) ||
-               (isSnapchatMonitored && packageName == PKG_SNAPCHAT) ||
-               (isFacebookMonitored && (packageName == PKG_FACEBOOK || packageName == PKG_FACEBOOK_LITE))
+        val canonical = if (packageName == PKG_FACEBOOK_LITE) PKG_FACEBOOK else packageName
+        if (canonical != PKG_INSTAGRAM && canonical != PKG_YOUTUBE &&
+            canonical != PKG_SNAPCHAT && canonical != PKG_FACEBOOK) {
+            return false
+        }
+        val rule = getAppRule(canonical)
+        return rule.isEnabled
+    }
+
+    // ==========================================
+    // PER-APP RULES & TIME FOUNDATIONS
+    // ==========================================
+
+    data class AppRule(
+        val packageName: String,
+        val isEnabled: Boolean = true,
+        val mode: String = MODE_REELS, // "reels" or "time"
+        val reelLimit: Int = 25,
+        val timeLimitMinutes: Int = 30,
+        val scheduleEnabled: Boolean = false,
+        val startHour: Int = 8,
+        val startMinute: Int = 0,
+        val endHour: Int = 22,
+        val endMinute: Int = 0,
+        val hideReelsButton: Boolean = false,
+        val autoSkipAds: Boolean = true
+    ) {
+        companion object {
+            const val MODE_REELS = "reels"
+            const val MODE_TIME = "time"
+        }
+
+        fun isWithinActiveHours(now: Calendar = Calendar.getInstance()): Boolean {
+            if (!scheduleEnabled) return true
+            val currentMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+            val startMinutes = startHour * 60 + startMinute
+            val endMinutes = endHour * 60 + endMinute
+
+            return if (startMinutes <= endMinutes) {
+                currentMinutes in startMinutes until endMinutes
+            } else {
+                // Overnight window (e.g. 21:00 to 07:00)
+                currentMinutes >= startMinutes || currentMinutes < endMinutes
+            }
+        }
+    }
+
+    fun getAppUsageSeconds(packageName: String): Long {
+        val canonical = if (packageName == PKG_FACEBOOK_LITE) PKG_FACEBOOK else packageName
+        return appUsageSecondsMap.getOrPut(canonical) {
+            prefs.getLong("usage_sec_$canonical", 0L)
+        }
+    }
+
+    fun addAppUsageSeconds(packageName: String, seconds: Long = 1): Long {
+        val canonical = if (packageName == PKG_FACEBOOK_LITE) PKG_FACEBOOK else packageName
+        val current = getAppUsageSeconds(canonical) + seconds
+        appUsageSecondsMap[canonical] = current
+        prefs.edit().putLong("usage_sec_$canonical", current).apply()
+        return current
+    }
+
+    fun resetAppUsage() {
+        appUsageSecondsMap.clear()
+        prefs.edit()
+            .remove("usage_sec_$PKG_INSTAGRAM")
+            .remove("usage_sec_$PKG_YOUTUBE")
+            .remove("usage_sec_$PKG_SNAPCHAT")
+            .remove("usage_sec_$PKG_FACEBOOK")
+            .remove("usage_sec_$PKG_FACEBOOK_LITE")
+            .apply()
+    }
+
+    fun getDefaultAppRule(packageName: String): AppRule {
+        val canonical = if (packageName == PKG_FACEBOOK_LITE) PKG_FACEBOOK else packageName
+        val isMonitored = when (canonical) {
+            PKG_INSTAGRAM -> isInstagramMonitored
+            PKG_YOUTUBE -> isYouTubeMonitored
+            PKG_SNAPCHAT -> isSnapchatMonitored
+            PKG_FACEBOOK -> isFacebookMonitored
+            else -> false
+        }
+        return AppRule(
+            packageName = canonical,
+            isEnabled = isMonitored,
+            mode = AppRule.MODE_REELS,
+            reelLimit = maxDailyScrolls,
+            timeLimitMinutes = 30,
+            scheduleEnabled = false,
+            startHour = 8,
+            startMinute = 0,
+            endHour = 22,
+            endMinute = 0
+        )
+    }
+
+    fun getAllAppRules(): Map<String, AppRule> {
+        val jsonStr = prefs.getString(KEY_APP_RULES, null) ?: return defaultAllAppRules()
+        return try {
+            val obj = JSONObject(jsonStr)
+            val map = mutableMapOf<String, AppRule>()
+            val packages = listOf(PKG_INSTAGRAM, PKG_YOUTUBE, PKG_SNAPCHAT, PKG_FACEBOOK)
+            for (pkg in packages) {
+                if (obj.has(pkg)) {
+                    val pObj = obj.getJSONObject(pkg)
+                    map[pkg] = AppRule(
+                        packageName = pkg,
+                        isEnabled = pObj.optBoolean("isEnabled", true),
+                        mode = pObj.optString("mode", AppRule.MODE_REELS),
+                        reelLimit = pObj.optInt("reelLimit", maxDailyScrolls),
+                        timeLimitMinutes = pObj.optInt("timeLimitMinutes", 30),
+                        scheduleEnabled = pObj.optBoolean("scheduleEnabled", false),
+                        startHour = pObj.optInt("startHour", 8),
+                        startMinute = pObj.optInt("startMinute", 0),
+                        endHour = pObj.optInt("endHour", 22),
+                        endMinute = pObj.optInt("endMinute", 0),
+                        hideReelsButton = pObj.optBoolean("hideReelsButton", false),
+                        autoSkipAds = pObj.optBoolean("autoSkipAds", true)
+                    )
+                } else {
+                    map[pkg] = getDefaultAppRule(pkg)
+                }
+            }
+            map
+        } catch (_: Exception) {
+            defaultAllAppRules()
+        }
+    }
+
+    private fun defaultAllAppRules(): Map<String, AppRule> {
+        return listOf(PKG_INSTAGRAM, PKG_YOUTUBE, PKG_SNAPCHAT, PKG_FACEBOOK).associateWith {
+            getDefaultAppRule(it)
+        }
+    }
+
+    fun getAppRule(packageName: String): AppRule {
+        val canonical = if (packageName == PKG_FACEBOOK_LITE) PKG_FACEBOOK else packageName
+        val rules = getAllAppRules()
+        return rules[canonical] ?: getDefaultAppRule(canonical)
+    }
+
+    fun saveAppRule(rule: AppRule) {
+        val current = getAllAppRules().toMutableMap()
+        current[rule.packageName] = rule
+        saveAllAppRules(current)
+    }
+
+    fun serializeAppRules(rules: Map<String, AppRule>): String {
+        val obj = JSONObject()
+        for ((pkg, rule) in rules) {
+            val rObj = JSONObject().apply {
+                put("isEnabled", rule.isEnabled)
+                put("mode", rule.mode)
+                put("reelLimit", rule.reelLimit)
+                put("timeLimitMinutes", rule.timeLimitMinutes)
+                put("scheduleEnabled", rule.scheduleEnabled)
+                put("startHour", rule.startHour)
+                put("startMinute", rule.startMinute)
+                put("endHour", rule.endHour)
+                put("endMinute", rule.endMinute)
+                put("hideReelsButton", rule.hideReelsButton)
+                put("autoSkipAds", rule.autoSkipAds)
+            }
+            obj.put(pkg, rObj)
+        }
+        return obj.toString()
+    }
+
+    fun parseAppRules(jsonStr: String): Map<String, AppRule> {
+        val map = defaultAllAppRules().toMutableMap()
+        if (jsonStr.isEmpty()) return map
+        try {
+            val obj = JSONObject(jsonStr)
+            val packages = listOf(PKG_INSTAGRAM, PKG_YOUTUBE, PKG_SNAPCHAT, PKG_FACEBOOK)
+            for (pkg in packages) {
+                if (obj.has(pkg)) {
+                    val pObj = obj.getJSONObject(pkg)
+                    map[pkg] = AppRule(
+                        packageName = pkg,
+                        isEnabled = pObj.optBoolean("isEnabled", true),
+                        mode = pObj.optString("mode", AppRule.MODE_REELS),
+                        reelLimit = pObj.optInt("reelLimit", maxDailyScrolls),
+                        timeLimitMinutes = pObj.optInt("timeLimitMinutes", 30),
+                        scheduleEnabled = pObj.optBoolean("scheduleEnabled", false),
+                        startHour = pObj.optInt("startHour", 8),
+                        startMinute = pObj.optInt("startMinute", 0),
+                        endHour = pObj.optInt("endHour", 22),
+                        endMinute = pObj.optInt("endMinute", 0),
+                        hideReelsButton = pObj.optBoolean("hideReelsButton", false),
+                        autoSkipAds = pObj.optBoolean("autoSkipAds", true)
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            Log.e("ScrollDataManager", "Failed to parse app rules JSON: ${e.message}")
+        }
+        return map
+    }
+
+    fun saveAllAppRules(rules: Map<String, AppRule>) {
+        val jsonStr = serializeAppRules(rules)
+        prefs.edit().putString(KEY_APP_RULES, jsonStr).apply()
+
+        // Sync monitored booleans for compatibility
+        rules[PKG_INSTAGRAM]?.let { isInstagramMonitored = it.isEnabled }
+        rules[PKG_YOUTUBE]?.let { isYouTubeMonitored = it.isEnabled }
+        rules[PKG_SNAPCHAT]?.let { isSnapchatMonitored = it.isEnabled }
+        rules[PKG_FACEBOOK]?.let { isFacebookMonitored = it.isEnabled }
+    }
+
+    fun exportAppRulesJson(): String {
+        return prefs.getString(KEY_APP_RULES, "") ?: ""
+    }
+
+    fun importAppRulesJson(jsonStr: String) {
+        if (jsonStr.isEmpty()) return
+        val map = parseAppRules(jsonStr)
+        if (map.isNotEmpty()) {
+            saveAllAppRules(map)
+        }
     }
 
     data class DailyHistoryItem(

@@ -1,19 +1,27 @@
 package com.antiscroller.kitty.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.TextView
 import android.widget.Toast
+import com.antiscroller.kitty.R
 import com.antiscroller.kitty.billing.BillingManager
 import com.antiscroller.kitty.data.ScrollDataManager
 import com.antiscroller.kitty.databinding.DialogPaywallBinding
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /**
- * Material 3 Bottom Sheet Dialog presenting:
- * 1. Cosmetic Pack ($2.50 One-Time Lifetime): Unlocks Tabby, Saturn, Rolex, Salmon, and Katrina.
- * 2. Guardian Parental Control ($0.50/mo Subscription): Real-time uninstall alerts.
+ * Premium bottom sheet, drawn in the active app theme (Sticker Pop light or 8-Bit Arcade dark):
+ * 1. All-cats pack ($2.50 one-time): unlocks every premium breed.
+ * 2. Guardian alerts ($3.00/mo or $30.00/yr subscription, 3-day free trial).
+ * 3. Redeem an offline promo key, which unlocks both.
  */
 class PaywallBottomSheetDialog : BottomSheetDialogFragment() {
 
@@ -22,6 +30,10 @@ class PaywallBottomSheetDialog : BottomSheetDialogFragment() {
 
     private var billingManager: BillingManager? = null
     private lateinit var dataManager: ScrollDataManager
+    private var selectedParentalPeriod: String = BillingManager.PERIOD_MONTHLY
+
+    private val isLightMode: Boolean
+        get() = dataManager.getUiTheme() == ScrollDataManager.UI_THEME_LIGHT
 
     var onPurchaseCompletedListener: (() -> Unit)? = null
 
@@ -49,19 +61,28 @@ class PaywallBottomSheetDialog : BottomSheetDialogFragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        _binding = DialogPaywallBinding.inflate(inflater, container, false)
+        dataManager = ScrollDataManager.getInstance(requireContext())
+        // Both layouts share ids and view types, so one binding class binds either
+        val layoutRes = if (isLightMode) R.layout.dialog_paywall_light else R.layout.dialog_paywall
+        _binding = DialogPaywallBinding.bind(inflater.inflate(layoutRes, container, false))
         return binding.root
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Let the themed sheet background (rounded corners, outline) show instead of Material's grey sheet
+        dialog?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            ?.setBackgroundResource(android.R.color.transparent)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val context = requireContext()
-        dataManager = ScrollDataManager.getInstance(context)
 
         val targetProduct = arguments?.getString(ARG_TARGET_PRODUCT)
         if (targetProduct == BillingManager.PRODUCT_PARENTAL_MONTHLY) {
-            binding.tvPaywallTitle.text = "🛡️ Guardian Parental Control"
-            binding.tvPaywallSubtitle.text = "Real-time uninstall alerts & tamper detection for parents and partners."
+            binding.tvPaywallTitle.text = "Guardian alerts"
+            binding.tvPaywallSubtitle.text = "Get told right away if protection on this phone is removed or switched off."
             val parent = binding.cardParental.parent as? ViewGroup
             if (parent != null) {
                 val cosmeticIndex = parent.indexOfChild(binding.cardCosmetics)
@@ -83,13 +104,22 @@ class PaywallBottomSheetDialog : BottomSheetDialogFragment() {
             mgr.launchCosmeticPurchase(requireActivity())
         }
 
+        binding.btnPlanMonthly.setOnClickListener {
+            selectedParentalPeriod = BillingManager.PERIOD_MONTHLY
+            updateButtonStates()
+        }
+        binding.btnPlanAnnual.setOnClickListener {
+            selectedParentalPeriod = BillingManager.PERIOD_ANNUAL
+            updateButtonStates()
+        }
+
         binding.btnBuyParental.setOnClickListener {
             val mgr = billingManager
             if (mgr == null) {
                 Toast.makeText(context, "Billing service unavailable. Please check Play Store.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            mgr.launchParentalSubscriptionPurchase(requireActivity())
+            mgr.launchParentalSubscriptionPurchase(requireActivity(), selectedParentalPeriod)
         }
 
         binding.btnRestorePurchases.setOnClickListener {
@@ -102,8 +132,9 @@ class PaywallBottomSheetDialog : BottomSheetDialogFragment() {
             binding.btnRestorePurchases.text = "Checking Google Play..."
             mgr.restorePurchases { success, msg ->
                 activity?.runOnUiThread {
+                    if (_binding == null) return@runOnUiThread
                     binding.btnRestorePurchases.isEnabled = true
-                    binding.btnRestorePurchases.text = "🔄 Restore Previous Purchases"
+                    binding.btnRestorePurchases.text = "Restore purchases"
                     Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                     if (success) {
                         updateButtonStates()
@@ -112,33 +143,88 @@ class PaywallBottomSheetDialog : BottomSheetDialogFragment() {
                 }
             }
         }
+
+        binding.btnRedeemPromo.setOnClickListener { showRedeemPromoDialog() }
+    }
+
+    private fun showRedeemPromoDialog() {
+        val context = requireContext()
+        val layoutRes = if (isLightMode) R.layout.dialog_redeem_promo_light else R.layout.dialog_redeem_promo
+        val view = layoutInflater.inflate(layoutRes, null)
+        val deviceId = dataManager.promoDeviceId
+        val etKey = view.findViewById<EditText>(R.id.etPromoKey)
+        view.findViewById<TextView>(R.id.tvPromoDeviceId).text = deviceId
+
+        val dialog = MaterialAlertDialogBuilder(context).setView(view).create()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        view.findViewById<View>(R.id.btnCopyPromoDeviceId).setOnClickListener {
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText("Clawse Device ID", deviceId))
+            Toast.makeText(context, "Device ID copied", Toast.LENGTH_SHORT).show()
+        }
+        view.findViewById<View>(R.id.btnRedeemPromoCancel).setOnClickListener { dialog.dismiss() }
+        view.findViewById<View>(R.id.btnRedeemPromoConfirm).setOnClickListener {
+            if (dataManager.redeemPromoKey(etKey.text.toString())) {
+                dialog.dismiss()
+                Toast.makeText(context, "Promo key redeemed. All cats and Guardian alerts are unlocked.", Toast.LENGTH_LONG).show()
+                updateButtonStates()
+                onPurchaseCompletedListener?.invoke()
+            } else {
+                view.findViewById<TextView>(R.id.tvPromoError).apply {
+                    text = "This key doesn't match Device ID $deviceId. Check it was made for this phone and pasted in full."
+                    visibility = View.VISIBLE
+                }
+            }
+        }
+        dialog.show()
     }
 
     fun updateButtonStates() {
         if (_binding == null) return
 
         if (dataManager.isCosmeticPackUnlocked) {
-            binding.btnBuyCosmetics.text = "✓ UNLOCKED & ACTIVE"
+            binding.btnBuyCosmetics.text = "Unlocked ✓"
             binding.btnBuyCosmetics.isEnabled = false
             binding.btnBuyCosmetics.alpha = 0.7f
-            binding.tvCosmeticsPriceBadge.text = "PURCHASED"
+            binding.tvCosmeticsPriceBadge.text = "Owned"
         } else {
             val price = billingManager?.getCosmeticFormattedPrice() ?: "$2.50"
-            binding.btnBuyCosmetics.text = "Unlock All Breeds • $price"
+            binding.btnBuyCosmetics.text = "Unlock all cats for $price"
             binding.btnBuyCosmetics.isEnabled = true
             binding.btnBuyCosmetics.alpha = 1.0f
+            binding.tvCosmeticsPriceBadge.text = "$price one-time"
         }
 
+        binding.btnPlanMonthly.isSelected = selectedParentalPeriod == BillingManager.PERIOD_MONTHLY
+        binding.btnPlanAnnual.isSelected = selectedParentalPeriod == BillingManager.PERIOD_ANNUAL
+
         if (dataManager.isParentalSubscribed) {
-            binding.btnBuyParental.text = "✓ SUBSCRIBED & ACTIVE"
+            binding.btnBuyParental.text = "Active ✓"
             binding.btnBuyParental.isEnabled = false
             binding.btnBuyParental.alpha = 0.7f
-            binding.tvParentalPriceBadge.text = "ACTIVE"
+            binding.tvParentalPriceBadge.text = "Active"
+            binding.tvParentalTrialBadge.visibility = View.GONE
+            binding.btnPlanMonthly.isEnabled = false
+            binding.btnPlanAnnual.isEnabled = false
+            binding.btnPlanMonthly.alpha = 0.55f
+            binding.btnPlanAnnual.alpha = 0.55f
         } else {
-            val price = billingManager?.getParentalFormattedPrice() ?: "$0.50 / month"
-            binding.btnBuyParental.text = "Subscribe Guardian Alert • $price"
+            binding.btnPlanMonthly.isEnabled = true
+            binding.btnPlanAnnual.isEnabled = true
+            binding.btnPlanMonthly.alpha = 1.0f
+            binding.btnPlanAnnual.alpha = 1.0f
+
+            val mgr = billingManager
+            val price = mgr?.getParentalFormattedPrice(selectedParentalPeriod)
+                ?: if (selectedParentalPeriod == BillingManager.PERIOD_ANNUAL) "$30.00 / yr" else "$3.00 / mo"
+            val hasTrial = mgr?.hasParentalFreeTrial(selectedParentalPeriod) == true
+            binding.btnBuyParental.text = if (hasTrial) "Start 3-day free trial" else "Subscribe for $price"
             binding.btnBuyParental.isEnabled = true
             binding.btnBuyParental.alpha = 1.0f
+            binding.tvParentalPriceBadge.text = price
+            binding.tvParentalTrialBadge.text = "First 3 days free, then $price until you cancel"
+            binding.tvParentalTrialBadge.visibility = if (hasTrial) View.VISIBLE else View.GONE
         }
     }
 

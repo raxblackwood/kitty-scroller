@@ -24,3 +24,6 @@
 # Google Play Billing Client
 -keep class com.android.billingclient.api.** { *; }
 -dontwarn com.android.billingclient.api.**
+
+# BouncyCastle: only the Ed25519 verifier is used, the rest is stripped
+-dontwarn org.bouncycastle.**

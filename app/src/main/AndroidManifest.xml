@@ -26,11 +26,17 @@
 
     <application
         android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_kitty_launcher"
         android:label="${appName}"
         android:roundIcon="@mipmap/ic_kitty_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.AntiScrollerKitty">
+
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3242087169838378~2959988525" />
 
         <activity
             android:name=".MainActivity"
@@ -110,7 +116,6 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
-
     </application>
 
 </manifest>

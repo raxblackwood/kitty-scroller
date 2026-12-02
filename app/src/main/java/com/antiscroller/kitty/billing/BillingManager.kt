@@ -17,9 +17,9 @@ import com.android.billingclient.api.QueryPurchasesParams
 import com.antiscroller.kitty.data.ScrollDataManager
 
 /**
- * Manages Google Play In-App Billing for ClawBack:
- * 1. Cosmetic Pack ($2.50 One-Time Lifetime): Unlocks Tabby, Saturn, Rolex, Salmon, and Katrina breeds.
- * 2. Guardian Parental Control ($0.50/month Subscription): Real-time tamper alerts & heartbeat.
+ * Manages Google Play In-App Billing for Clawse:
+ * 1. Cosmetic Pack ($2.50 One-Time Lifetime): Unlocks every premium cat breed, including future ones.
+ * 2. Guardian Parental Control ($3.00/mo or $30.00/yr Subscription): Real-time tamper alerts & heartbeat.
  * Supports UPI (Google Pay, PhonePe, Paytm) and Cards out-of-the-box via Google Play Checkout.
  */
 class BillingManager(
@@ -32,6 +32,13 @@ class BillingManager(
 
         const val PRODUCT_COSMETIC_PACK = "clawback_cosmetic_pack"
         const val PRODUCT_PARENTAL_MONTHLY = "clawback_parental_monthly"
+
+        // Billing periods for the Guardian subscription's base plans (ISO 8601 durations
+        // reported by Play Billing). Both plans live under the one product id above -
+        // add the yearly base plan to that existing subscription in Play Console, Play
+        // Billing exposes it here automatically, no new product id needed.
+        const val PERIOD_MONTHLY = "P1M"
+        const val PERIOD_ANNUAL = "P1Y"
     }
 
     private val dataManager: ScrollDataManager = ScrollDataManager.getInstance(context)
@@ -128,10 +135,25 @@ class BillingManager(
         return offerDetails?.formattedPrice ?: "$2.50"
     }
 
-    fun getParentalFormattedPrice(): String {
-        val subPricing = parentalProductDetails?.subscriptionOfferDetails?.firstOrNull()
-            ?.pricingPhases?.pricingPhaseList?.firstOrNull()
-        return subPricing?.formattedPrice?.let { "$it / mo" } ?: "$0.50 / month"
+    /** The offer whose recurring (last) pricing phase matches the requested billing period. */
+    private fun findParentalOffer(period: String): ProductDetails.SubscriptionOfferDetails? {
+        return parentalProductDetails?.subscriptionOfferDetails?.firstOrNull { offer ->
+            offer.pricingPhases.pricingPhaseList.lastOrNull()?.billingPeriod == period
+        }
+    }
+
+    /** True if the offer for this period starts with a $0 introductory (free trial) phase. */
+    fun hasParentalFreeTrial(period: String = PERIOD_MONTHLY): Boolean {
+        val phases = findParentalOffer(period)?.pricingPhases?.pricingPhaseList ?: return false
+        return phases.size > 1 && phases.first().priceAmountMicros == 0L
+    }
+
+    fun getParentalFormattedPrice(period: String = PERIOD_MONTHLY): String {
+        val offer = findParentalOffer(period)
+        val recurringPhase = offer?.pricingPhases?.pricingPhaseList?.lastOrNull()
+        val fallback = if (period == PERIOD_ANNUAL) "$30.00 / yr" else "$3.00 / mo"
+        val suffix = if (period == PERIOD_ANNUAL) "/ yr" else "/ mo"
+        return recurringPhase?.formattedPrice?.let { "$it $suffix" } ?: fallback
     }
 
     fun launchCosmeticPurchase(activity: Activity): Boolean {
@@ -160,12 +182,12 @@ class BillingManager(
         return responseCode == BillingClient.BillingResponseCode.OK
     }
 
-    fun launchParentalSubscriptionPurchase(activity: Activity): Boolean {
+    fun launchParentalSubscriptionPurchase(activity: Activity, period: String = PERIOD_MONTHLY): Boolean {
         val details = parentalProductDetails
-        val offerToken = details?.subscriptionOfferDetails?.firstOrNull()?.offerToken
+        val offerToken = findParentalOffer(period)?.offerToken
         if (details == null || offerToken == null) {
             if (!billingClient.isReady) {
-                startConnection { launchParentalSubscriptionPurchase(activity) }
+                startConnection { launchParentalSubscriptionPurchase(activity, period) }
             } else {
                 queryProducts()
             }
@@ -244,7 +266,7 @@ class BillingManager(
 
         val msg = when {
             unlockedCosmetic && subscribedParental -> "All Kitties & Parental Control unlocked!"
-            unlockedCosmetic -> "Tabby, Saturn, Rolex, Salmon, and Katrina breeds unlocked!"
+            unlockedCosmetic -> "All premium cats unlocked!"
             subscribedParental -> "Guardian Parental Alerts activated!"
             else -> "Purchase successful!"
         }

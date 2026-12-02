@@ -108,6 +108,13 @@
                     app:tint="@color/sticker_ink" />
             </LinearLayout>
 
+            <!-- Ad slot: blank, collapses to nothing until a banner loads into it -->
+            <FrameLayout
+                android:id="@+id/layoutAdContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal" />
+
             <!-- 2. Floating Permission Warning (Visible when permissions missing) -->
             <LinearLayout
                 android:id="@+id/cardPermissionFloater"
@@ -269,6 +276,29 @@
                     android:textStyle="bold"
                     android:fontFamily="@font/bricolage_grotesque" />
 
+                <!-- Ad-earned bonus reels: small box beside the speech bubble -->
+                <TextView
+                    android:id="@+id/btnBonusReels"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignTop="@id/layoutSpeechBubble"
+                    android:layout_alignParentEnd="true"
+                    android:minWidth="88dp"
+                    android:gravity="center"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="12dp"
+                    android:lineSpacingExtra="1dp"
+                    android:text="+10 reels\nwatch 1 ad"
+                    android:textColor="@color/sticker_ink"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_sticker_card_yellow"
+                    android:fontFamily="@font/bricolage_grotesque"
+                    android:clickable="true"
+                    android:focusable="true" />
+
                 <!-- Speech Bubble -->
                 <LinearLayout
                     android:id="@+id/layoutSpeechBubble"
@@ -348,6 +378,7 @@
             </RelativeLayout>
 
             <!-- 4. Pick Your Cat Section -->
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -893,7 +924,7 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Faded gradient overlay with "View all 9 cats" drawer trigger -->
+            <!-- Faded gradient overlay with "View all cats" drawer trigger -->
             <RelativeLayout
                 android:id="@+id/btnOpenCatDrawer"
                 android:layout_width="match_parent"
@@ -918,7 +949,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🐾 View all 9 cats"
+                        android:text="🐾 View all cats"
                         android:textColor="@color/sticker_paper"
                         android:textSize="13sp"
                         android:textStyle="bold"
@@ -1126,21 +1157,69 @@
                             android:textStyle="bold"
                             android:fontFamily="@font/bricolage_grotesque" />
 
-                        <com.google.android.material.switchmaterial.SwitchMaterial
-                            android:id="@+id/switchInstagram"
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:checked="true"
-                            android:text="Instagram (Reels &amp; Feed)"
-                            android:textColor="@color/sticker_ink" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                        <com.google.android.material.switchmaterial.SwitchMaterial
-                            android:id="@+id/switchYouTube"
+                            <com.google.android.material.switchmaterial.SwitchMaterial
+                                android:id="@+id/switchInstagram"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:checked="true"
+                                android:text="Instagram (Reels &amp; Feed)"
+                                android:textColor="@color/sticker_ink" />
+
+                            <TextView
+                                android:id="@+id/btnConfigInstagram"
+                                android:layout_width="wrap_content"
+                                android:layout_height="28dp"
+                                android:gravity="center"
+                                android:paddingStart="10dp"
+                                android:paddingEnd="10dp"
+                                android:text="⚙️ Limits"
+                                android:textColor="@color/sticker_ink"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold"
+                                android:background="@drawable/bg_sticker_card_paper"
+                                android:fontFamily="@font/bricolage_grotesque"
+                                android:clickable="true"
+                                android:focusable="true" />
+                        </LinearLayout>
+
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:checked="true"
-                            android:text="YouTube (Shorts)"
-                            android:textColor="@color/sticker_ink" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.switchmaterial.SwitchMaterial
+                                android:id="@+id/switchYouTube"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:checked="true"
+                                android:text="YouTube (Shorts)"
+                                android:textColor="@color/sticker_ink" />
+
+                            <TextView
+                                android:id="@+id/btnConfigYouTube"
+                                android:layout_width="wrap_content"
+                                android:layout_height="28dp"
+                                android:gravity="center"
+                                android:paddingStart="10dp"
+                                android:paddingEnd="10dp"
+                                android:text="⚙️ Limits"
+                                android:textColor="@color/sticker_ink"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold"
+                                android:background="@drawable/bg_sticker_card_paper"
+                                android:fontFamily="@font/bricolage_grotesque"
+                                android:clickable="true"
+                                android:focusable="true" />
+                        </LinearLayout>
 
                         <com.google.android.material.switchmaterial.SwitchMaterial
                             android:id="@+id/switchYouTubeAllVideos"
@@ -1152,21 +1231,69 @@
                             android:textSize="13sp"
                             android:textColor="@color/sticker_ink" />
 
-                        <com.google.android.material.switchmaterial.SwitchMaterial
-                            android:id="@+id/switchSnapchat"
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:checked="true"
-                            android:text="Snapchat (Spotlight)"
-                            android:textColor="@color/sticker_ink" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                        <com.google.android.material.switchmaterial.SwitchMaterial
-                            android:id="@+id/switchFacebook"
+                            <com.google.android.material.switchmaterial.SwitchMaterial
+                                android:id="@+id/switchSnapchat"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:checked="true"
+                                android:text="Snapchat (Spotlight)"
+                                android:textColor="@color/sticker_ink" />
+
+                            <TextView
+                                android:id="@+id/btnConfigSnapchat"
+                                android:layout_width="wrap_content"
+                                android:layout_height="28dp"
+                                android:gravity="center"
+                                android:paddingStart="10dp"
+                                android:paddingEnd="10dp"
+                                android:text="⚙️ Limits"
+                                android:textColor="@color/sticker_ink"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold"
+                                android:background="@drawable/bg_sticker_card_paper"
+                                android:fontFamily="@font/bricolage_grotesque"
+                                android:clickable="true"
+                                android:focusable="true" />
+                        </LinearLayout>
+
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:checked="true"
-                            android:text="Facebook (Reels)"
-                            android:textColor="@color/sticker_ink" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.switchmaterial.SwitchMaterial
+                                android:id="@+id/switchFacebook"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:checked="true"
+                                android:text="Facebook (Reels)"
+                                android:textColor="@color/sticker_ink" />
+
+                            <TextView
+                                android:id="@+id/btnConfigFacebook"
+                                android:layout_width="wrap_content"
+                                android:layout_height="28dp"
+                                android:gravity="center"
+                                android:paddingStart="10dp"
+                                android:paddingEnd="10dp"
+                                android:text="⚙️ Limits"
+                                android:textColor="@color/sticker_ink"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold"
+                                android:background="@drawable/bg_sticker_card_paper"
+                                android:fontFamily="@font/bricolage_grotesque"
+                                android:clickable="true"
+                                android:focusable="true" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/btnGuardianResetToday"
@@ -1368,10 +1495,25 @@
                                 android:progressDrawable="@drawable/progress_bar_guardian" />
                         </LinearLayout>
 
+                        <TextView
+                            android:id="@+id/btnGuardianManageChildLimits"
+                            android:layout_width="match_parent"
+                            android:layout_height="42dp"
+                            android:layout_marginTop="10dp"
+                            android:gravity="center"
+                            android:text="⚙️ App Limits &amp; Time Foundations"
+                            android:textColor="@color/sticker_ink"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:background="@drawable/bg_sticker_card_yellow"
+                            android:fontFamily="@font/bricolage_grotesque"
+                            android:clickable="true"
+                            android:focusable="true" />
+
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
+                            android:layout_marginTop="10dp"
                             android:orientation="horizontal">
 
                             <TextView
@@ -1596,7 +1738,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Purrs at 50% &amp; angry growl at 75%."
+                                android:text="Audio cues at 50%, 75%, and curtain lock."
                                 android:textColor="@color/sticker_ink"
                                 android:textSize="13sp"
                                 android:lineSpacingExtra="1dp"
@@ -1622,11 +1764,11 @@
                             android:layout_width="0dp"
                             android:layout_height="38dp"
                             android:layout_weight="1"
-                            android:layout_marginEnd="6dp"
+                            android:layout_marginEnd="4dp"
                             android:gravity="center"
-                            android:text="Test 50% Meow"
+                            android:text="Test 50%"
                             android:textColor="@color/sticker_ink"
-                            android:textSize="13sp"
+                            android:textSize="12sp"
                             android:textStyle="bold"
                             android:background="@drawable/bg_sticker_card_paper"
                             android:fontFamily="@font/bricolage_grotesque"
@@ -1638,11 +1780,28 @@
                             android:layout_width="0dp"
                             android:layout_height="38dp"
                             android:layout_weight="1"
-                            android:layout_marginStart="6dp"
+                            android:layout_marginStart="4dp"
+                            android:layout_marginEnd="4dp"
                             android:gravity="center"
-                            android:text="Test 75% Growl"
+                            android:text="Test 75%"
                             android:textColor="@color/sticker_ink"
-                            android:textSize="13sp"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:background="@drawable/bg_sticker_card_paper"
+                            android:fontFamily="@font/bricolage_grotesque"
+                            android:clickable="true"
+                            android:focusable="true" />
+
+                        <TextView
+                            android:id="@+id/btnTestEndSound"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_weight="1"
+                            android:layout_marginStart="4dp"
+                            android:gravity="center"
+                            android:text="Test End"
+                            android:textColor="@color/sticker_ink"
+                            android:textSize="12sp"
                             android:textStyle="bold"
                             android:background="@drawable/bg_sticker_card_paper"
                             android:fontFamily="@font/bricolage_grotesque"
@@ -1652,27 +1811,6 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- 6. Ad Banner Placeholder -->
-            <FrameLayout
-                android:id="@+id/layoutAdContainer"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:layout_marginTop="28dp"
-                android:layout_marginBottom="16dp"
-                android:background="@drawable/bg_sticker_ad_banner">
-
-                <TextView
-                    android:id="@+id/tvAdPlaceholder"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:text="AD BANNER"
-                    android:textColor="#4A3F5C"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.14"
-                    android:fontFamily="@font/bricolage_grotesque" />
-            </FrameLayout>
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

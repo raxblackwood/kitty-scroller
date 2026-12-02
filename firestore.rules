@@ -46,15 +46,14 @@ service cloud.firestore {
         && request.resource.data.offlineAlertSent == false;
 
       allow update: if signedIn() && (
-        // Guardian refreshes its push token.
+        // Guardian refreshes its push token or updates child app limits / daily limit.
         (resource.data.guardianUid == request.auth.uid
-          && onlyChanges(['guardianToken', 'guardianName'])
-          && request.resource.data.guardianToken is string)
+          && onlyChanges(['guardianToken', 'guardianName', 'appLimits', 'dailyLimit', 'lastLimitsUpdate']))
         ||
         // Child claims an unclaimed link inside the pairing window.
         (resource.data.childUid == null
           && request.time < resource.data.pairingExpiresAt
-          && onlyChanges(['childUid', 'childDeviceName', 'pairedAt', 'lastHeartbeat', 'todayScrollCount', 'dailyLimit', 'lastScrollTime'])
+          && onlyChanges(['childUid', 'childDeviceName', 'pairedAt', 'lastHeartbeat', 'todayScrollCount', 'dailyLimit', 'lastScrollTime', 'appLimits', 'lastLimitsUpdate'])
           && request.resource.data.childUid == request.auth.uid
           && request.resource.data.pairedAt == request.time
           && request.resource.data.lastHeartbeat == request.time
@@ -62,7 +61,7 @@ service cloud.firestore {
         ||
         // Linked child checks in or reports scrolling.
         (resource.data.childUid == request.auth.uid
-          && onlyChanges(['lastHeartbeat', 'childDeviceName', 'todayScrollCount', 'dailyLimit', 'lastScrollTime'])
+          && onlyChanges(['lastHeartbeat', 'childDeviceName', 'todayScrollCount', 'dailyLimit', 'lastScrollTime', 'appLimits', 'lastLimitsUpdate'])
           && request.resource.data.lastHeartbeat == request.time
           && validDeviceName())
       );

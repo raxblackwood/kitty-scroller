@@ -66,18 +66,18 @@
     <RelativeLayout
         android:id="@+id/cardDrawerHero"
         android:layout_width="match_parent"
-        android:layout_height="200dp"
+        android:layout_height="340dp"
         android:layout_marginTop="14dp"
         android:background="@drawable/bg_pixel_dark_hero_card"
-        android:paddingStart="14dp"
-        android:paddingEnd="14dp"
-        android:paddingTop="14dp"
-        android:paddingBottom="14dp">
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="20dp"
+        android:paddingBottom="20dp">
 
         <com.antiscroller.kitty.ui.KittyCurtainView
             android:id="@+id/drawerHeroCurtainView"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="250dp"
             android:layout_alignParentTop="true"
             android:layout_alignParentStart="true"
             android:layout_alignParentEnd="true" />
@@ -85,12 +85,12 @@
         <TextView
             android:id="@+id/drawerBadgeBreedTag"
             android:layout_width="wrap_content"
-            android:layout_height="24dp"
+            android:layout_height="26dp"
             android:layout_alignParentStart="true"
             android:layout_alignParentTop="true"
-            android:layout_marginTop="40dp"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
+            android:layout_marginTop="46dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
             android:gravity="center"
             android:text="GINGER ON DUTY"
             android:textColor="@color/pixel_dark_awning_yellow"
@@ -104,38 +104,40 @@
             android:layout_height="wrap_content"
             android:layout_below="@id/drawerBadgeBreedTag"
             android:layout_alignParentStart="true"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="8dp"
             android:text="Ginger"
             android:textColor="@color/pixel_dark_ink_bright"
-            android:textSize="24sp"
+            android:textSize="26sp"
             android:fontFamily="@font/silkscreen_bold" />
 
         <TextView
             android:id="@+id/drawerTvCatDesc"
-            android:layout_width="180dp"
+            android:layout_width="190dp"
             android:layout_height="wrap_content"
             android:layout_below="@id/drawerTvCatName"
             android:layout_alignParentStart="true"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="4dp"
             android:text="The classic orange loaf. Loves naps, hates reels."
             android:textColor="@color/pixel_dark_ink_muted"
-            android:textSize="11.5sp"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:textSize="12sp"
+            android:fontFamily="@font/bricolage_grotesque"
+            android:lineSpacingExtra="2dp" />
 
         <TextView
             android:id="@+id/drawerTvSpeechBubble"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_alignParentBottom="true"
+            android:layout_below="@id/drawerTvCatDesc"
             android:layout_alignParentStart="true"
+            android:layout_marginTop="14dp"
             android:background="@drawable/bg_pixel_dark_speech_bubble"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:paddingTop="4dp"
-            android:paddingBottom="4dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
             android:text="Ready when you are!"
             android:textColor="@color/pixel_dark_ink_bright"
-            android:textSize="11sp"
+            android:textSize="12sp"
             android:fontFamily="@font/bricolage_grotesque" />
     </RelativeLayout>
 
@@ -175,10 +177,21 @@
                 android:clickable="true"
                 android:focusable="true">
 
-                <ImageView
+                <FrameLayout
                     android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:src="@drawable/kitty_ginger_loaf" />
+                    android:layout_height="44dp">
+                    <ImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:src="@drawable/kitty_ginger_loaf" />
+                    <ImageView
+                        android:id="@+id/drawerBadgeGinger"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="top|end"
+                        android:visibility="gone"
+                        android:contentDescription="Lock status" />
+                </FrameLayout>
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -204,10 +217,21 @@
                 android:clickable="true"
                 android:focusable="true">
 
-                <ImageView
+                <FrameLayout
                     android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:src="@drawable/kitty_tabby_loaf" />
+                    android:layout_height="44dp">
+                    <ImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:src="@drawable/kitty_tabby_loaf" />
+                    <ImageView
+                        android:id="@+id/drawerBadgeTabby"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="top|end"
+                        android:visibility="gone"
+                        android:contentDescription="Lock status" />
+                </FrameLayout>
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -233,10 +257,21 @@
                 android:clickable="true"
                 android:focusable="true">
 
-                <ImageView
+                <FrameLayout
                     android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:src="@drawable/kitty_saturn_loaf" />
+                    android:layout_height="44dp">
+                    <ImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:src="@drawable/kitty_saturn_loaf" />
+                    <ImageView
+                        android:id="@+id/drawerBadgeSaturn"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="top|end"
+                        android:visibility="gone"
+                        android:contentDescription="Lock status" />
+                </FrameLayout>
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -262,10 +297,21 @@
                 android:clickable="true"
                 android:focusable="true">
 
-                <ImageView
+                <FrameLayout
                     android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:src="@drawable/kitty_rolex_loaf" />
+                    android:layout_height="44dp">
+                    <ImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:src="@drawable/kitty_rolex_loaf" />
+                    <ImageView
+                        android:id="@+id/drawerBadgeRolex"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="top|end"
+                        android:visibility="gone"
+                        android:contentDescription="Lock status" />
+                </FrameLayout>
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -291,10 +337,21 @@
                 android:clickable="true"
                 android:focusable="true">
 
-                <ImageView
+                <FrameLayout
                     android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:src="@drawable/kitty_salmon_loaf" />
+                    android:layout_height="44dp">
+                    <ImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:src="@drawable/kitty_salmon_loaf" />
+                    <ImageView
+                        android:id="@+id/drawerBadgeSalmon"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="top|end"
+                        android:visibility="gone"
+                        android:contentDescription="Lock status" />
+                </FrameLayout>
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -320,10 +377,21 @@
                 android:clickable="true"
                 android:focusable="true">
 
-                <ImageView
+                <FrameLayout
                     android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:src="@drawable/kitty_katrina_loaf" />
+                    android:layout_height="44dp">
+                    <ImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:src="@drawable/kitty_katrina_loaf" />
+                    <ImageView
+                        android:id="@+id/drawerBadgeKatrina"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="top|end"
+                        android:visibility="gone"
+                        android:contentDescription="Lock status" />
+                </FrameLayout>
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -349,10 +417,21 @@
                 android:clickable="true"
                 android:focusable="true">
 
-                <ImageView
+                <FrameLayout
                     android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:src="@drawable/kitty_casper_loaf" />
+                    android:layout_height="44dp">
+                    <ImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:src="@drawable/kitty_casper_loaf" />
+                    <ImageView
+                        android:id="@+id/drawerBadgeCasper"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="top|end"
+                        android:visibility="gone"
+                        android:contentDescription="Lock status" />
+                </FrameLayout>
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -378,10 +457,21 @@
                 android:clickable="true"
                 android:focusable="true">
 
-                <ImageView
+                <FrameLayout
                     android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:src="@drawable/kitty_toni_loaf" />
+                    android:layout_height="44dp">
+                    <ImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:src="@drawable/kitty_toni_loaf" />
+                    <ImageView
+                        android:id="@+id/drawerBadgeToni"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="top|end"
+                        android:visibility="gone"
+                        android:contentDescription="Lock status" />
+                </FrameLayout>
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -406,10 +496,21 @@
                 android:clickable="true"
                 android:focusable="true">
 
-                <ImageView
+                <FrameLayout
                     android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:src="@drawable/kitty_cypher_loaf" />
+                    android:layout_height="44dp">
+                    <ImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:src="@drawable/kitty_cypher_loaf" />
+                    <ImageView
+                        android:id="@+id/drawerBadgeCypher"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:visibility="gone"
+                        android:layout_gravity="top|end"
+                        android:contentDescription="Lock status" />
+                </FrameLayout>
 
                 <TextView
                     android:layout_width="wrap_content"

@@ -55,9 +55,9 @@ object GuardianAlertManager {
         }
 
         val isTest = eventType == EVENT_SETUP_TEST
-        if (!isTest && linkCode.isEmpty() && !dataManager.isChildModeEnabled) {
-            Log.d(TAG, "Child mode is not active; skipping guardian alert ($eventType)")
-            callback?.let { mainHandler.post { it(true, "Child mode inactive") } }
+        if (!isTest && linkCode.isEmpty() && endpoint.isEmpty()) {
+            Log.d(TAG, "No guardian destination configured; skipping guardian alert ($eventType)")
+            callback?.let { mainHandler.post { it(false, "No guardian destination configured") } }
             return
         }
 
