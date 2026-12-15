@@ -57,6 +57,9 @@ class BillingManager(
 
     private var isConnected = false
 
+    /** Invoked on Play Billing callback threads whenever product details finish loading. */
+    var onProductDetailsUpdated: (() -> Unit)? = null
+
     init {
         startConnection()
     }
@@ -102,6 +105,7 @@ class BillingManager(
                     if (details.productId == PRODUCT_COSMETIC_PACK) {
                         cosmeticProductDetails = details
                         Log.i(TAG, "Loaded cosmetic details: ${details.name} - ${getCosmeticFormattedPrice()}")
+                        onProductDetailsUpdated?.invoke()
                     }
                 }
             }
@@ -124,15 +128,25 @@ class BillingManager(
                     if (details.productId == PRODUCT_PARENTAL_MONTHLY) {
                         parentalProductDetails = details
                         Log.i(TAG, "Loaded parental sub details: ${details.name} - ${getParentalFormattedPrice()}")
+                        onProductDetailsUpdated?.invoke()
                     }
                 }
             }
         }
     }
 
-    fun getCosmeticFormattedPrice(): String {
-        val offerDetails = cosmeticProductDetails?.oneTimePurchaseOfferDetails
-        return offerDetails?.formattedPrice ?: "$2.50"
+    /** Triggers a connection/product query if any SKU details are not yet loaded. */
+    fun ensureProductsLoaded() {
+        if (cosmeticProductDetails != null && parentalProductDetails != null) return
+        if (!billingClient.isReady) {
+            startConnection()
+        } else {
+            queryProducts()
+        }
+    }
+
+    fun getCosmeticFormattedPrice(): String? {
+        return cosmeticProductDetails?.oneTimePurchaseOfferDetails?.formattedPrice
     }
 
     /** The offer whose recurring (last) pricing phase matches the requested billing period. */
@@ -148,12 +162,11 @@ class BillingManager(
         return phases.size > 1 && phases.first().priceAmountMicros == 0L
     }
 
-    fun getParentalFormattedPrice(period: String = PERIOD_MONTHLY): String {
+    fun getParentalFormattedPrice(period: String = PERIOD_MONTHLY): String? {
         val offer = findParentalOffer(period)
         val recurringPhase = offer?.pricingPhases?.pricingPhaseList?.lastOrNull()
-        val fallback = if (period == PERIOD_ANNUAL) "$30.00 / yr" else "$3.00 / mo"
         val suffix = if (period == PERIOD_ANNUAL) "/ yr" else "/ mo"
-        return recurringPhase?.formattedPrice?.let { "$it $suffix" } ?: fallback
+        return recurringPhase?.formattedPrice?.let { "$it $suffix" }
     }
 
     fun launchCosmeticPurchase(activity: Activity): Boolean {

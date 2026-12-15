@@ -276,9 +276,9 @@
                     android:textStyle="bold"
                     android:fontFamily="@font/bricolage_grotesque" />
 
-                <!-- Ad-earned bonus reels: small box beside the speech bubble -->
+                <!-- Clean-day streak: small box beside the speech bubble -->
                 <TextView
-                    android:id="@+id/btnBonusReels"
+                    android:id="@+id/tvStreakBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_alignTop="@id/layoutSpeechBubble"
@@ -290,7 +290,7 @@
                     android:paddingTop="8dp"
                     android:paddingBottom="12dp"
                     android:lineSpacingExtra="1dp"
-                    android:text="+10 reels\nwatch 1 ad"
+                    android:text="🔥 0\nday streak"
                     android:textColor="@color/sticker_ink"
                     android:textSize="13sp"
                     android:textStyle="bold"

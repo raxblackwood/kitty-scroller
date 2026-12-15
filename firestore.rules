@@ -48,20 +48,21 @@ service cloud.firestore {
       allow update: if signedIn() && (
         // Guardian refreshes its push token or updates child app limits / daily limit.
         (resource.data.guardianUid == request.auth.uid
-          && onlyChanges(['guardianToken', 'guardianName', 'appLimits', 'dailyLimit', 'lastLimitsUpdate']))
+          && onlyChanges(['guardianToken', 'guardianName', 'appLimits', 'dailyLimit', 'downtimes', 'lastLimitsUpdate']))
         ||
         // Child claims an unclaimed link inside the pairing window.
         (resource.data.childUid == null
           && request.time < resource.data.pairingExpiresAt
-          && onlyChanges(['childUid', 'childDeviceName', 'pairedAt', 'lastHeartbeat', 'todayScrollCount', 'dailyLimit', 'lastScrollTime', 'appLimits', 'lastLimitsUpdate'])
+          && onlyChanges(['childUid', 'childDeviceName', 'pairedAt', 'lastHeartbeat', 'todayScrollCount', 'dailyLimit', 'lastScrollTime'])
           && request.resource.data.childUid == request.auth.uid
           && request.resource.data.pairedAt == request.time
           && request.resource.data.lastHeartbeat == request.time
           && validDeviceName())
         ||
-        // Linked child checks in or reports scrolling.
+        // Linked child checks in or reports scrolling. Limits (dailyLimit, appLimits) are the guardian's
+        // alone: the child reports the cap it enforces as childDailyLimit.
         (resource.data.childUid == request.auth.uid
-          && onlyChanges(['lastHeartbeat', 'childDeviceName', 'todayScrollCount', 'dailyLimit', 'lastScrollTime', 'appLimits', 'lastLimitsUpdate'])
+          && onlyChanges(['lastHeartbeat', 'childDeviceName', 'todayScrollCount', 'childDailyLimit', 'lastScrollTime'])
           && request.resource.data.lastHeartbeat == request.time
           && validDeviceName())
       );

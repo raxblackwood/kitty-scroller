@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import com.antiscroller.kitty.data.ScrollDataManager
+import com.antiscroller.kitty.worker.GuardianAlertWorker
 import org.json.JSONObject
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
@@ -33,6 +34,15 @@ object GuardianAlertManager {
     const val EVENT_ADMIN_DISABLED = "ADMIN_DISABLED"
     const val EVENT_HEARTBEAT = "HEARTBEAT_PING"
     const val EVENT_LIMIT_REACHED = "LIMIT_REACHED"
+    const val EVENT_SHIELD_OFF = "SHIELD_OFF"
+    const val EVENT_CHILD_UNLINKED = "CHILD_UNLINKED"
+    const val EVENT_CLOCK_CHANGED = "CLOCK_CHANGED"
+    const val EVENT_PIN_LOCKOUT = "PIN_LOCKOUT"
+
+    private val HIGH_PRIORITY = setOf(
+        EVENT_UNINSTALL_ATTEMPT, EVENT_FORCE_STOP_ATTEMPT, EVENT_ADMIN_DISABLED, EVENT_LIMIT_REACHED,
+        EVENT_SHIELD_OFF, EVENT_CHILD_UNLINKED, EVENT_CLOCK_CHANGED, EVENT_PIN_LOCKOUT
+    )
 
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -54,33 +64,41 @@ object GuardianAlertManager {
             return
         }
 
-        val isTest = eventType == EVENT_SETUP_TEST
-        if (!isTest && linkCode.isEmpty() && endpoint.isEmpty()) {
-            Log.d(TAG, "No guardian destination configured; skipping guardian alert ($eventType)")
-            callback?.let { mainHandler.post { it(false, "No guardian destination configured") } }
+        // Background alerts go through WorkManager so they survive airplane mode and reboots.
+        if (callback == null) {
+            GuardianAlertWorker.enqueue(appContext, eventType, details)
             return
         }
-
         executor.execute {
-            val firebaseOk = linkCode.isNotEmpty() && try {
-                dispatchFirebaseAlert(dataManager, linkCode, eventType, details)
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to dispatch alert $eventType via Firebase: ${e.message}", e)
-                false
-            }
-            val endpointOk = endpoint.isNotEmpty() && try {
-                dispatchNetworkAlert(appContext, dataManager, endpoint, eventType, details)
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to dispatch alert $eventType to $endpoint: ${e.message}", e)
-                false
-            }
-            val success = firebaseOk || endpointOk
-            if (success) dataManager.lastHeartbeatTimestamp = System.currentTimeMillis()
-
+            val success = dispatchBlocking(appContext, eventType, details)
             mainHandler.post {
-                callback?.invoke(success, if (success) "Alert sent successfully" else "Couldn't reach the guardian. Check the internet connection.")
+                callback.invoke(success, if (success) "Alert sent successfully" else "Couldn't reach the guardian. Check the internet connection.")
             }
         }
+    }
+
+    /** Sends one alert to every configured destination. Blocking; true when any destination took it. */
+    fun dispatchBlocking(context: Context, eventType: String, details: String): Boolean {
+        val appContext = context.applicationContext
+        val dataManager = ScrollDataManager.getInstance(appContext)
+        val endpoint = dataManager.guardianAlertEndpoint.trim()
+        val linkCode = dataManager.guardianLinkCode
+        if (endpoint.isEmpty() && linkCode.isEmpty()) return true // unlinked since queueing: nothing to deliver
+        val firebaseOk = linkCode.isNotEmpty() && try {
+            dispatchFirebaseAlert(dataManager, linkCode, eventType, details)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to dispatch alert $eventType via Firebase: ${e.message}", e)
+            false
+        }
+        val endpointOk = endpoint.isNotEmpty() && try {
+            dispatchNetworkAlert(appContext, dataManager, endpoint, eventType, details)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to dispatch alert $eventType to $endpoint: ${e.message}", e)
+            false
+        }
+        val success = firebaseOk || endpointOk
+        if (success) dataManager.lastHeartbeatTimestamp = System.currentTimeMillis()
+        return success
     }
 
     private fun dispatchFirebaseAlert(
@@ -107,6 +125,10 @@ object GuardianAlertManager {
             EVENT_HEARTBEAT -> "💚 Child Device Heartbeat: Active"
             EVENT_SETUP_TEST -> "🔔 Clawse Guardian Alert Setup Test"
             EVENT_LIMIT_REACHED -> "🎯 Daily Limit Reached"
+            EVENT_SHIELD_OFF -> "🚨 Clawse shield turned off"
+            EVENT_CHILD_UNLINKED -> "⚠️ Phone unlinked from you"
+            EVENT_CLOCK_CHANGED -> "⚠️ Phone clock changed"
+            EVENT_PIN_LOCKOUT -> "⚠️ Guardian PIN guessed wrong"
             else -> "🛡️ Clawse Security Alert"
         }
 
@@ -118,6 +140,10 @@ object GuardianAlertManager {
             EVENT_HEARTBEAT -> "$deviceName is online and Clawse screen-time shield is running."
             EVENT_SETUP_TEST -> "Testing connection from child device $deviceName. Guardian alerts are functioning properly."
             EVENT_LIMIT_REACHED -> if (details.isNotEmpty()) "$deviceName has reached their daily limit ($details reels) today." else "$deviceName has reached their daily scrolling limit today."
+            EVENT_SHIELD_OFF -> "On $deviceName: $details The curtain can't drop until it's turned back on."
+            EVENT_CHILD_UNLINKED -> "$deviceName was unlinked from your guardian phone. You will no longer get alerts from it."
+            EVENT_CLOCK_CHANGED -> "The date or time on $deviceName was changed by hand ($details). Moving the clock can reset daily limits early."
+            EVENT_PIN_LOCKOUT -> "Someone entered the wrong guardian PIN 5 times on $deviceName. PIN entry is locked for $details."
             else -> details
         }
         return title to summary
@@ -149,7 +175,7 @@ object GuardianAlertManager {
             setRequestProperty("Content-Type", "application/json; charset=utf-8")
             if (resolvedUrl.contains("ntfy.sh")) {
                 setRequestProperty("Title", title)
-                setRequestProperty("Priority", if (eventType == EVENT_UNINSTALL_ATTEMPT || eventType == EVENT_FORCE_STOP_ATTEMPT || eventType == EVENT_ADMIN_DISABLED || eventType == EVENT_LIMIT_REACHED) "high" else "default")
+                setRequestProperty("Priority", if (eventType in HIGH_PRIORITY) "high" else "default")
                 setRequestProperty("Tags", "shield,warning")
             }
         }

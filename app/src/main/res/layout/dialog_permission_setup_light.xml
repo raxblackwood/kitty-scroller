@@ -129,7 +129,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Tracks reels &amp; stops uninstalls"
+                    android:text="Counts reels (and Shorts in your browser, from the address bar) on this phone, and stops uninstalls"
                     android:textColor="@color/sticker_ink_soft"
                     android:textSize="12sp"
                     android:fontFamily="@font/bricolage_grotesque" />

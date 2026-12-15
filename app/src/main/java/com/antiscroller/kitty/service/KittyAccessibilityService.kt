@@ -8,10 +8,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 
 import android.content.pm.PackageManager
 
 import android.os.Build
+import androidx.annotation.RequiresApi
 import android.os.Handler
 
 import android.os.Looper
@@ -27,9 +29,11 @@ import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.Toast
 
 import com.antiscroller.kitty.data.ScrollDataManager
+import com.antiscroller.kitty.data.ShortForm
 
 import com.antiscroller.kitty.guardian.GuardianAlertManager
 import com.antiscroller.kitty.guardian.GuardianLinkManager
+import com.antiscroller.kitty.worker.GuardianHeartbeatWorker
 import com.google.firebase.firestore.ListenerRegistration
 
 import com.antiscroller.kitty.overlay.KittyOverlayManager
@@ -72,6 +76,12 @@ class KittyAccessibilityService : AccessibilityService() {
         const val PKG_PACKAGE_INSTALLER_2 = "com.android.packageinstaller"
 
         const val PKG_VENDING = "com.android.vending"
+
+        /** Apps whose curtain follows a live on-screen check instead of covering the whole app. */
+        private val SURFACE_CHECKED_APPS = setOf(ScrollDataManager.PKG_BROWSERS, ScrollDataManager.PKG_REDDIT, ScrollDataManager.PKG_X)
+        private const val PAGER_SETTLE_MS = 400L
+        /** Play timers, view and like counts ("-2:58", "2.9K", "1,204"): they change while a page plays. */
+        private val VOLATILE_TEXT = Regex("""^[-+]?[\d\s:.,KMBkmb]+$""")
 
 
 
@@ -161,6 +171,10 @@ class KittyAccessibilityService : AccessibilityService() {
 
     private var lastInstagramIndex: Int = -1
     private var maxInstagramIndex: Int = -1
+    private var isInstagramReelsCurrentlyActive: Boolean = false
+    private val visitedInstagramReels = LinkedHashSet<String>()
+    private var currentInstagramReelSignature: String? = null
+    private var lastInstagramContentCheckTs: Long = 0L
 
     private var lastYouTubeIndex: Int = -1
     private val visitedYouTubeShorts = LinkedHashSet<String>()
@@ -169,6 +183,20 @@ class KittyAccessibilityService : AccessibilityService() {
     private var lastSnapchatIndex: Int = -1
 
     private var lastFacebookIndex: Int = -1
+
+    // TikTok, Reddit and X pagers share one index: only one app is in the foreground at a time.
+    private var lastGenericIndex: Int = -1
+    // Reddit / X: whether their full-screen video pager is on screen (their text feeds stay uncurtained).
+    private var isVideoPagerActive: Boolean = false
+    private var videoPagerMisses: Int = 0
+    // Browsers: the short-form video page open now (null when not on one) and those seen this session.
+    private var browserShortKey: String? = null
+    private val visitedBrowserShorts = LinkedHashSet<String>()
+    private var lastSurfaceCheckTs: Long = 0L
+    // Reddit / X pagers report no index or delta, so new pages are told apart by their text once a swipe settles.
+    private var pagerSettleRunnable: Runnable? = null
+    private var currentPagerSignature: String? = null
+    private val visitedPagerPages = LinkedHashSet<String>()
 
     private var lastInstagramReelRefreshTs: Long = 0L
 
@@ -242,11 +270,17 @@ class KittyAccessibilityService : AccessibilityService() {
         override fun run() {
             val pkg = currentForegroundPackage
             if (pkg != null && dataManager.isPackageMonitored(pkg)) {
+                // Browsers, Reddit and X only count (and curtain) their short-video screens.
+                if (!isShortFormSurfaceCached(pkg)) {
+                    usageTimerHandler.postDelayed(this, 1000)
+                    return
+                }
                 dataManager.addAppUsageSeconds(pkg, 1)
                 val screenHeight = resources.displayMetrics.heightPixels
                 val dropPercentage = dataManager.getDropPercentage(screenHeight, pkg)
                 val rule = dataManager.getAppRule(pkg)
-                if (rule.scheduleEnabled || rule.mode == ScrollDataManager.AppRule.MODE_TIME) {
+                // Re-checked every second so a schedule or downtime starting mid-scroll drops the curtain.
+                if (rule.scheduleEnabled || rule.mode == ScrollDataManager.AppRule.MODE_TIME || dataManager.isInDowntime()) {
                     if (dropPercentage > 0.0001f) {
                         scheduleOverlayUpdate(dropPercentage)
                     }
@@ -275,6 +309,10 @@ class KittyAccessibilityService : AccessibilityService() {
         dataManager.resetAppUsage()
         lastInstagramIndex = -1
         maxInstagramIndex = -1
+        isInstagramReelsCurrentlyActive = false
+        visitedInstagramReels.clear()
+        currentInstagramReelSignature = null
+        lastInstagramContentCheckTs = 0L
         lastYouTubeIndex = -1
         visitedYouTubeShorts.clear()
         currentYouTubeShortSignature = null
@@ -298,12 +336,8 @@ class KittyAccessibilityService : AccessibilityService() {
             childLinkRegistration = GuardianLinkManager.listenToChildLink(this)
         } catch (_: Exception) {}
         try {
-            val filter = IntentFilter(ACTION_RESET_REELS)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(resetReceiver, filter, Context.RECEIVER_EXPORTED)
-            } else {
-                registerReceiver(resetReceiver, filter)
-            }
+            // App-private: as an exported receiver any installed app could zero today's count.
+            ContextCompat.registerReceiver(this, resetReceiver, IntentFilter(ACTION_RESET_REELS), ContextCompat.RECEIVER_NOT_EXPORTED)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to register resetReceiver", e)
         }
@@ -345,7 +379,9 @@ class KittyAccessibilityService : AccessibilityService() {
 
             if (eventPkg == ScrollDataManager.PKG_INSTAGRAM) {
                 if (event.eventType == AccessibilityEvent.TYPE_ANNOUNCEMENT ||
-                    event.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
+                    event.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED ||
+                    (event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED &&
+                        (!event.text.isNullOrEmpty() || !event.contentDescription.isNullOrBlank()))) {
                     checkInstagramRefreshAnnouncement(event)
                 }
             }
@@ -385,7 +421,22 @@ class KittyAccessibilityService : AccessibilityService() {
                 AccessibilityEvent.TYPE_ANNOUNCEMENT,
                 AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED,
                 AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> {
-                    // Handled by checkInstagramReelRefreshEvent
+                    if (eventPkg == ScrollDataManager.PKG_INSTAGRAM &&
+                        event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
+                        val now = System.currentTimeMillis()
+                        if (now - lastInstagramContentCheckTs > 350L) {
+                            lastInstagramContentCheckTs = now
+                            checkInstagramReelsRefreshBySignature()
+                        }
+                    }
+                    if (ScrollDataManager.canonicalPackage(eventPkg) in SURFACE_CHECKED_APPS &&
+                        event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
+                        val now = System.currentTimeMillis()
+                        if (now - lastSurfaceCheckTs > 400L) {
+                            lastSurfaceCheckTs = now
+                            refreshShortFormSurface(eventPkg)
+                        }
+                    }
                     if (eventPkg == ScrollDataManager.PKG_YOUTUBE) {
                         val now = System.currentTimeMillis()
                         if (now - lastYouTubeContentCheckTs > 300L) {
@@ -1727,6 +1778,135 @@ class KittyAccessibilityService : AccessibilityService() {
         }
     }
 
+    private fun isInstagramReelsActiveInWindow(root: AccessibilityNodeInfo): Boolean {
+        if (isInstagramDmOpen(root)) return false
+        try {
+            val tabNodes = root.findAccessibilityNodeInfosByViewId("com.instagram.android:id/clips_tab")
+            if (!tabNodes.isNullOrEmpty()) {
+                var anyVisibleTab = false
+                var isSelectedTab = false
+                for (tab in tabNodes) {
+                    if (tab.isVisibleToUser) {
+                        anyVisibleTab = true
+                        val p = try { tab.parent } catch (_: Exception) { null }
+                        if (tab.isSelected || (p?.isSelected == true)) {
+                            isSelectedTab = true
+                        }
+                        p?.recycle()
+                    }
+                    tab.recycle()
+                }
+                if (anyVisibleTab) return isSelectedTab
+            }
+
+            val reelContainerIds = listOf(
+                "com.instagram.android:id/clips_viewer_view_pager",
+                "com.instagram.android:id/clips_video_container",
+                "com.instagram.android:id/reel_viewer_root"
+            )
+            for (rId in reelContainerIds) {
+                val nodes = root.findAccessibilityNodeInfosByViewId(rId)
+                if (!nodes.isNullOrEmpty()) {
+                    val visible = nodes.any { it.isVisibleToUser }
+                    nodes.forEach { it.recycle() }
+                    if (visible) return true
+                }
+            }
+        } catch (_: Exception) {
+            return isInstagramReelsCurrentlyActive
+        }
+        return false
+    }
+
+    private fun getInstagramReelSignature(root: AccessibilityNodeInfo): String? {
+        if (isInstagramDmOpen(root)) return null
+        try {
+            // Skip while comments or bottom sheets are open so scrolling comments never triggers a false refresh
+            val commentIds = listOf(
+                "com.instagram.android:id/comment_composer_edittext",
+                "com.instagram.android:id/layout_comment_thread_edittext"
+            )
+            for (cId in commentIds) {
+                val cNodes = root.findAccessibilityNodeInfosByViewId(cId)
+                if (!cNodes.isNullOrEmpty()) {
+                    val visible = cNodes.any { it.isVisibleToUser }
+                    cNodes.forEach { it.recycle() }
+                    if (visible) return null
+                }
+            }
+
+            val authorIds = listOf(
+                "com.instagram.android:id/clips_author_username",
+                "com.instagram.android:id/reel_viewer_username"
+            )
+            for (aId in authorIds) {
+                val nodes = root.findAccessibilityNodeInfosByViewId(aId) ?: continue
+                try {
+                    val match = nodes.firstOrNull {
+                        it.isVisibleToUser && (!it.text.isNullOrBlank() || !it.contentDescription.isNullOrBlank())
+                    }
+                    if (match != null) {
+                        val sig = match.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+                            ?: match.contentDescription?.toString()?.trim()
+                        if (!sig.isNullOrEmpty()) return sig
+                    }
+                } finally {
+                    nodes.forEach { it.recycle() }
+                }
+            }
+
+            val queries = arrayOf("Reel by", "Profile picture of")
+            for (query in queries) {
+                val nodes = root.findAccessibilityNodeInfosByText(query) ?: continue
+                try {
+                    val match = nodes.firstOrNull {
+                        it.isVisibleToUser && !it.contentDescription.isNullOrBlank() && !isCommentScroll(it)
+                    }
+                    if (match != null) return match.contentDescription.toString().trim()
+                } finally {
+                    nodes.forEach { it.recycle() }
+                }
+            }
+        } catch (_: Exception) {}
+        return null
+    }
+
+    private fun checkInstagramReelsRefreshBySignature() {
+        val root = try { getAppRoot(ScrollDataManager.PKG_INSTAGRAM) } catch (_: Exception) { null } ?: return
+        try {
+            val inReels = isInstagramReelsActiveInWindow(root)
+            if (!inReels) {
+                isInstagramReelsCurrentlyActive = false
+                currentInstagramReelSignature = null
+                return
+            }
+            isInstagramReelsCurrentlyActive = true
+
+            // Only check signature changes at the top reel (index <= 0); swiping down is already
+            // tracked by fromIndex > maxInstagramIndex.
+            if (lastInstagramIndex > 0) return
+
+            val newSig = getInstagramReelSignature(root) ?: return
+            if (newSig == currentInstagramReelSignature) return
+
+            if (currentInstagramReelSignature == null) {
+                currentInstagramReelSignature = newSig
+                visitedInstagramReels.add(newSig)
+                Log.i(TAG, "Instagram Reels: Initial Reel seeded without scroll penalty (sig=$newSig)")
+            } else {
+                currentInstagramReelSignature = newSig
+                if (visitedInstagramReels.contains(newSig)) {
+                    Log.i(TAG, "Instagram Reels: Reel already visited (no curtain drop) (sig=$newSig)")
+                } else {
+                    visitedInstagramReels.add(newSig)
+                    triggerInstagramReelRefresh("New reel loaded at index 0 (sig=$newSig)")
+                }
+            }
+        } finally {
+            root.recycle()
+        }
+    }
+
     private fun triggerInstagramReelRefresh(reason: String) {
 
         val now = System.currentTimeMillis()
@@ -1753,6 +1933,211 @@ class KittyAccessibilityService : AccessibilityService() {
     private fun dismissAllOverlays() {
         overlayManager.hideOverlay()
         overlayManager.hideReelsMask()
+    }
+
+    /** Live check: is [pkg] showing the screen the curtain belongs on? (Walks the tree; not for per-second use.) */
+    private fun isShortFormSurfaceActive(pkg: String): Boolean = when (ScrollDataManager.canonicalPackage(pkg)) {
+        ScrollDataManager.PKG_SNAPCHAT -> isSnapchatSpotlightActive()
+        ScrollDataManager.PKG_YOUTUBE -> dataManager.isYouTubeAllVideosEnabled || isYouTubeShortsActive()
+        ScrollDataManager.PKG_REDDIT, ScrollDataManager.PKG_X -> isVideoPagerOnScreen(pkg).also { isVideoPagerActive = it }
+        ScrollDataManager.PKG_BROWSERS -> readBrowserUrl(pkg)?.let { ShortForm.shortFormKey(it) != null } ?: (browserShortKey != null)
+        else -> true
+    }
+
+    /** Cheap check from the last known state, for the once-a-second usage timer. */
+    private fun isShortFormSurfaceCached(pkg: String): Boolean = when (ScrollDataManager.canonicalPackage(pkg)) {
+        ScrollDataManager.PKG_SNAPCHAT -> isSnapchatSpotlightCurrentlyActive
+        ScrollDataManager.PKG_YOUTUBE -> dataManager.isYouTubeAllVideosEnabled || isYouTubeShortsCurrentlyActive
+        ScrollDataManager.PKG_REDDIT, ScrollDataManager.PKG_X -> isVideoPagerActive
+        ScrollDataManager.PKG_BROWSERS -> browserShortKey != null
+        else -> true
+    }
+
+    /**
+     * Browsers: counts each new short-form video URL as one reel (the first one per browser visit is
+     * free, like the first Short in the YouTube app). Reddit / X: shows the curtain only while their
+     * full-screen video pager is up. Both hide the curtain everywhere else in the app.
+     */
+    private fun refreshShortFormSurface(pkg: String) {
+        val screenHeight = resources.displayMetrics.heightPixels
+        if (ScrollDataManager.canonicalPackage(pkg) == ScrollDataManager.PKG_BROWSERS) {
+            val url = readBrowserUrl(pkg) ?: return // toolbar hidden mid-scroll: keep the last state
+            val key = ShortForm.shortFormKey(url)
+            if (key == null) {
+                browserShortKey = null
+                if (overlayManager.isAttached()) overlayManager.hideOverlay()
+                return
+            }
+            if (key != browserShortKey) {
+                browserShortKey = key
+                val isFirst = visitedBrowserShorts.isEmpty()
+                if (ShortForm.isVideoKey(key) && visitedBrowserShorts.add(key) && !isFirst) {
+                    Log.i(TAG, "Browser short-form: new video ($key, visited=${visitedBrowserShorts.size})")
+                    scheduleOverlayUpdate(dataManager.addSingleScrollReel(screenHeight, pkg))
+                    return
+                }
+            }
+        } else {
+            if (isVideoPagerOnScreen(pkg)) {
+                videoPagerMisses = 0
+                if (!isVideoPagerActive) {
+                    Log.i(TAG, "Video pager on screen in $pkg")
+                    // The video the user tapped into is free; swipes from it are counted.
+                    if (currentPagerSignature == null) currentPagerSignature = readPagerSignature(pkg)?.also { visitedPagerPages += it }
+                }
+                isVideoPagerActive = true
+            } else {
+                // Two misses in a row, so one mid-swipe frame (two half pages) never flickers the curtain off.
+                if (++videoPagerMisses >= 2) {
+                    if (isVideoPagerActive) Log.i(TAG, "Video pager left in $pkg")
+                    isVideoPagerActive = false
+                    if (overlayManager.isAttached()) overlayManager.hideOverlay()
+                }
+                return
+            }
+        }
+        val drop = dataManager.getDropPercentage(screenHeight, pkg)
+        if (drop > 0.0001f && !overlayManager.isAttached()) overlayManager.showOrUpdateOverlay(drop)
+    }
+
+    private fun readBrowserUrl(pkg: String): String? {
+        val barId = ShortForm.BROWSER_URL_BARS[pkg] ?: return null
+        val root = try { getAppRoot(pkg) } catch (_: Exception) { null } ?: return null
+        return try {
+            val nodes = root.findAccessibilityNodeInfosByViewId("$pkg:id/$barId")
+            val text = nodes?.firstOrNull()?.text?.toString()
+            nodes?.forEach { it.recycle() }
+            text
+        } catch (_: Exception) {
+            null
+        } finally {
+            root.recycle()
+        }
+    }
+
+    private fun isTallScroller(node: AccessibilityNodeInfo): Boolean {
+        val r = Rect()
+        node.getBoundsInScreen(r)
+        return r.height() >= resources.displayMetrics.heightPixels * 0.6f
+    }
+
+    /** Tab pagers (X's For you / Following) have full-size pages too, but swipe sideways. */
+    private fun isHorizontalScroller(node: AccessibilityNodeInfo): Boolean {
+        val ci = node.collectionInfo
+        if (ci != null && ci.rowCount == 1 && ci.columnCount > 1) return true
+        val ids = node.actionList.map { it.id }
+        val sideways = mutableListOf(
+            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_LEFT.id,
+            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_RIGHT.id
+        )
+        val vertical = mutableListOf(
+            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.id,
+            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN.id
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            sideways += AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_LEFT.id
+            sideways += AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_RIGHT.id
+            vertical += AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_UP.id
+            vertical += AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_DOWN.id
+        }
+        return ids.any { it in sideways } && ids.none { it in vertical }
+    }
+
+    private fun isVideoPagerNode(node: AccessibilityNodeInfo): Boolean {
+        if (isHorizontalScroller(node)) return false
+        val r = Rect()
+        node.getBoundsInScreen(r)
+        val childHeights = (0 until minOf(node.childCount, 4)).mapNotNull { i ->
+            node.getChild(i)?.let { c ->
+                val cr = Rect()
+                c.getBoundsInScreen(cr)
+                c.recycle()
+                cr.height()
+            }
+        }.filter { it > 0 }
+        return ShortForm.isVideoPager(r.height(), resources.displayMetrics.heightPixels, childHeights)
+    }
+
+    private fun isVideoPagerOnScreen(pkg: String): Boolean {
+        val root = try { getAppRoot(pkg) } catch (_: Exception) { null } ?: return isVideoPagerActive
+        return try {
+            findVideoPager(root, 0)?.also { it.recycle() } != null
+        } catch (_: Exception) {
+            isVideoPagerActive
+        } finally {
+            root.recycle()
+        }
+    }
+
+    /** Returns the full-screen vertical video pager under [node] (caller recycles it), or null. */
+    private fun findVideoPager(node: AccessibilityNodeInfo, depth: Int): AccessibilityNodeInfo? {
+        if (node.isScrollable && isVideoPagerNode(node)) return AccessibilityNodeInfo.obtain(node)
+        if (depth >= 14) return null
+        for (i in 0 until node.childCount) {
+            val child = node.getChild(i) ?: continue
+            try {
+                findVideoPager(child, depth + 1)?.let { return it }
+            } finally {
+                child.recycle()
+            }
+        }
+        return null
+    }
+
+    private fun schedulePagerSettle(pkg: String) {
+        pagerSettleRunnable?.let { mainHandler.removeCallbacks(it) }
+        val runnable = Runnable {
+            val sig = readPagerSignature(pkg) ?: return@Runnable
+            if (sig == currentPagerSignature) return@Runnable
+            val isFirst = currentPagerSignature == null
+            currentPagerSignature = sig
+            if (visitedPagerPages.add(sig) && !isFirst) {
+                Log.i(TAG, "Video pager: new page in $pkg (visited=${visitedPagerPages.size})")
+                scheduleOverlayUpdate(dataManager.addSingleScrollReel(resources.displayMetrics.heightPixels, pkg))
+            }
+        }
+        pagerSettleRunnable = runnable
+        mainHandler.postDelayed(runnable, PAGER_SETTLE_MS)
+    }
+
+    /** Text identity of the page filling the video pager now, or null while mid-swipe / not on a pager. */
+    private fun readPagerSignature(pkg: String): String? {
+        val root = try { getAppRoot(pkg) } catch (_: Exception) { null } ?: return null
+        val pager = try { findVideoPager(root, 0) } finally { root.recycle() } ?: return null
+        try {
+            val pr = Rect()
+            pager.getBoundsInScreen(pr)
+            for (i in 0 until pager.childCount) {
+                val page = pager.getChild(i) ?: continue
+                try {
+                    val r = Rect()
+                    page.getBoundsInScreen(r)
+                    if (r.height() < pr.height() * 0.95f) continue
+                    val texts = mutableListOf<String>()
+                    collectStableTexts(page, texts, 0)
+                    return texts.joinToString("|").ifEmpty { null }
+                } finally {
+                    page.recycle()
+                }
+            }
+            return null
+        } finally {
+            pager.recycle()
+        }
+    }
+
+    /** Collects a page's text and descriptions, skipping counters and timers that change while it plays. */
+    private fun collectStableTexts(node: AccessibilityNodeInfo, out: MutableList<String>, depth: Int) {
+        if (out.size >= 12 || depth > 10) return
+        for (raw in listOf(node.text, node.contentDescription)) {
+            val t = raw?.toString()?.trim().orEmpty()
+            if (t.isNotEmpty() && !VOLATILE_TEXT.matches(t)) out += t
+        }
+        for (i in 0 until node.childCount) {
+            val child = node.getChild(i) ?: continue
+            collectStableTexts(child, out, depth + 1)
+            child.recycle()
+        }
     }
 
     private fun handleWindowStateChanged(packageName: String, event: AccessibilityEvent) {
@@ -1810,7 +2195,21 @@ class KittyAccessibilityService : AccessibilityService() {
             lastYouTubeIndex = -1
             lastSnapchatIndex = -1
             lastFacebookIndex = -1
+            lastGenericIndex = -1
+            isVideoPagerActive = false
+            videoPagerMisses = 0
+            browserShortKey = null
+            visitedBrowserShorts.clear()
+            pagerSettleRunnable?.let { mainHandler.removeCallbacks(it) }
+            pagerSettleRunnable = null
+            currentPagerSignature = null
+            visitedPagerPages.clear()
             lastDiscreteSwipeTs = 0L
+            if (targetPackage != ScrollDataManager.PKG_INSTAGRAM) {
+                isInstagramReelsCurrentlyActive = false
+                currentInstagramReelSignature = null
+                visitedInstagramReels.clear()
+            }
             if (targetPackage != ScrollDataManager.PKG_SNAPCHAT) {
                 isSnapchatSpotlightCurrentlyActive = false
             }
@@ -1838,25 +2237,12 @@ class KittyAccessibilityService : AccessibilityService() {
             if (dropPercentage <= 0.0001f) {
                 overlayManager.hideOverlay()
             } else {
-                if (targetPackage == ScrollDataManager.PKG_SNAPCHAT) {
-                    // For Snapchat specifically: ONLY show curtain if currently on Spotlight (Reels)!
-                    val isSpotlight = isSnapchatSpotlightActive()
-                    if (isSpotlight) {
-                        overlayManager.showOrUpdateOverlay(dropPercentage)
-                    } else {
-                        overlayManager.hideOverlay()
-                    }
-                } else if (targetPackage == ScrollDataManager.PKG_YOUTUBE && !dataManager.isYouTubeAllVideosEnabled) {
-                    // For YouTube in Shorts-only mode: ONLY show curtain if on Shorts screen!
-                    val isShorts = isYouTubeShortsActive()
-                    if (isShorts) {
-                        overlayManager.showOrUpdateOverlay(dropPercentage)
-                    } else {
-                        overlayManager.hideOverlay()
-                    }
-                } else {
-                    // Position statically on resume/window switch; never animate down from 0
+                // Position statically on resume/window switch; never animate down from 0.
+                // Apps with non-video screens only get the curtain on their short-form surface.
+                if (isShortFormSurfaceActive(targetPackage)) {
                     overlayManager.showOrUpdateOverlay(dropPercentage)
+                } else {
+                    overlayManager.hideOverlay()
                 }
             }
             return
@@ -1883,6 +2269,8 @@ class KittyAccessibilityService : AccessibilityService() {
     private fun handleViewScrolled(packageName: String, event: AccessibilityEvent) {
 
         if (!dataManager.isPackageMonitored(packageName)) return
+        // Browsers count new video URLs (refreshShortFormSurface); page scrolls never count.
+        if (ScrollDataManager.canonicalPackage(packageName) == ScrollDataManager.PKG_BROWSERS) return
 
 
 
@@ -1916,7 +2304,7 @@ class KittyAccessibilityService : AccessibilityService() {
 
             // Everything else (comments, DMs, story creation/gallery, explore, profile, YouTube homepage) is ignored!
 
-            val isAllowed = when (packageName) {
+            val isAllowed = when (ScrollDataManager.canonicalPackage(packageName)) {
 
                 ScrollDataManager.PKG_INSTAGRAM -> isInstagramTargetScroll(source)
 
@@ -1924,8 +2312,20 @@ class KittyAccessibilityService : AccessibilityService() {
 
                 ScrollDataManager.PKG_SNAPCHAT -> isSnapchatSpotlightScroll(source)
 
-                ScrollDataManager.PKG_FACEBOOK, ScrollDataManager.PKG_FACEBOOK_LITE -> isFacebookReelsScroll(source)
+                ScrollDataManager.PKG_FACEBOOK -> isFacebookReelsScroll(source)
 
+                // TikTok is all short video: any tall vertical scroller that isn't the comments sheet.
+                ScrollDataManager.PKG_TIKTOK -> source != null && !isCommentScroll(source) && isTallScroller(source)
+
+                ScrollDataManager.PKG_REDDIT, ScrollDataManager.PKG_X -> {
+                    if (source != null && !isCommentScroll(source) && !isHorizontalScroller(source) &&
+                        isTallScroller(source) && (isVideoPagerActive || isVideoPagerOnScreen(packageName))) {
+                        schedulePagerSettle(packageName)
+                    }
+                    return
+                }
+
+                // Browsers count new video URLs instead (refreshShortFormSurface); page scrolls never count.
                 else -> false
 
             }
@@ -2002,6 +2402,8 @@ class KittyAccessibilityService : AccessibilityService() {
 
                     ScrollDataManager.PKG_FACEBOOK, ScrollDataManager.PKG_FACEBOOK_LITE -> lastFacebookIndex = idx
 
+                    else -> lastGenericIndex = idx
+
                 }
 
             }
@@ -2020,7 +2422,7 @@ class KittyAccessibilityService : AccessibilityService() {
 
                     ScrollDataManager.PKG_FACEBOOK, ScrollDataManager.PKG_FACEBOOK_LITE -> lastFacebookIndex
 
-                    else -> -1
+                    else -> lastGenericIndex
 
                 }
 
@@ -2037,6 +2439,14 @@ class KittyAccessibilityService : AccessibilityService() {
             val lastIndex = getPkgIndex()
 
             val isInstagramHomeFeed = packageName == ScrollDataManager.PKG_INSTAGRAM && !isInstagramReels(source)
+            if (packageName == ScrollDataManager.PKG_INSTAGRAM) {
+                if (isInstagramHomeFeed) {
+                    isInstagramReelsCurrentlyActive = false
+                    currentInstagramReelSignature = null
+                } else {
+                    isInstagramReelsCurrentlyActive = true
+                }
+            }
             val isYouTubeShorts = packageName == ScrollDataManager.PKG_YOUTUBE && isYouTubeShortsScroll(source)
             val isContinuousFeed = isInstagramHomeFeed
 
@@ -2086,19 +2496,20 @@ class KittyAccessibilityService : AccessibilityService() {
             }
 
             // 1. PULL-TO-REFRESH ON INSTAGRAM REELS:
-            // When user pulls down on Instagram Reels, effectiveDeltaY is negative (< -15).
-            // This is ONLY a refresh if user is at the top reel (lastInstagramIndex == 0 || fromIndex == 0) and in Reels,
-            // OR if the scrolling view has "refresh" or "swipe" in its ID/class.
-            // Backward navigation from reel 2 -> 1 (where lastInstagramIndex > 0 or fromIndex > 0) is NEVER a refresh!
-            if (packageName == ScrollDataManager.PKG_INSTAGRAM && effectiveDeltaY < -15) {
+            // When user pulls down at the top reel (lastInstagramIndex <= 0 && fromIndex <= 0),
+            // effectiveDeltaY is negative (< -5).
+            // Backward navigation from reel 2 -> 1 (where lastInstagramIndex > 0) is NEVER a refresh!
+            if (packageName == ScrollDataManager.PKG_INSTAGRAM && effectiveDeltaY < -5 &&
+                now - lastDiscreteSwipeTs >= DISCRETE_SWIPE_DEBOUNCE_MS &&
+                now - lastUpwardScrollTs >= UPWARD_SCROLL_COOLDOWN_MS) {
                 val entryId = getEntryName(source)
                 val cls = source?.className?.toString()?.lowercase() ?: ""
                 val isExplicitRefresh = entryId.contains("refresh") || entryId.contains("swipe") ||
                                         cls.contains("refresh") || cls.contains("swipe")
                 val isReels = isInstagramReels(source)
-                val isAtTopReel = (lastInstagramIndex == 0 || fromIndex == 0) && isReels
+                val isAtTopReel = lastInstagramIndex <= 0 && (fromIndex == 0 || fromIndex == -1) && isReels
 
-                if (isExplicitRefresh || isAtTopReel) {
+                if (isReels && (isExplicitRefresh || isAtTopReel)) {
                     Log.i(TAG, "Pull-to-refresh on Instagram Reels (dy=$deltaY, eff=$effectiveDeltaY, idx=$fromIndex)")
                     triggerInstagramReelRefresh("Pull-to-refresh on Reels (dy=$deltaY)")
                     return
@@ -2226,13 +2637,43 @@ class KittyAccessibilityService : AccessibilityService() {
 
 
 
-        // 1. Instagram Reels tab navigation -> reset index to 0, NEVER pull curtain down!
+        // 1. Instagram Reels tab navigation:
+        // Entering Reels from another tab sets index to 0 with no curtain drop.
+        // Re-clicking Reels tab while already in Reels refreshes the feed (+1 Reel).
         if (packageName == ScrollDataManager.PKG_INSTAGRAM) {
             val entryId = getEntryName(source)
             if (entryId.contains("clips_tab") || viewId.contains("clips_tab") || contentDesc == "reels") {
-                lastInstagramIndex = 0
-                maxInstagramIndex = 0
-                Log.i(TAG, "Navigated to Reels tab (index set to 0, no curtain drop)")
+                val parent = try { source.parent } catch (_: Exception) { null }
+                val isTabSelected = try {
+                    source.isSelected || (parent?.isSelected == true)
+                } finally {
+                    parent?.recycle()
+                }
+                val root = try { getAppRoot(ScrollDataManager.PKG_INSTAGRAM) } catch (_: Exception) { null }
+                val wasAlreadyInReels = try {
+                    if (root != null) {
+                        isTabSelected || isInstagramReelsActiveInWindow(root)
+                    } else {
+                        isTabSelected || isInstagramReelsCurrentlyActive
+                    }
+                } finally {
+                    root?.recycle()
+                }
+                if (wasAlreadyInReels) {
+                    Log.i(TAG, "Reels tab re-clicked while already in Reels -> +1 Reel")
+                    triggerInstagramReelRefresh("Reels tab re-clicked")
+                } else {
+                    isInstagramReelsCurrentlyActive = true
+                    lastInstagramIndex = 0
+                    maxInstagramIndex = 0
+                    currentInstagramReelSignature = null
+                    Log.i(TAG, "Navigated to Reels tab (index set to 0, no curtain drop)")
+                }
+            } else if (entryId.contains("feed_tab") || entryId.contains("search_tab") ||
+                       entryId.contains("profile_tab") || entryId.contains("creation_tab") ||
+                       entryId.contains("news_tab")) {
+                isInstagramReelsCurrentlyActive = false
+                currentInstagramReelSignature = null
             }
             return
         }
@@ -2883,6 +3324,17 @@ class KittyAccessibilityService : AccessibilityService() {
 
 
 
+    override fun onUnbind(intent: Intent?): Boolean {
+        // Switched off in Settings (it has already left the enabled list; an app update or kill has not):
+        // tell the guardian now instead of at the next 15-minute heartbeat.
+        val problem = GuardianHeartbeatWorker.shieldProblem(applicationContext)
+        if (problem != null && dataManager.isChildModeEnabled && !dataManager.isShieldOffReported) {
+            GuardianAlertManager.sendAlert(applicationContext, GuardianAlertManager.EVENT_SHIELD_OFF, problem)
+            dataManager.isShieldOffReported = true
+        }
+        return super.onUnbind(intent)
+    }
+
     override fun onInterrupt() {
 
         Log.w(TAG, "Kitty Accessibility Service interrupted.")
@@ -2958,15 +3410,7 @@ class KittyAccessibilityService : AccessibilityService() {
                     if (tab != null) {
                         val b = Rect()
                         tab.getBoundsInScreen(b)
-                        tab.parent?.let { parent ->
-                            val pb = Rect()
-                            parent.getBoundsInScreen(pb)
-                            if (!pb.isEmpty && pb.height() > b.height() && pb.top >= screenHeight * 0.7) {
-                                b.top = pb.top
-                                b.bottom = pb.bottom
-                            }
-                            parent.recycle()
-                        }
+                        // Use clips_tab's own bounds: in Instagram's floating bottom bar, parent containers can extend to the screen bottom.
                         if (b.bottom > screenHeight * 0.7 && b.width() > 0 && b.height() > 0 && isNodeOnTop(root, tab)) {
                             targetBounds = b
                         }
@@ -3052,7 +3496,7 @@ class KittyAccessibilityService : AccessibilityService() {
                 val isNight = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
                 val camouflageColor = when (currentPkg) {
                     ScrollDataManager.PKG_YOUTUBE -> if (isNight) 0xFF0F0F0F.toInt() else 0xFFFFFFFF.toInt()
-                    ScrollDataManager.PKG_INSTAGRAM -> if (isNight) 0xFF0C1014.toInt() else 0xFFFFFFFF.toInt()
+                    ScrollDataManager.PKG_INSTAGRAM -> if (isNight) 0xFF1C1E21.toInt() else 0xFFFFFFFF.toInt()
                     ScrollDataManager.PKG_SNAPCHAT -> if (isNight) 0xFF0C1014.toInt() else 0xFFFFFFFF.toInt()
                     ScrollDataManager.PKG_FACEBOOK, ScrollDataManager.PKG_FACEBOOK_LITE -> if (isNight) 0xFF242526.toInt() else 0xFFFFFFFF.toInt()
                     else -> if (isNight) 0xFF0C1014.toInt() else 0xFFFFFFFF.toInt()
@@ -3060,9 +3504,11 @@ class KittyAccessibilityService : AccessibilityService() {
                 val maskKey = "$currentPkg|$targetBounds|$isNight"
                 if (maskKey != sampledMaskKey) sampleMaskColor(maskKey, targetBounds)
                 // Until the real pixel is sampled, reuse this app's last sampled color, else the theme default.
-                val color = sampledMaskColor?.takeIf { sampledMaskKey?.startsWith("$currentPkg|") == true } ?: camouflageColor
+                val color = sampledMaskColor?.takeIf { sampledMaskPkg == currentPkg } ?: camouflageColor
                 overlayManager.showReelsMask(targetBounds, color)
             } else {
+                sampledMaskKey = null
+                settledMaskKey = null
                 overlayManager.hideReelsMask()
             }
         } catch (e: Exception) {
@@ -3108,7 +3554,9 @@ class KittyAccessibilityService : AccessibilityService() {
     }
 
     private var sampledMaskColor: Int? = null
+    private var sampledMaskPkg: String? = null
     private var sampledMaskKey: String? = null
+    private var settledMaskKey: String? = null
     private var lastMaskSampleTs = 0L
 
     /** Reads the app's real bar background beside the button so the mask blends in exactly (API 30+). */
@@ -3121,6 +3569,11 @@ class KittyAccessibilityService : AccessibilityService() {
             return
         }
         lastMaskSampleTs = now
+        captureMaskColor(key, bounds)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun captureMaskColor(key: String, bounds: Rect) {
         takeScreenshot(android.view.Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
             override fun onSuccess(shot: ScreenshotResult) {
                 val buffer = shot.hardwareBuffer
@@ -3128,13 +3581,43 @@ class KittyAccessibilityService : AccessibilityService() {
                     val hw = android.graphics.Bitmap.wrapHardwareBuffer(buffer, shot.colorSpace) ?: return
                     val bmp = hw.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
                     hw.recycle()
-                    // Just outside our own mask (so we never sample ourselves), low in the bar, clear of icons.
-                    val x = (if (bounds.left >= 4) bounds.left - 3 else bounds.right + 2).coerceIn(0, bmp.width - 1)
-                    val y = (bounds.bottom - bounds.height() / 6).coerceIn(0, bmp.height - 1)
-                    sampledMaskColor = bmp.getPixel(x, y) or 0xFF000000.toInt()
+                    // Sample multiple points just outside the mask (left & right) and take median luminance to ignore icons/borders.
+                    val xs = listOfNotNull(
+                        (bounds.left - 4).takeIf { it >= 0 },
+                        (bounds.right + 4).takeIf { it < bmp.width }
+                    )
+                    val ys = listOf(
+                        (bounds.top + bounds.height() / 4).coerceIn(0, bmp.height - 1),
+                        bounds.centerY().coerceIn(0, bmp.height - 1),
+                        (bounds.bottom - bounds.height() / 4).coerceIn(0, bmp.height - 1)
+                    )
+                    val samples = ArrayList<Int>(xs.size * ys.size)
+                    for (x in xs) {
+                        for (y in ys) {
+                            samples.add(bmp.getPixel(x, y) or 0xFF000000.toInt())
+                        }
+                    }
+                    if (samples.isNotEmpty()) {
+                        samples.sortBy { c ->
+                            val r = (c shr 16) and 0xFF
+                            val g = (c shr 8) and 0xFF
+                            val b = c and 0xFF
+                            299 * r + 587 * g + 114 * b
+                        }
+                        sampledMaskColor = samples[samples.size / 2]
+                        sampledMaskPkg = key.substringBefore('|')
+                    }
                     sampledMaskKey = key
                     bmp.recycle()
                     scheduleShortFormButtonCheck()
+                    // Re-sample once after transition/fade settles so launch animations don't lock in a stale color.
+                    if (settledMaskKey != key) {
+                        reelsMaskHandler.postDelayed({
+                            settledMaskKey = key
+                            sampledMaskKey = null
+                            scheduleShortFormButtonCheck()
+                        }, 600L)
+                    }
                 } catch (e: Exception) {
                     Log.e(TAG, "Mask color sampling failed: ${e.message}")
                 } finally {

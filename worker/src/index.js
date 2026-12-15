@@ -12,7 +12,9 @@
 
 // A phone in deep sleep (Doze) can delay its 15-minute check-ins by a few hours overnight,
 // so a shorter threshold would cause false alarms.
-const MISSED_CHECK_IN_HOURS = 1;
+// Wide enough that a phone switched off or offline overnight (Doze can delay check-ins for hours)
+// does not raise a false "missed check-in", while a real daytime uninstall is still noticed.
+const MISSED_CHECK_IN_HOURS = 8;
 const BACK_ONLINE_WINDOW_MINUTES = 60;
 const UNCLAIMED_LINK_TTL_HOURS = 24;
 // Free Workers allow 50 outbound requests per invocation; keep each sweep well inside that.
@@ -20,8 +22,12 @@ const SWEEP_BATCH = 10;
 
 const ALERT_TYPES = new Set([
   "SETUP_TEST", "UNINSTALL_ATTEMPT", "FORCE_STOP_ATTEMPT", "ADMIN_DISABLE_ATTEMPT", "ADMIN_DISABLED", "PAIRED", "LIMIT_REACHED",
+  "SHIELD_OFF", "CHILD_UNLINKED", "CLOCK_CHANGED", "PIN_LOCKOUT",
 ]);
-const URGENT_TYPES = new Set(["UNINSTALL_ATTEMPT", "FORCE_STOP_ATTEMPT", "ADMIN_DISABLED", "MISSED_CHECK_IN", "LIMIT_REACHED"]);
+const URGENT_TYPES = new Set([
+  "UNINSTALL_ATTEMPT", "FORCE_STOP_ATTEMPT", "ADMIN_DISABLED", "MISSED_CHECK_IN", "LIMIT_REACHED",
+  "SHIELD_OFF", "CHILD_UNLINKED", "CLOCK_CHANGED", "PIN_LOCKOUT",
+]);
 const CODE_PATTERN = /^[A-HJ-NP-Z2-9]{8}$/;
 
 export default {

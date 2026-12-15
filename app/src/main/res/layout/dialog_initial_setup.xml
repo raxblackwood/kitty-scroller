@@ -119,6 +119,15 @@
             android:textSize="14sp"
             android:fontFamily="@font/bricolage_grotesque" />
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="TikTok, Reddit and X videos, and Shorts or Reels in your browser are covered too. Change any app later in Menu, Target Apps."
+            android:textColor="@color/pixel_dark_ink_muted"
+            android:textSize="12.5sp"
+            android:fontFamily="@font/bricolage_grotesque" />
+
         <!-- Lock In Button -->
         <TextView
             android:id="@+id/btnLockInSetup"

@@ -61,7 +61,8 @@ object GuardianLinkManager {
         val lastAlertTitle: String? = null,
         val lastAlertBody: String? = null,
         val lastAlertTime: Date? = null,
-        val appLimits: String? = null
+        val appLimits: String? = null,
+        val downtimes: String? = null
     )
 
     private val executor = Executors.newSingleThreadExecutor()
@@ -158,7 +159,7 @@ object GuardianLinkManager {
                         continue
                     }
                     val count = (snap.getLong("todayScrollCount") ?: 0L).toInt()
-                    val limit = (snap.getLong("dailyLimit") ?: 0L).toInt()
+                    val limit = (snap.getLong("childDailyLimit") ?: snap.getLong("dailyLimit") ?: 0L).toInt()
                     val lastScroll = snap.getTimestamp("lastScrollTime")?.toDate()
 
                     val lastHb = snap.getTimestamp("lastHeartbeat")?.toDate()
@@ -181,7 +182,8 @@ object GuardianLinkManager {
                         lastAlertTitle = alertTitle,
                         lastAlertBody = alertBody,
                         lastAlertTime = alertTime,
-                        appLimits = snap.getString("appLimits")
+                        appLimits = snap.getString("appLimits"),
+                        downtimes = snap.getString("downtimes")
                     )
                 }
                 if (stale.isNotEmpty()) {
@@ -214,7 +216,7 @@ object GuardianLinkManager {
                 }
                 val childUid = snap.getString("childUid")
                 val count = (snap.getLong("todayScrollCount") ?: 0L).toInt()
-                val limit = (snap.getLong("dailyLimit") ?: 0L).toInt()
+                val limit = (snap.getLong("childDailyLimit") ?: snap.getLong("dailyLimit") ?: 0L).toInt()
                 val lastScroll = snap.getTimestamp("lastScrollTime")?.toDate()
 
                 val lastHb = snap.getTimestamp("lastHeartbeat")?.toDate()
@@ -237,7 +239,8 @@ object GuardianLinkManager {
                     lastAlertTitle = alertTitle,
                     lastAlertBody = alertBody,
                     lastAlertTime = alertTime,
-                    appLimits = snap.getString("appLimits")
+                    appLimits = snap.getString("appLimits"),
+                    downtimes = snap.getString("downtimes")
                 )
                 mainHandler.post { onUpdate(latestStatuses.values.toList()) }
             }
@@ -252,6 +255,10 @@ object GuardianLinkManager {
         executor.execute {
             val ok = try {
                 ensureSignedIn()
+                // The child side tells the guardian first; if that can't be delivered, the link stays.
+                if (dataManager.guardianLinkCode == code) {
+                    check(GuardianAlertManager.dispatchBlocking(context, GuardianAlertManager.EVENT_CHILD_UNLINKED, "")) { "Guardian not reached" }
+                }
                 await(db.collection(COLLECTION_LINKS).document(code).delete())
                 true
             } catch (e: Exception) {
@@ -361,9 +368,11 @@ object GuardianLinkManager {
         executor.execute {
             try {
                 ensureSignedIn()
+                // childDailyLimit, never dailyLimit: dailyLimit is the guardian's setting, and the child's
+                // telemetry used to overwrite it (and race the guardian's own changes).
                 await(db.collection(COLLECTION_LINKS).document(code).update(mapOf(
                     "todayScrollCount" to todayScrollCount,
-                    "dailyLimit" to dailyLimit,
+                    "childDailyLimit" to dailyLimit,
                     "lastScrollTime" to FieldValue.serverTimestamp(),
                     "lastHeartbeat" to FieldValue.serverTimestamp(),
                     "childDeviceName" to dataManager.childDeviceName
@@ -377,8 +386,9 @@ object GuardianLinkManager {
     /** Guardian pushes updated app limits & schedules to the child phone's Firestore doc. */
     fun pushChildAppLimits(
         code: String,
-        appLimitsJson: String,
+        appLimitsJson: String? = null,
         dailyLimit: Int? = null,
+        downtimesJson: String? = null,
         onSuccess: () -> Unit,
         onError: (String) -> Unit
     ) {
@@ -386,9 +396,11 @@ object GuardianLinkManager {
             try {
                 ensureSignedIn()
                 val updates = mutableMapOf<String, Any>(
-                    "appLimits" to appLimitsJson,
                     "lastLimitsUpdate" to FieldValue.serverTimestamp()
                 )
+                // Only the fields the guardian actually changed, so a downtime push never wipes appLimits.
+                if (appLimitsJson != null) updates["appLimits"] = appLimitsJson
+                if (downtimesJson != null) updates["downtimes"] = downtimesJson
                 if (dailyLimit != null && dailyLimit > 0) {
                     updates["dailyLimit"] = dailyLimit
                 }
@@ -413,7 +425,9 @@ object GuardianLinkManager {
             val remoteAppLimits = snap.getString("appLimits")
             if (!remoteAppLimits.isNullOrEmpty()) {
                 val currentLocal = dataManager.exportAppRulesJson()
-                if (remoteAppLimits != currentLocal) {
+                // Compared after normalising: limits pushed by an older guardian app list fewer apps, and a raw
+                // string compare re-imported (and toasted) on every telemetry write.
+                if (dataManager.serializeAppRules(dataManager.parseAppRules(remoteAppLimits)) != currentLocal) {
                     dataManager.importAppRulesJson(remoteAppLimits)
                     mainHandler.post {
                         Toast.makeText(appContext, "Guardian updated your app limits & schedules", Toast.LENGTH_SHORT).show()
@@ -423,6 +437,16 @@ object GuardianLinkManager {
             val remoteDailyLimit = snap.getLong("dailyLimit")?.toInt()
             if (remoteDailyLimit != null && remoteDailyLimit > 0 && remoteDailyLimit != dataManager.maxDailyScrolls) {
                 dataManager.maxDailyScrolls = remoteDailyLimit
+            }
+            val remoteDowntimes = snap.getString("downtimes")
+            if (remoteDowntimes != null) {
+                val normalisedRemote = dataManager.serializeDowntimes(dataManager.parseDowntimes(remoteDowntimes))
+                if (normalisedRemote != dataManager.exportDowntimesJson()) {
+                    dataManager.importDowntimesJson(remoteDowntimes)
+                    mainHandler.post {
+                        Toast.makeText(appContext, "Guardian updated your downtime", Toast.LENGTH_SHORT).show()
+                    }
+                }
             }
         }
     }

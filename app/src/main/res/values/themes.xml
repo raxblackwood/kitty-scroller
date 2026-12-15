@@ -9,4 +9,37 @@
         <item name="android:navigationBarColor">@color/background</item>
         <item name="android:windowBackground">@color/background</item>
     </style>
+
+    <!-- Rounded corners so themed dialogs match the app's card look. -->
+    <style name="ShapeAppearance.Clawse.Dialog" parent="ShapeAppearance.Material3.Corner.ExtraLarge">
+        <item name="cornerSize">22dp</item>
+    </style>
+
+    <!-- Sticker Pop (light) dialog: cream surface, ink text, amber buttons. -->
+    <style name="ThemeOverlay.Clawse.Dialog.Light" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/sticker_paper</item>
+        <item name="colorSurfaceContainerHigh">@color/sticker_paper</item>
+        <item name="colorOnSurface">@color/sticker_ink</item>
+        <item name="colorOnSurfaceVariant">@color/sticker_ink_soft</item>
+        <item name="colorPrimary">@color/sticker_ink</item>
+        <item name="android:textColorPrimary">@color/sticker_ink</item>
+        <item name="android:textColorSecondary">@color/sticker_ink_soft</item>
+        <item name="android:fontFamily">@font/bricolage_grotesque</item>
+        <item name="fontFamily">@font/bricolage_grotesque</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Clawse.Dialog</item>
+    </style>
+
+    <!-- 8-Bit Arcade (dark) dialog: card surface, bright ink, amber buttons. -->
+    <style name="ThemeOverlay.Clawse.Dialog.Pixel" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/pixel_dark_card_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/pixel_dark_card_surface</item>
+        <item name="colorOnSurface">@color/pixel_dark_ink_bright</item>
+        <item name="colorOnSurfaceVariant">@color/pixel_dark_ink_muted</item>
+        <item name="colorPrimary">@color/pixel_dark_awning_yellow</item>
+        <item name="android:textColorPrimary">@color/pixel_dark_ink_bright</item>
+        <item name="android:textColorSecondary">@color/pixel_dark_ink_muted</item>
+        <item name="android:fontFamily">@font/bricolage_grotesque</item>
+        <item name="fontFamily">@font/bricolage_grotesque</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Clawse.Dialog</item>
+    </style>
 </resources>

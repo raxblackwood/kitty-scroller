@@ -93,6 +93,10 @@ class PaywallBottomSheetDialog : BottomSheetDialogFragment() {
             }
         }
 
+        billingManager?.onProductDetailsUpdated = {
+            activity?.runOnUiThread { updateButtonStates() }
+        }
+        billingManager?.ensureProductsLoaded()
         updateButtonStates()
 
         binding.btnBuyCosmetics.setOnClickListener {
@@ -189,11 +193,16 @@ class PaywallBottomSheetDialog : BottomSheetDialogFragment() {
             binding.btnBuyCosmetics.alpha = 0.7f
             binding.tvCosmeticsPriceBadge.text = "Owned"
         } else {
-            val price = billingManager?.getCosmeticFormattedPrice() ?: "$2.50"
-            binding.btnBuyCosmetics.text = "Unlock all cats for $price"
+            val price = billingManager?.getCosmeticFormattedPrice()
+            if (price != null) {
+                binding.btnBuyCosmetics.text = "Unlock all cats for $price"
+                binding.tvCosmeticsPriceBadge.text = "$price one-time"
+            } else {
+                binding.btnBuyCosmetics.text = "Unlock all cats"
+                binding.tvCosmeticsPriceBadge.text = "One-time"
+            }
             binding.btnBuyCosmetics.isEnabled = true
             binding.btnBuyCosmetics.alpha = 1.0f
-            binding.tvCosmeticsPriceBadge.text = "$price one-time"
         }
 
         binding.btnPlanMonthly.isSelected = selectedParentalPeriod == BillingManager.PERIOD_MONTHLY
@@ -217,19 +226,25 @@ class PaywallBottomSheetDialog : BottomSheetDialogFragment() {
 
             val mgr = billingManager
             val price = mgr?.getParentalFormattedPrice(selectedParentalPeriod)
-                ?: if (selectedParentalPeriod == BillingManager.PERIOD_ANNUAL) "$30.00 / yr" else "$3.00 / mo"
             val hasTrial = mgr?.hasParentalFreeTrial(selectedParentalPeriod) == true
-            binding.btnBuyParental.text = if (hasTrial) "Start 3-day free trial" else "Subscribe for $price"
+            if (price != null) {
+                binding.btnBuyParental.text = if (hasTrial) "Start 3-day free trial" else "Subscribe for $price"
+                binding.tvParentalPriceBadge.text = price
+                binding.tvParentalTrialBadge.text = "First 3 days free, then $price until you cancel"
+                binding.tvParentalTrialBadge.visibility = if (hasTrial) View.VISIBLE else View.GONE
+            } else {
+                binding.btnBuyParental.text = "Subscribe"
+                binding.tvParentalPriceBadge.text = if (selectedParentalPeriod == BillingManager.PERIOD_ANNUAL) "Yearly" else "Monthly"
+                binding.tvParentalTrialBadge.visibility = View.GONE
+            }
             binding.btnBuyParental.isEnabled = true
             binding.btnBuyParental.alpha = 1.0f
-            binding.tvParentalPriceBadge.text = price
-            binding.tvParentalTrialBadge.text = "First 3 days free, then $price until you cancel"
-            binding.tvParentalTrialBadge.visibility = if (hasTrial) View.VISIBLE else View.GONE
         }
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
+        billingManager?.onProductDetailsUpdated = null
         _binding = null
     }
 }

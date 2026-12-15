@@ -16,8 +16,8 @@ android {
         manifestPlaceholders["appName"] = targetAppName
         minSdk = 26
         targetSdk = 36
-        versionCode = 78
-        versionName = "1.0.77"
+        versionCode = 85
+        versionName = "1.0.85"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

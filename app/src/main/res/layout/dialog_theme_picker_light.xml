@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -83,7 +84,7 @@
             android:layout_marginStart="8dp"
             android:contentDescription="Current theme"
             android:src="@drawable/ic_check_24"
-            android:tint="@color/sticker_mint_dark"
+            app:tint="@color/sticker_mint_dark"
             android:visibility="invisible" />
     </LinearLayout>
 
@@ -146,7 +147,7 @@
             android:layout_marginStart="8dp"
             android:contentDescription="Current theme"
             android:src="@drawable/ic_check_24"
-            android:tint="@color/sticker_mint_dark"
+            app:tint="@color/sticker_mint_dark"
             android:visibility="invisible" />
     </LinearLayout>
 

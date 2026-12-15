@@ -350,6 +350,302 @@
                 android:fontFamily="@font/bricolage_grotesque" />
         </LinearLayout>
 
+        <!-- 5. TikTok -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_pixel_dark_cat_card_unselected"
+            android:padding="12dp"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="TIKTOK"
+                        android:textColor="@color/pixel_dark_ink_bright"
+                        android:textSize="13sp"
+                        android:fontFamily="@font/silkscreen_bold" />
+
+                    <TextView
+                        android:id="@+id/tvSubtitleTikTok"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="For You feed"
+                        android:textColor="@color/pixel_dark_ink_muted"
+                        android:textSize="11.5sp"
+                        android:fontFamily="@font/bricolage_grotesque" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnConfigTargetTikTok"
+                    android:layout_width="wrap_content"
+                    android:layout_height="30dp"
+                    android:gravity="center"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:text="⚙️ LIMITS"
+                    android:textColor="@color/pixel_dark_bg"
+                    android:textSize="10.5sp"
+                    android:background="@drawable/bg_pixel_dark_btn_action"
+                    android:fontFamily="@font/silkscreen_bold"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchTargetTikTok"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvStatusTikTok"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone"
+                android:textColor="@color/accent_red"
+                android:textSize="11sp"
+                android:fontFamily="@font/bricolage_grotesque" />
+        </LinearLayout>
+
+        <!-- 6. Reddit -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_pixel_dark_cat_card_unselected"
+            android:padding="12dp"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="REDDIT"
+                        android:textColor="@color/pixel_dark_ink_bright"
+                        android:textSize="13sp"
+                        android:fontFamily="@font/silkscreen_bold" />
+
+                    <TextView
+                        android:id="@+id/tvSubtitleReddit"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="Video player"
+                        android:textColor="@color/pixel_dark_ink_muted"
+                        android:textSize="11.5sp"
+                        android:fontFamily="@font/bricolage_grotesque" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnConfigTargetReddit"
+                    android:layout_width="wrap_content"
+                    android:layout_height="30dp"
+                    android:gravity="center"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:text="⚙️ LIMITS"
+                    android:textColor="@color/pixel_dark_bg"
+                    android:textSize="10.5sp"
+                    android:background="@drawable/bg_pixel_dark_btn_action"
+                    android:fontFamily="@font/silkscreen_bold"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchTargetReddit"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvStatusReddit"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone"
+                android:textColor="@color/accent_red"
+                android:textSize="11sp"
+                android:fontFamily="@font/bricolage_grotesque" />
+        </LinearLayout>
+
+        <!-- 7. X -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_pixel_dark_cat_card_unselected"
+            android:padding="12dp"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="X"
+                        android:textColor="@color/pixel_dark_ink_bright"
+                        android:textSize="13sp"
+                        android:fontFamily="@font/silkscreen_bold" />
+
+                    <TextView
+                        android:id="@+id/tvSubtitleX"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="Video player"
+                        android:textColor="@color/pixel_dark_ink_muted"
+                        android:textSize="11.5sp"
+                        android:fontFamily="@font/bricolage_grotesque" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnConfigTargetX"
+                    android:layout_width="wrap_content"
+                    android:layout_height="30dp"
+                    android:gravity="center"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:text="⚙️ LIMITS"
+                    android:textColor="@color/pixel_dark_bg"
+                    android:textSize="10.5sp"
+                    android:background="@drawable/bg_pixel_dark_btn_action"
+                    android:fontFamily="@font/silkscreen_bold"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchTargetX"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvStatusX"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone"
+                android:textColor="@color/accent_red"
+                android:textSize="11sp"
+                android:fontFamily="@font/bricolage_grotesque" />
+        </LinearLayout>
+
+        <!-- 8. Browsers -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_pixel_dark_cat_card_unselected"
+            android:padding="12dp"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="BROWSERS"
+                        android:textColor="@color/pixel_dark_ink_bright"
+                        android:textSize="13sp"
+                        android:fontFamily="@font/silkscreen_bold" />
+
+                    <TextView
+                        android:id="@+id/tvSubtitleBrowsers"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="Shorts &amp; Reels on the web"
+                        android:textColor="@color/pixel_dark_ink_muted"
+                        android:textSize="11.5sp"
+                        android:fontFamily="@font/bricolage_grotesque" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnConfigTargetBrowsers"
+                    android:layout_width="wrap_content"
+                    android:layout_height="30dp"
+                    android:gravity="center"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:text="⚙️ LIMITS"
+                    android:textColor="@color/pixel_dark_bg"
+                    android:textSize="10.5sp"
+                    android:background="@drawable/bg_pixel_dark_btn_action"
+                    android:fontFamily="@font/silkscreen_bold"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchTargetBrowsers"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvStatusBrowsers"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone"
+                android:textColor="@color/accent_red"
+                android:textSize="11sp"
+                android:fontFamily="@font/bricolage_grotesque" />
+        </LinearLayout>
+
         <!-- Close Button -->
         <TextView
             android:id="@+id/btnCloseTargetApps"

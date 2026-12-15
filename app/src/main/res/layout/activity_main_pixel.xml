@@ -275,9 +275,9 @@
                             android:textStyle="bold"
                             android:fontFamily="@font/bricolage_grotesque" />
 
-                        <!-- Ad-earned bonus reels: small box in the stats bar -->
+                        <!-- Clean-day streak: small box in the stats bar -->
                         <TextView
-                            android:id="@+id/btnBonusReels"
+                            android:id="@+id/tvStreakBadge"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="10dp"
@@ -286,7 +286,7 @@
                             android:paddingEnd="8dp"
                             android:paddingTop="5dp"
                             android:paddingBottom="5dp"
-                            android:text="+10 reels\nwatch 1 ad"
+                            android:text="🔥 0\nDAYS"
                             android:textColor="@color/pixel_dark_awning_yellow"
                             android:textSize="9sp"
                             android:background="@drawable/bg_pixel_dark_btn_secondary"

@@ -198,9 +198,9 @@ for name, t in THEMES.items():
                 android:orientation="vertical">{rows}
             </LinearLayout>
 '''
-    c1 = card(t, "1", "cardCosmetics", "All-cats pack", "tvCosmeticsPriceBadge", "$2.50 one-time",
+    c1 = card(t, "1", "cardCosmetics", "All-cats pack", "tvCosmeticsPriceBadge", "One-time",
               "Unlock every premium cat", "Pay once and keep every premium cat, including new ones as they arrive, on any Android phone signed in to your Google account.",
-              stickers, "btnBuyCosmetics", "Unlock all cats for $2.50").replace("{toggle1}", "")
+              stickers, "btnBuyCosmetics", "Unlock all cats").replace("{toggle1}", "")
     toggles = f'''
             <TextView
                 android:id="@+id/tvParentalTrialBadge"
@@ -221,10 +221,10 @@ for name, t in THEMES.items():
                 android:orientation="horizontal">{toggle_btn(t, "btnPlanMonthly", "Monthly", True)}{toggle_btn(t, "btnPlanAnnual", "Yearly, save 17%", False)}
             </LinearLayout>
 '''
-    c2 = card(t, "2", "cardParental", "Guardian alerts", "tvParentalPriceBadge", "$3.00 / mo",
+    c2 = card(t, "2", "cardParental", "Guardian alerts", "tvParentalPriceBadge", "Monthly",
               "Know when protection is switched off",
               "• Instant alert if Clawse is uninstalled or its admin is turned off\\n• Check-ins every 15 minutes, so a phone that goes quiet is noticed too\\n• Sent to the guardian\\'s linked phone, or to a webhook or ntfy topic",
-              "", "btnBuyParental", "Subscribe for $3.00 / mo").replace("{toggle2}", toggles)
+              "", "btnBuyParental", "Subscribe").replace("{toggle2}", toggles)
     xml = f'''<?xml version="1.0" encoding="utf-8"?>
 <!-- Generated pair: dialog_paywall.xml (8-Bit Arcade) and dialog_paywall_light.xml (Sticker Pop)
      must keep identical ids and view types, PaywallBottomSheetDialog binds both with one binding class. -->
