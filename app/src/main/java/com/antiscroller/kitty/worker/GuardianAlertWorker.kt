@@ -21,8 +21,8 @@ class GuardianAlertWorker(appContext: Context, params: WorkerParameters) : Corou
     override suspend fun doWork(): Result {
         val event = inputData.getString(KEY_EVENT) ?: return Result.failure()
         val details = inputData.getString(KEY_DETAILS).orEmpty()
-        // Give up after a day: a stale alert helps nobody, and the missed check-in alarm covers longer gaps.
-        if (runAttemptCount > 40) return Result.failure()
+        // Give up after ~a day: a stale alert helps nobody, and the missed check-in alarm covers longer gaps.
+        if (runAttemptCount > 15) return Result.failure()
         return if (GuardianAlertManager.dispatchBlocking(applicationContext, event, details)) Result.success() else Result.retry()
     }
 

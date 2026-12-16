@@ -37,7 +37,7 @@ object ShortForm {
     }
 
     fun isVideoKey(key: String): Boolean =
-        key.length > SHORT_FORM_URL.find(key)!!.groupValues[1].length
+        SHORT_FORM_URL.find(key)?.let { key.length > it.groupValues[1].length } ?: false
 
     /**
      * A vertical scroller whose visible page fills it: the shape of a short-video feed, never of a
