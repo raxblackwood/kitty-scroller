@@ -66,13 +66,13 @@ class ClawseWidgetProvider : AppWidgetProvider() {
         private fun statusLine(dm: ScrollDataManager): String {
             val loan = dm.loanedTheme
             return when {
-                dm.isInDowntime() -> "🌙 Downtime on"
+                dm.isInDowntime() -> "Downtime on"
                 loan != null -> {
                     val days = ((dm.loanExpiresAt - System.currentTimeMillis()) / 86_400_000L + 1).coerceAtLeast(1)
-                    "🎁 ${loan.replaceFirstChar { it.uppercase() }} for ${days} more day${if (days == 1L) "" else "s"}"
+                    "${loan.replaceFirstChar { it.uppercase() }} for ${days} more day${if (days == 1L) "" else "s"}"
                 }
-                dm.currentStreak > 0 -> "🔥 ${dm.currentStreak}-day streak"
-                else -> "🔥 Start a streak today"
+                dm.currentStreak > 0 -> "${dm.currentStreak}-day streak"
+                else -> "Start a streak today"
             }
         }
     }

@@ -128,6 +128,7 @@ class ScrollDataManager(private val context: Context) {
         const val THEME_CYPHER = "cypher"
 
         // Overall App UI Theme (Light Sticker Pop vs Dark OLED)
+        const val UI_THEME_CALM = "calm"
         const val UI_THEME_LIGHT = "light"
         const val UI_THEME_DARK = "dark"
         const val UI_THEME_PIXEL = "pixel"
@@ -1265,7 +1266,7 @@ class ScrollDataManager(private val context: Context) {
     }
 
     fun getUiTheme(): String {
-        val theme = prefs.getString(KEY_UI_THEME, UI_THEME_LIGHT) ?: UI_THEME_LIGHT
+        val theme = prefs.getString(KEY_UI_THEME, UI_THEME_CALM) ?: UI_THEME_CALM
         if (theme == UI_THEME_PIXEL) return UI_THEME_DARK
         return theme
     }

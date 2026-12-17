@@ -72,4 +72,19 @@
     <color name="sticker_warn_text">#B0175A</color>
     <color name="pixel_dark_warn_text">#FF8FB8</color>
     <color name="sticker_divider">#EDE4CC</color>
+    <!-- Clawse (calm) theme: monochrome ink on paper. Cat art is the only color. Night values live in values-night. -->
+    <color name="calm_bg">#F7F6F3</color>
+    <color name="calm_surface">#FFFFFF</color>
+    <color name="calm_ink">#1C1B1F</color>
+    <color name="calm_paper">#F7F6F3</color>
+    <color name="calm_mint">#F7F6F3</color>
+    <color name="calm_ink_soft">#5E5B66</color>
+    <color name="calm_ink_muted">#5E5B66</color>
+    <color name="calm_ink_faint">#8A8794</color>
+    <color name="calm_hairline">#E4E2DC</color>
+    <color name="calm_divider">#E4E2DC</color>
+    <color name="calm_warn_text">#1C1B1F</color>
+    <color name="calm_progress_fill">#261C1B1F</color>
+    <color name="calm_bg_clear">#00F7F6F3</color>
+    <color name="calm_bg_mid">#B3F7F6F3</color>
 </resources>

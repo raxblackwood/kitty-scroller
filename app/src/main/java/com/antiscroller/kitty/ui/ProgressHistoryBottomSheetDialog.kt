@@ -44,7 +44,7 @@ class ProgressHistoryBottomSheetDialog : BottomSheetDialogFragment() {
     ): View {
         val context = requireContext()
         dataManager = ScrollDataManager.getInstance(context)
-        isLightMode = (dataManager.getUiTheme() == ScrollDataManager.UI_THEME_LIGHT)
+        isLightMode = (dataManager.getUiTheme() != ScrollDataManager.UI_THEME_DARK)
 
         val layoutRes = if (isLightMode) R.layout.dialog_progress_history_light else R.layout.dialog_progress_history
         val view = inflater.inflate(layoutRes, container, false)
@@ -116,17 +116,17 @@ class ProgressHistoryBottomSheetDialog : BottomSheetDialogFragment() {
 
         when {
             item.count == 0 -> {
-                tvSelectedBadge.text = "🌿 Mindful Day (0)"
+                tvSelectedBadge.text = "Mindful Day (0)"
                 tvSelectedBadge.setTextColor(greenColor)
             }
             !item.isOverLimit -> {
                 val remaining = item.limit - item.count
-                tvSelectedBadge.text = "🎯 Under Limit ($remaining left)"
+                tvSelectedBadge.text = "Under Limit ($remaining left)"
                 tvSelectedBadge.setTextColor(greenColor)
             }
             else -> {
                 val excess = item.count - item.limit
-                tvSelectedBadge.text = "🔒 Limit Hit (+$excess reels)"
+                tvSelectedBadge.text = "Limit Hit (+$excess reels)"
                 tvSelectedBadge.setTextColor(alertColor)
             }
         }

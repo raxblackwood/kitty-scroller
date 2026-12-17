@@ -33,7 +33,7 @@ class PaywallBottomSheetDialog : BottomSheetDialogFragment() {
     private var selectedParentalPeriod: String = BillingManager.PERIOD_MONTHLY
 
     private val isLightMode: Boolean
-        get() = dataManager.getUiTheme() == ScrollDataManager.UI_THEME_LIGHT
+        get() = dataManager.getUiTheme() != ScrollDataManager.UI_THEME_DARK
 
     var onPurchaseCompletedListener: (() -> Unit)? = null
 

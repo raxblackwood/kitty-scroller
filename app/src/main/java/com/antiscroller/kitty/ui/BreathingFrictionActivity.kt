@@ -50,7 +50,7 @@ class BreathingFrictionActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         dataManager = ScrollDataManager.getInstance(this)
-        isLightMode = dataManager.getUiTheme() == ScrollDataManager.UI_THEME_LIGHT
+        isLightMode = dataManager.getUiTheme() != ScrollDataManager.UI_THEME_DARK
 
         val layoutRes = if (isLightMode) R.layout.activity_breathing_friction_light else R.layout.activity_breathing_friction
         setContentView(layoutRes)

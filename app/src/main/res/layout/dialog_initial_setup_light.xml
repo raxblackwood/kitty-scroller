@@ -18,7 +18,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Welcome to Clawse 🐾"
+            android:text="Welcome to Clawse"
             android:textColor="@color/sticker_ink"
             android:textSize="22sp"
             android:textStyle="bold"
@@ -142,7 +142,7 @@
             android:layout_marginTop="22dp"
             android:background="@drawable/bg_sticker_card_yellow"
             android:gravity="center"
-            android:text="Lock In Daily Boundary 🔒"
+            android:text="Lock In Daily Boundary"
             android:textColor="@color/sticker_ink"
             android:textSize="15.5sp"
             android:textStyle="bold"

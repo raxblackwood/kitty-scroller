@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Clawse (calm) theme, system dark mode. Ink and paper swap; paper is the text colour on ink fills. -->
+    <color name="calm_bg">#1C1B1F</color>
+    <color name="calm_surface">#26252B</color>
+    <color name="calm_ink">#F7F6F3</color>
+    <color name="calm_paper">#1C1B1F</color>
+    <color name="calm_mint">#1C1B1F</color>
+    <color name="calm_ink_soft">#B9B6C2</color>
+    <color name="calm_ink_muted">#B9B6C2</color>
+    <color name="calm_ink_faint">#8A8794</color>
+    <color name="calm_hairline">#3A3940</color>
+    <color name="calm_divider">#3A3940</color>
+    <color name="calm_warn_text">#F7F6F3</color>
+    <color name="calm_progress_fill">#26F7F6F3</color>
+    <color name="calm_bg_clear">#001C1B1F</color>
+    <color name="calm_bg_mid">#B31C1B1F</color>
+</resources>

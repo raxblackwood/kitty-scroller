@@ -26,10 +26,73 @@
         android:fontFamily="@font/space_grotesk" />
 
     <LinearLayout
-        android:id="@+id/themeOptionLight"
+        android:id="@+id/themeOptionCalm"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
+        android:background="@drawable/bg_pixel_dark_input_box"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:clickable="true"
+        android:focusable="true">
+
+        <FrameLayout
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:background="@drawable/bg_sticker_card_yellow"
+            android:padding="8dp">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/kitty_ginger_loaf" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="14dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Clawse"
+                android:textColor="@color/pixel_dark_ink_bright"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/space_grotesk" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Quiet and neutral, follows dark mode"
+                android:textColor="@color/pixel_dark_ink_muted"
+                android:textSize="13sp"
+                android:fontFamily="@font/space_grotesk" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/ivThemeCheckCalm"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginStart="8dp"
+            android:contentDescription="Current theme"
+            android:src="@drawable/ic_check_24"
+            app:tint="@color/pixel_dark_awning_yellow"
+            android:visibility="invisible" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/themeOptionLight"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
         android:background="@drawable/bg_pixel_dark_input_box"
         android:gravity="center_vertical"
         android:orientation="horizontal"

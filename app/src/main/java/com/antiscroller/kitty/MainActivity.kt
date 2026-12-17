@@ -86,7 +86,12 @@ class MainActivity : AppCompatActivity() {
 
     private var bindingLight: ActivityMainLightBinding? = null
     private var bindingDark: ActivityMainPixelBinding? = null
-    val isLightMode: Boolean get() = dataManager.getUiTheme() == ScrollDataManager.UI_THEME_LIGHT
+    val isCalm: Boolean get() = dataManager.getUiTheme() == ScrollDataManager.UI_THEME_CALM
+    // Clawse (calm) is built from the light layouts' views, so everything except 8-Bit Arcade is light-family.
+    val isLightMode: Boolean get() = dataManager.getUiTheme() != ScrollDataManager.UI_THEME_DARK
+    private val isNightMode: Boolean
+        get() = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
     private var catSwayAnimator: ObjectAnimator? = null
     private lateinit var dataManager: ScrollDataManager
     private lateinit var overlayManager: KittyOverlayManager
@@ -132,15 +137,21 @@ class MainActivity : AppCompatActivity() {
         dataManager = ScrollDataManager.getInstance(this)
 
         if (isLightMode) {
-            val bLight = ActivityMainLightBinding.inflate(layoutInflater)
+            val bLight = if (isCalm) {
+                ActivityMainLightBinding.bind(layoutInflater.inflate(R.layout.activity_main_calm, null))
+            } else {
+                ActivityMainLightBinding.inflate(layoutInflater)
+            }
             bindingLight = bLight
             setContentView(bLight.root)
 
-            window.statusBarColor = ContextCompat.getColor(this, R.color.sticker_bg)
-            window.navigationBarColor = ContextCompat.getColor(this, R.color.sticker_bg)
+            val barColor = if (isCalm) R.color.calm_bg else R.color.sticker_bg
+            window.statusBarColor = ContextCompat.getColor(this, barColor)
+            window.navigationBarColor = ContextCompat.getColor(this, barColor)
             val insetsController = WindowCompat.getInsetsController(window, window.decorView)
-            insetsController.isAppearanceLightStatusBars = true
-            insetsController.isAppearanceLightNavigationBars = true
+            val lightBars = !(isCalm && isNightMode)
+            insetsController.isAppearanceLightStatusBars = lightBars
+            insetsController.isAppearanceLightNavigationBars = lightBars
 
             ViewCompat.setOnApplyWindowInsetsListener(bLight.root) { view, windowInsets ->
                 val insets = windowInsets.getInsets(
@@ -296,7 +307,7 @@ class MainActivity : AppCompatActivity() {
     private fun updateStreakBadge(badge: TextView, upper: Boolean) {
         val days = dataManager.currentStreak
         val unit = if (days == 1) "day" else "days"
-        badge.text = "🔥 $days\n${if (upper) unit.uppercase() else "$unit clean"}"
+        badge.text = "${if (isCalm) "" else "🔥 "}$days\n${if (upper) unit.uppercase() else "$unit clean"}"
         badge.contentDescription = "$days $unit clean streak. Opens streak rewards."
     }
 
@@ -304,12 +315,12 @@ class MainActivity : AppCompatActivity() {
         val loan = dataManager.loanedTheme
         val loanLine = if (loan != null) {
             val left = ((dataManager.loanExpiresAt - System.currentTimeMillis()) / 86_400_000L + 1).coerceAtLeast(1)
-            "\n\n🎁 ${getBreedDisplayName(loan)} is yours for $left more day${if (left == 1L) "" else "s"}."
+            "\n\n${getBreedDisplayName(loan)} is yours for $left more day${if (left == 1L) "" else "s"}."
         } else ""
         val reward = if (dataManager.isCosmeticPackUnlocked) "" else
             "\n\nReach 3, 7, 14 and 30 days (then every 30) to borrow a premium cat for ${ScrollDataManager.LOAN_DAYS} days."
         themedDialog()
-            .setTitle("🔥 ${dataManager.currentStreak}-day streak")
+            .setTitle("${dataManager.currentStreak}-day streak")
             .setMessage("A clean day is one where no curtain closes all the way from scrolling. Downtime doesn't count against you.\n\nBest: ${dataManager.bestStreak} days.$reward$loanLine")
             .setPositiveButton("OK", null)
             .show()
@@ -322,7 +333,7 @@ class MainActivity : AppCompatActivity() {
         if (prefs.getLong("announced_loan_expiry", 0L) == dataManager.loanExpiresAt) return
         prefs.edit().putLong("announced_loan_expiry", dataManager.loanExpiresAt).apply()
         themedDialog()
-            .setTitle("🎁 ${dataManager.currentStreak}-day streak!")
+            .setTitle("${dataManager.currentStreak}-day streak!")
             .setMessage("${getBreedDisplayName(loan)} is guarding your curtain for the next ${ScrollDataManager.LOAN_DAYS} days. Keep your streak going to earn the next cat.")
             .setPositiveButton("Meet them") { _, _ -> updateDashboard() }
             .show()
@@ -493,7 +504,7 @@ class MainActivity : AppCompatActivity() {
                 requestDeviceAdmin {
                     dataManager.isStrictModeEnabled = true
                     updateStrictModeUI()
-                    Toast.makeText(this, "🔒 Strict Mode on. Removal opens 5:50 to 6:00 AM.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Strict Mode on. Removal opens 5:50 to 6:00 AM.", Toast.LENGTH_LONG).show()
                 }
             }
             .setNegativeButton(declineLabel, null)
@@ -885,13 +896,13 @@ class MainActivity : AppCompatActivity() {
         val breedName = getBreedDisplayName(theme)
         if (isUnlocked) {
             dataManager.kittyTheme = theme
-            Toast.makeText(this, "$breedName equipped! 🐾", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "$breedName equipped!", Toast.LENGTH_SHORT).show()
             updateDashboard()
         } else {
             if (wasPreviewing) {
                 showPaywallDialog(BillingManager.PRODUCT_COSMETIC_PACK)
             } else {
-                Toast.makeText(this, "Previewing $breedName. Tap again or tap 'Unlock breeds' to unlock! ✨", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Previewing $breedName. Tap again or tap 'Unlock breeds' to unlock!", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -938,12 +949,12 @@ class MainActivity : AppCompatActivity() {
             ScrollDataManager.THEME_ROLEX -> "Rolex: time is ticking. Put it down."
             ScrollDataManager.THEME_SALMON -> "Salmon: have a fishy alibi!"
             ScrollDataManager.THEME_KATRINA -> "Katrina: knock that reel off the shelf!"
-            ScrollDataManager.THEME_CASPER -> "Casper: quietly haunts your feed 👾"
+            ScrollDataManager.THEME_CASPER -> "Casper: quietly haunts your feed"
             else -> when {
                 dataManager.dailyScrollCount == 0 -> "Clear mind. Go conquer your day."
                 dataManager.dailyScrollCount < dataManager.effectiveDailyLimit / 2 -> "Looking good. Keep it mindful."
                 !dataManager.isLimitReached() -> "Halfway. I'm watching you."
-                else -> "Daily limit reached! Nap o'clock 😴"
+                else -> "Daily limit reached! Nap o'clock"
             }
         }
 
@@ -1016,14 +1027,14 @@ class MainActivity : AppCompatActivity() {
         } else {
             if (isUnlocked) {
                 val mins = (dataManager.getRemainingMaintenanceSeconds() / 60) + 1
-                b.tvGuardianStatus.text = "🔓 Unlocked by Guardian (${mins}m remaining)"
+                b.tvGuardianStatus.text = "Unlocked by Guardian (${mins}m remaining)"
                 b.tvGuardianStatus.setTextColor(getColor(R.color.pixel_dark_accent_mint))
                 b.btnSetGuardianPin.text = "Change PIN"
                 b.btnUnlockGuardian.visibility = View.VISIBLE
                 b.btnUnlockGuardian.text = "Lock Now"
                 setDarkSettingsLocked(false)
             } else {
-                b.tvGuardianStatus.text = "🔒 Locked by Guardian PIN"
+                b.tvGuardianStatus.text = "Locked by Guardian PIN"
                 b.tvGuardianStatus.setTextColor(getColor(R.color.pixel_dark_awning_yellow))
                 b.btnSetGuardianPin.text = "Change PIN"
                 b.btnUnlockGuardian.visibility = View.VISIBLE
@@ -1368,10 +1379,10 @@ class MainActivity : AppCompatActivity() {
             val isUnlocked = dataManager.isThemeUnlocked(previewedTheme)
             val breedName = getBreedDisplayName(previewedTheme)
             if (isEquipped) {
-                Toast.makeText(this, "$breedName is already on duty! 🐾", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "$breedName is already on duty!", Toast.LENGTH_SHORT).show()
             } else if (isUnlocked) {
                 dataManager.kittyTheme = previewedTheme
-                Toast.makeText(this, "$breedName equipped! 🐾", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "$breedName equipped!", Toast.LENGTH_SHORT).show()
                 updateThemeChips()
                 updateEquipButtonState()
             } else {
@@ -1396,7 +1407,7 @@ class MainActivity : AppCompatActivity() {
         b.tvSpeechBubble.text = when {
             count == 0 -> "A fresh day! Ready when you are."
             remaining > 0 -> "$remaining left, then it's nap o'clock!"
-            else -> "All $max reels watched! Nap o'clock 😴"
+            else -> "All $max reels watched! Nap o'clock"
         }
 
         b.frameProgressContainer.post {
@@ -1421,18 +1432,30 @@ class MainActivity : AppCompatActivity() {
     private fun updateLightPermissions(isAccessibilityEnabled: Boolean, isOverlayEnabled: Boolean) {
         val b = bindingLight ?: return
         if (isOverlayEnabled && isAccessibilityEnabled) {
-            b.badgeHeaderStatus.setBackgroundResource(R.drawable.bg_sticker_active_pill)
-            b.dotHeaderStatus.setBackgroundResource(R.drawable.dot_green)
+            b.badgeHeaderStatus.setBackgroundResource(skin(R.drawable.bg_sticker_active_pill))
+            b.dotHeaderStatus.setBackgroundResource(skin(R.drawable.dot_green))
             b.tvHeaderStatus.text = "Active"
-            b.tvHeaderStatus.setTextColor(getColor(R.color.sticker_ink))
+            b.tvHeaderStatus.setTextColor(getColor(skin(R.color.sticker_ink)))
             b.cardPermissionFloater.visibility = View.GONE
         } else {
-            b.badgeHeaderStatus.setBackgroundResource(R.drawable.bg_sticker_circle_btn_yellow)
-            b.dotHeaderStatus.setBackgroundResource(R.drawable.dot_orange)
+            b.badgeHeaderStatus.setBackgroundResource(skin(R.drawable.bg_sticker_circle_btn_yellow))
+            b.dotHeaderStatus.setBackgroundResource(skin(R.drawable.dot_orange))
             b.tvHeaderStatus.text = "Setup"
-            b.tvHeaderStatus.setTextColor(getColor(R.color.sticker_ink))
+            b.tvHeaderStatus.setTextColor(getColor(skin(R.color.sticker_ink)))
             b.cardPermissionFloater.visibility = View.VISIBLE
         }
+    }
+
+    /** Clawse twin of a Sticker Pop color or drawable (same name with "sticker" swapped for "calm"); other themes pass through. */
+    private fun skin(id: Int): Int {
+        if (!isCalm) return id
+        val twin = when (id) {
+            R.drawable.dot_green -> R.drawable.bg_calm_dot_on
+            R.drawable.dot_orange -> R.drawable.bg_calm_dot_off
+            else -> resources.getIdentifier(
+                resources.getResourceEntryName(id).replace("sticker", "calm"), resources.getResourceTypeName(id), packageName)
+        }
+        return if (twin != 0) twin else id
     }
 
     private fun updateLightModeCatUI() {
@@ -1463,16 +1486,16 @@ class MainActivity : AppCompatActivity() {
 
         if (isEquipped) {
             badgeView.visibility = View.VISIBLE
-            badgeView.setBackgroundResource(R.drawable.bg_sticker_cat_badge_equipped)
+            badgeView.setBackgroundResource(skin(R.drawable.bg_sticker_cat_badge_equipped))
             badgeView.setImageResource(R.drawable.ic_check_24)
-            badgeView.imageTintList = ColorStateList.valueOf(getColor(R.color.sticker_mint))
+            badgeView.imageTintList = ColorStateList.valueOf(getColor(skin(R.color.sticker_mint)))
         } else if (isUnlocked) {
             badgeView.visibility = View.GONE
         } else {
             badgeView.visibility = View.VISIBLE
-            badgeView.setBackgroundResource(R.drawable.bg_sticker_cat_badge_locked)
+            badgeView.setBackgroundResource(skin(R.drawable.bg_sticker_cat_badge_locked))
             badgeView.setImageResource(R.drawable.ic_sec_lock)
-            badgeView.imageTintList = ColorStateList.valueOf(getColor(R.color.sticker_ink))
+            badgeView.imageTintList = ColorStateList.valueOf(getColor(skin(R.color.sticker_ink)))
         }
     }
 
@@ -1492,7 +1515,7 @@ class MainActivity : AppCompatActivity() {
                 b.btnEquipOrUnlock.alpha = 1.0f
             }
             else -> {
-                b.btnEquipOrUnlock.text = "✨ Unlock $breedName"
+                b.btnEquipOrUnlock.text = "Unlock $breedName"
                 b.btnEquipOrUnlock.alpha = 1.0f
             }
         }
@@ -1510,11 +1533,11 @@ class MainActivity : AppCompatActivity() {
         } else {
             if (isUnlocked) {
                 val mins = (dataManager.getRemainingMaintenanceSeconds() / 60) + 1
-                b.tvGuardianStatus.text = "🔓 Unlocked by Parent/Partner (${mins}m remaining)"
+                b.tvGuardianStatus.text = "Unlocked by Parent/Partner (${mins}m remaining)"
                 b.btnSetGuardianPin.text = "Lock Now"
                 setLightSettingsLocked(false)
             } else {
-                b.tvGuardianStatus.text = "🔒 Locked by Guardian PIN"
+                b.tvGuardianStatus.text = "Locked by Guardian PIN"
                 b.btnSetGuardianPin.text = "Unlock (5m)"
                 setLightSettingsLocked(true)
             }
@@ -1541,7 +1564,11 @@ class MainActivity : AppCompatActivity() {
         applyGlassBlur(dialog)
 
         dialogView.findViewById<View>(
-            if (currentTheme == ScrollDataManager.UI_THEME_LIGHT) R.id.ivThemeCheckLight else R.id.ivThemeCheckDark
+            when (currentTheme) {
+                ScrollDataManager.UI_THEME_CALM -> R.id.ivThemeCheckCalm
+                ScrollDataManager.UI_THEME_LIGHT -> R.id.ivThemeCheckLight
+                else -> R.id.ivThemeCheckDark
+            }
         ).visibility = View.VISIBLE
 
         fun choose(chosenTheme: String) {
@@ -1551,6 +1578,7 @@ class MainActivity : AppCompatActivity() {
                 recreate()
             }
         }
+        dialogView.findViewById<View>(R.id.themeOptionCalm).setOnClickListener { choose(ScrollDataManager.UI_THEME_CALM) }
         dialogView.findViewById<View>(R.id.themeOptionLight).setOnClickListener { choose(ScrollDataManager.UI_THEME_LIGHT) }
         dialogView.findViewById<View>(R.id.themeOptionDark).setOnClickListener { choose(ScrollDataManager.UI_THEME_DARK) }
         dialogView.findViewById<View>(R.id.btnThemeCancel).setOnClickListener { dialog.dismiss() }
@@ -1567,9 +1595,9 @@ class MainActivity : AppCompatActivity() {
         // A linked child phone without a PIN used to fall through to the solo "schedule for tomorrow" paths,
         // so a child could raise the guardian's limits or switch apps off overnight.
         val msg = if (dataManager.isGuardianLockEnabled) {
-            "🔒 Locked by Guardian PIN. Tap 'Unlock (5m)' in Guardian section to make changes."
+            "Locked by Guardian PIN. Tap 'Unlock (5m)' in Guardian section to make changes."
         } else {
-            "🔒 Your guardian manages limits on this phone. They can change them from their Clawse app."
+            "Your guardian manages limits on this phone. They can change them from their Clawse app."
         }
         Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
         return true
@@ -1577,15 +1605,15 @@ class MainActivity : AppCompatActivity() {
 
     private fun getBreedDisplayName(theme: String): String {
         return when (theme) {
-            ScrollDataManager.THEME_TABBY, ScrollDataManager.THEME_BLACK -> "Tabby 🐈‍⬛"
-            ScrollDataManager.THEME_SATURN -> "Saturn 🐱"
-            ScrollDataManager.THEME_ROLEX -> "Rolex 🕶️"
-            ScrollDataManager.THEME_SALMON -> "Salmon ⚔️"
-            ScrollDataManager.THEME_KATRINA -> "Katrina 🌸"
-            ScrollDataManager.THEME_CASPER -> "Casper 👻"
-            ScrollDataManager.THEME_TONI -> "Toni 🥷"
-            ScrollDataManager.THEME_CYPHER -> "Cypher ⚡"
-            else -> "Ginger 🍊"
+            ScrollDataManager.THEME_TABBY, ScrollDataManager.THEME_BLACK -> "Tabby"
+            ScrollDataManager.THEME_SATURN -> "Saturn"
+            ScrollDataManager.THEME_ROLEX -> "Rolex"
+            ScrollDataManager.THEME_SALMON -> "Salmon"
+            ScrollDataManager.THEME_KATRINA -> "Katrina"
+            ScrollDataManager.THEME_CASPER -> "Casper"
+            ScrollDataManager.THEME_TONI -> "Toni"
+            ScrollDataManager.THEME_CYPHER -> "Cypher"
+            else -> "Ginger"
         }
     }
 
@@ -1921,7 +1949,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 Toast.makeText(this, "Linking to guardian phone...", Toast.LENGTH_SHORT).show()
                 GuardianLinkManager.claimLink(this, code, dataManager.childDeviceName) { ok, msg ->
-                    Toast.makeText(this, if (ok) "🛡️ $msg" else "Couldn't link: $msg", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, if (ok) "$msg" else "Couldn't link: $msg", Toast.LENGTH_LONG).show()
                     updateGuardianChildModeUI()
                     updateGuardianPhoneUI()
                     if (ok) onSaved?.invoke()
@@ -2029,7 +2057,7 @@ class MainActivity : AppCompatActivity() {
             }
             pairingListener?.remove()
             pairingListener = GuardianLinkManager.watchForPairing(code) { childName ->
-                Toast.makeText(this, "🛡️ Linked to ${childName.ifEmpty { "child phone" }}!", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Linked to ${childName.ifEmpty { "child phone" }}!", Toast.LENGTH_LONG).show()
                 progress.dismiss()
             }
         }
@@ -2110,7 +2138,7 @@ class MainActivity : AppCompatActivity() {
                 dataManager.unlockMaintenance(5)
                 updateGuardianUI()
                 updateStrictModeUI()
-                Toast.makeText(this, "🛡️ Guardian PIN set! Settings & uninstallation are now protected.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Guardian PIN set! Settings & uninstallation are now protected.", Toast.LENGTH_LONG).show()
                 requestDeviceAdmin()
             } else {
                 Toast.makeText(this, "PIN must be at least 4 digits!", Toast.LENGTH_SHORT).show()
@@ -2123,7 +2151,7 @@ class MainActivity : AppCompatActivity() {
             if (dataManager.verifyPin(inputPin)) {
                 dataManager.unlockMaintenance(5)
                 updateGuardianUI()
-                Toast.makeText(this, "🔓 Settings unlocked for 5 minutes.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Settings unlocked for 5 minutes.", Toast.LENGTH_SHORT).show()
             } else {
                 Toast.makeText(this, wrongPinMessage("Incorrect PIN!"), Toast.LENGTH_SHORT).show()
             }
@@ -2194,7 +2222,7 @@ class MainActivity : AppCompatActivity() {
             dataManager.maxDailyScrolls = newLimit
             dataManager.pendingMaxDailyScrolls = 0
             updateDashboard()
-            Toast.makeText(this, "Daily limit tightened to $newLimit reels! 👏", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Daily limit tightened to $newLimit reels!", Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -2209,7 +2237,7 @@ class MainActivity : AppCompatActivity() {
 
         // Solo Mode: Enforce 24-hour cooling-off (scheduled for tomorrow at midnight)
         val isReached = dataManager.isLimitReached()
-        val title = if (isReached) "🔒 Today's Limit Reached" else "🛑 24-Hour Cooling-Off"
+        val title = if (isReached) "Today's Limit Reached" else "24-Hour Cooling-Off"
         val message = if (isReached) {
             "You have already reached your limit of $currentLimit reels today!\n\nTo break the compulsive doomscrolling habit, you cannot increase your cap today.\n\nWould you like to schedule this increase ($newLimit reels) to take effect tomorrow at midnight (00:00)?"
         } else {
@@ -2287,8 +2315,8 @@ class MainActivity : AppCompatActivity() {
                     if (i < slides.size - 1) marginEnd = (6 * density).toInt()
                 }
                 layoutParams = lp
-                val activeDot = if (isLightMode) R.drawable.bg_sticker_dot_active else R.drawable.bg_onboarding_dot_active
-                val inactiveDot = if (isLightMode) R.drawable.bg_sticker_dot_inactive else R.drawable.bg_onboarding_dot_inactive
+                val activeDot = if (isLightMode) skin(R.drawable.bg_sticker_dot_active) else R.drawable.bg_onboarding_dot_active
+                val inactiveDot = if (isLightMode) skin(R.drawable.bg_sticker_dot_inactive) else R.drawable.bg_onboarding_dot_inactive
                 setBackgroundResource(if (i == 0) activeDot else inactiveDot)
             }
             layoutDots.addView(dot)
@@ -2298,8 +2326,8 @@ class MainActivity : AppCompatActivity() {
         fun updateDots(position: Int) {
             dots.forEachIndexed { index, dot ->
                 val params = dot.layoutParams
-                val activeDot = if (isLightMode) R.drawable.bg_sticker_dot_active else R.drawable.bg_onboarding_dot_active
-                val inactiveDot = if (isLightMode) R.drawable.bg_sticker_dot_inactive else R.drawable.bg_onboarding_dot_inactive
+                val activeDot = if (isLightMode) skin(R.drawable.bg_sticker_dot_active) else R.drawable.bg_onboarding_dot_active
+                val inactiveDot = if (isLightMode) skin(R.drawable.bg_sticker_dot_inactive) else R.drawable.bg_onboarding_dot_inactive
                 if (index == position) {
                     dot.setBackgroundResource(activeDot)
                     params.width = (24 * resources.displayMetrics.density).toInt()
@@ -2511,7 +2539,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 if (isOver && isAcc) {
-                    btnDone.text = "All Set! Enter Clawse 🐾"
+                    btnDone.text = "All Set! Enter Clawse"
                     btnDone.setBackgroundResource(R.drawable.bg_sticker_card_mint)
                     btnDone.setTextColor(getColor(R.color.sticker_ink))
                 } else {
@@ -2541,7 +2569,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 if (isOver && isAcc) {
-                    btnDone.text = "All Set! Enter Clawse 🐾"
+                    btnDone.text = "All Set! Enter Clawse"
                     (btnDone as? MaterialButton)?.backgroundTintList = ColorStateList.valueOf(getColor(R.color.accent_green))
                 } else {
                     btnDone.text = "Done / Go to Dashboard"
@@ -2604,7 +2632,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun showCatDrawerSheet() {
         val sheet = BottomSheetDialog(this)
-        val layoutRes = if (isLightMode) R.layout.sheet_cat_drawer_light else R.layout.sheet_cat_drawer
+        val layoutRes = when {
+            isCalm -> R.layout.sheet_cat_drawer_calm
+            isLightMode -> R.layout.sheet_cat_drawer_light
+            else -> R.layout.sheet_cat_drawer
+        }
         val sheetView = layoutInflater.inflate(layoutRes, null)
         sheet.setContentView(sheetView)
 
@@ -2648,7 +2680,7 @@ class MainActivity : AppCompatActivity() {
                 ScrollDataManager.THEME_SATURN -> Pair("Athletic pull-up champion doing reps on your feed.", "One more pull-up! Scroll and I growl!")
                 ScrollDataManager.THEME_ROLEX -> Pair("Checking the time so you don't scroll past midnight.", "Tick tock! Check the clock, scroll later.")
                 ScrollDataManager.THEME_SALMON -> Pair("Fishy alibi to break infinite reels.", "Smells like reel trouble... time for fresh air!")
-                ScrollDataManager.THEME_KATRINA -> Pair("Feisty calico knocking phones out of doomscrolls.", "Knocking that reel right off the table! 🐾")
+                ScrollDataManager.THEME_KATRINA -> Pair("Feisty calico knocking phones out of doomscrolls.", "Knocking that reel right off the table!")
                 ScrollDataManager.THEME_CASPER -> Pair("Quietly haunts your feed to guard your limits.", "Boo! Back to the real world, human.")
                 ScrollDataManager.THEME_TONI -> Pair("Stealth ninja cat slicing reels in silence.", "Swift ninja slice! Reel scrolling terminated.")
                 ScrollDataManager.THEME_CYPHER -> Pair("Cyber calico hacking into your scrolling loop.", "Access denied! Scrolling loop breached.")
@@ -2665,16 +2697,16 @@ class MainActivity : AppCompatActivity() {
 
             if (isEquipped) {
                 btnEquip?.text = if (isLightMode) "✓ $breedName's on duty" else "✓ ${breedName.uppercase()} ON DUTY"
-                btnEquip?.setBackgroundResource(if (isLightMode) R.drawable.bg_sticker_action_dark else R.drawable.bg_pixel_dark_btn_equipped)
-                btnEquip?.setTextColor(getColor(if (isLightMode) R.color.sticker_paper else R.color.pixel_dark_ink_bright))
+                btnEquip?.setBackgroundResource(if (isLightMode) skin(R.drawable.bg_sticker_action_dark) else R.drawable.bg_pixel_dark_btn_equipped)
+                btnEquip?.setTextColor(getColor(if (isLightMode) skin(R.color.sticker_paper) else R.color.pixel_dark_ink_bright))
             } else if (isUnlocked) {
-                btnEquip?.text = if (isLightMode) "Equip $breedName 🐾" else "EQUIP ${breedName.uppercase()} 🐾"
-                btnEquip?.setBackgroundResource(if (isLightMode) R.drawable.bg_sticker_pill_yellow else R.drawable.bg_pixel_dark_btn_action)
-                btnEquip?.setTextColor(getColor(if (isLightMode) R.color.sticker_ink else R.color.pixel_dark_awning_yellow))
+                btnEquip?.text = if (isLightMode) "Equip $breedName" else "EQUIP ${breedName.uppercase()}"
+                btnEquip?.setBackgroundResource(if (isLightMode) skin(R.drawable.bg_sticker_pill_yellow) else R.drawable.bg_pixel_dark_btn_action)
+                btnEquip?.setTextColor(getColor(if (isLightMode) skin(R.color.sticker_ink) else R.color.pixel_dark_awning_yellow))
             } else {
-                btnEquip?.text = if (isLightMode) "✨ Unlock $breedName" else "✨ UNLOCK ${breedName.uppercase()}"
-                btnEquip?.setBackgroundResource(if (isLightMode) R.drawable.bg_sticker_pill_yellow else R.drawable.bg_pixel_dark_btn_action)
-                btnEquip?.setTextColor(getColor(if (isLightMode) R.color.sticker_ink else R.color.pixel_dark_awning_yellow))
+                btnEquip?.text = if (isLightMode) "Unlock $breedName" else "UNLOCK ${breedName.uppercase()}"
+                btnEquip?.setBackgroundResource(if (isLightMode) skin(R.drawable.bg_sticker_pill_yellow) else R.drawable.bg_pixel_dark_btn_action)
+                btnEquip?.setTextColor(getColor(if (isLightMode) skin(R.color.sticker_ink) else R.color.pixel_dark_awning_yellow))
             }
         }
 
@@ -2747,11 +2779,11 @@ class MainActivity : AppCompatActivity() {
             val breedName = getBreedDisplayName(previewedTheme)
 
             if (isEquipped) {
-                Toast.makeText(this, "$breedName is already on duty! 🐾", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "$breedName is already on duty!", Toast.LENGTH_SHORT).show()
                 sheet.dismiss()
             } else if (isUnlocked) {
                 dataManager.kittyTheme = previewedTheme
-                Toast.makeText(this, "$breedName equipped! 🐾", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "$breedName equipped!", Toast.LENGTH_SHORT).show()
                 updateThemeChips()
                 updateEquipButtonState()
                 updateDrawerEquipButton()
@@ -2773,7 +2805,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun showMainMenuSheet() {
         val sheet = BottomSheetDialog(this)
-        val layoutRes = if (isLightMode) R.layout.sheet_main_menu_light else R.layout.sheet_main_menu
+        val layoutRes = when {
+            isCalm -> R.layout.sheet_main_menu_calm
+            isLightMode -> R.layout.sheet_main_menu_light
+            else -> R.layout.sheet_main_menu
+        }
         val sheetView = layoutInflater.inflate(layoutRes, null)
         sheet.setContentView(sheetView)
 
@@ -2820,7 +2856,11 @@ class MainActivity : AppCompatActivity() {
         val tvCurrentThemeValue = sheetView.findViewById<TextView>(R.id.tvCurrentThemeValue)
 
         val currentTheme = dataManager.getUiTheme()
-        tvCurrentThemeValue?.text = if (currentTheme == ScrollDataManager.UI_THEME_LIGHT) "Sticker Pop" else "8-Bit Arcade"
+        tvCurrentThemeValue?.text = when (currentTheme) {
+            ScrollDataManager.UI_THEME_CALM -> "Clawse"
+            ScrollDataManager.UI_THEME_LIGHT -> "Sticker Pop"
+            else -> "8-Bit Arcade"
+        }
 
         // Each row shows its current state, so the sheet answers "what is set?" without opening anything
         sheetView.findViewById<TextView>(R.id.tvMenuLimitValue)?.text = dataManager.maxDailyScrolls.toString()
@@ -2840,7 +2880,7 @@ class MainActivity : AppCompatActivity() {
         sheetView.findViewById<TextView>(R.id.tvMenuPermissionsValue)?.apply {
             text = if (missingPermissions == 0) "All set" else "$missingPermissions to fix"
             if (missingPermissions > 0) {
-                setTextColor(getColor(if (isLightMode) R.color.sticker_warn_text else R.color.pixel_dark_warn_text))
+                setTextColor(getColor(if (isLightMode) skin(R.color.sticker_warn_text) else R.color.pixel_dark_warn_text))
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
             }
         }
@@ -2892,7 +2932,7 @@ class MainActivity : AppCompatActivity() {
                             .show()
                     } else {
                         themedDialog()
-                            .setTitle("🛑 24-Hour Cooling-Off")
+                            .setTitle("24-Hour Cooling-Off")
                             .setMessage("To stop impulsive doomscrolling, turning off the Short-Form Button Hider cannot be done instantly during an active day.\n\nButtons will remain hidden for 24 hours and turn back on tomorrow at midnight (00:00).\n\nSchedule turning off for tomorrow?")
                             .setPositiveButton("Schedule for Tomorrow") { _, _ ->
                                 dataManager.isPendingDisableHideReels = true
@@ -3085,7 +3125,7 @@ class MainActivity : AppCompatActivity() {
         // Downtime is global for the child, so it leads the list; the rest are per-app.
         val items = (listOf("⏰ Downtime (bedtime, study)") +
             packages.map { ScrollDataManager.APP_NAMES.getValue(it) } +
-            listOf("➕ Link another phone", "Unlink a phone")).toTypedArray()
+            listOf("Link another phone", "Unlink a phone")).toTypedArray()
 
         themedDialog()
             .setTitle("Manage ${paired.childDeviceName.ifEmpty { "child phone" }}")
@@ -3203,19 +3243,19 @@ class MainActivity : AppCompatActivity() {
             llHideReelsRow?.visibility = View.VISIBLE
             when (packageName) {
                 ScrollDataManager.PKG_INSTAGRAM -> {
-                    tvHideReelsTitle?.text = "HIDE REELS BUTTON 🚫"
+                    tvHideReelsTitle?.text = "HIDE REELS BUTTON"
                     tvHideReelsDesc?.text = "Masks and blocks the Reels tab icon"
                 }
                 ScrollDataManager.PKG_YOUTUBE -> {
-                    tvHideReelsTitle?.text = "HIDE SHORTS BUTTON 🚫"
+                    tvHideReelsTitle?.text = "HIDE SHORTS BUTTON"
                     tvHideReelsDesc?.text = "Masks and blocks the Shorts tab icon"
                 }
                 ScrollDataManager.PKG_SNAPCHAT -> {
-                    tvHideReelsTitle?.text = "HIDE SPOTLIGHT BUTTON 🚫"
+                    tvHideReelsTitle?.text = "HIDE SPOTLIGHT BUTTON"
                     tvHideReelsDesc?.text = "Masks and blocks the Spotlight icon"
                 }
                 else -> {
-                    tvHideReelsTitle?.text = "HIDE VIDEO TAB 🚫"
+                    tvHideReelsTitle?.text = "HIDE VIDEO TAB"
                     tvHideReelsDesc?.text = "Masks and blocks the Video/Reels tab icon"
                 }
             }
@@ -3362,7 +3402,7 @@ class MainActivity : AppCompatActivity() {
                 GuardianLinkManager.pushChildAppLimits(childCode!!, updatedJson, null,
                     onSuccess = {
                         runOnUiThread {
-                            Toast.makeText(this, "🛡️ Updated $appName settings on child device!", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this, "Updated $appName settings on child device!", Toast.LENGTH_SHORT).show()
                             dialog.dismiss()
                             updateGuardianPhoneUI()
                         }
@@ -3412,7 +3452,7 @@ class MainActivity : AppCompatActivity() {
                     dataManager.setAppMonitoredImmediate(packageName, true)
                     dataManager.saveAppRule(newRule.copy(isEnabled = true))
                     syncAppSwitchUI(packageName, true)
-                    Toast.makeText(this, "$appName protection active immediately! 🛡️", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "$appName protection active immediately!", Toast.LENGTH_SHORT).show()
                     onSaved?.invoke()
                     dialog.dismiss()
                     updateDashboard()
@@ -3503,7 +3543,7 @@ class MainActivity : AppCompatActivity() {
             d.isActive() -> " (now)"
             else -> ""
         }
-        return "🌙 ${formatMinuteOfDay(d.startMinute)} - ${formatMinuteOfDay(d.endMinute)} · $days$now"
+        return "${formatMinuteOfDay(d.startMinute)} - ${formatMinuteOfDay(d.endMinute)} · $days$now"
     }
 
     /**
@@ -3541,7 +3581,7 @@ class MainActivity : AppCompatActivity() {
     private fun confirmRemoveDowntime(target: Downtime) {
         val guarded = dataManager.isGuardianLockEnabled || dataManager.isChildModeEnabled
         if (guarded && !dataManager.isMaintenanceModeActive()) {
-            Toast.makeText(this, "🔒 Ask your guardian to unlock settings to remove a downtime.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Ask your guardian to unlock settings to remove a downtime.", Toast.LENGTH_LONG).show()
             return
         }
         if (target.removeAtMidnight) return
@@ -3650,7 +3690,7 @@ class MainActivity : AppCompatActivity() {
                 dataManager.setAppMonitoredImmediate(pkg, true)
                 syncAppSwitchUI(pkg, true)
                 refreshAllRows()
-                Toast.makeText(this, "$appName protection active immediately! 🛡️", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "$appName protection active immediately!", Toast.LENGTH_SHORT).show()
             } else {
                 switchView.tag = "PROGRAMMATIC"
                 switchView.isChecked = true
