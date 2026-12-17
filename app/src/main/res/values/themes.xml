@@ -46,4 +46,19 @@
         <!-- M3 tints raised surfaces with colorPrimary (ink / amber), which turned the paper grey. -->
         <item name="elevationOverlayEnabled">false</item>
     </style>
+
+    <!-- Clawse (calm) dialog: neutral surface, ink text and buttons; day and night come from the calm colours. -->
+    <style name="ThemeOverlay.Clawse.Dialog.Calm" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/calm_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/calm_surface</item>
+        <item name="colorOnSurface">@color/calm_ink</item>
+        <item name="colorOnSurfaceVariant">@color/calm_ink_soft</item>
+        <item name="colorPrimary">@color/calm_ink</item>
+        <item name="android:textColorPrimary">@color/calm_ink</item>
+        <item name="android:textColorSecondary">@color/calm_ink_soft</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="android:fontFamily">@font/nunito</item>
+        <item name="fontFamily">@font/nunito</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Clawse.Dialog</item>
+    </style>
 </resources>

@@ -58,6 +58,7 @@ import com.antiscroller.kitty.overlay.KittyOverlayManager
 import com.antiscroller.kitty.audio.CatPurrSoundManager
 import com.antiscroller.kitty.service.KittyAccessibilityService
 import com.antiscroller.kitty.ui.PaywallBottomSheetDialog
+import com.antiscroller.kitty.ui.themedLayout
 import com.antiscroller.kitty.ui.ProgressHistoryBottomSheetDialog
 import com.antiscroller.kitty.ui.KittyCurtainView
 import com.antiscroller.kitty.worker.DailyResetWorker
@@ -145,7 +146,7 @@ class MainActivity : AppCompatActivity() {
             bindingLight = bLight
             setContentView(bLight.root)
 
-            val barColor = if (isCalm) R.color.calm_bg else R.color.sticker_bg
+            val barColor = if (isCalm) R.color.calm_bg else skin(R.color.sticker_bg)
             window.statusBarColor = ContextCompat.getColor(this, barColor)
             window.navigationBarColor = ContextCompat.getColor(this, barColor)
             val insetsController = WindowCompat.getInsetsController(window, window.decorView)
@@ -307,7 +308,7 @@ class MainActivity : AppCompatActivity() {
     private fun updateStreakBadge(badge: TextView, upper: Boolean) {
         val days = dataManager.currentStreak
         val unit = if (days == 1) "day" else "days"
-        badge.text = "${if (isCalm) "" else "🔥 "}$days\n${if (upper) unit.uppercase() else "$unit clean"}"
+        badge.text = if (isCalm) "$days $unit clean" else "🔥 $days\n${if (upper) unit.uppercase() else "$unit clean"}"
         badge.contentDescription = "$days $unit clean streak. Opens streak rewards."
     }
 
@@ -1464,7 +1465,7 @@ class MainActivity : AppCompatActivity() {
         b.btnUnlockCosmeticsBanner.visibility = if (isUnlocked) View.GONE else View.VISIBLE
 
         b.heroCurtainView.applyTheme(previewedTheme)
-        b.heroCurtainView.setDropPercentage(0.42f, animate = false)
+        b.heroCurtainView.setDropPercentage(if (isCalm) 0.5f else 0.42f, animate = false)
 
         val equippedTheme = dataManager.kittyTheme
         updateLightCardBadge(b.badgeCatGinger, ScrollDataManager.THEME_GINGER, equippedTheme)
@@ -1477,7 +1478,21 @@ class MainActivity : AppCompatActivity() {
         updateLightCardBadge(b.badgeCatToni, ScrollDataManager.THEME_TONI, equippedTheme)
         updateLightCardBadge(b.badgeCatCypher, ScrollDataManager.THEME_CYPHER, equippedTheme)
 
+        if (isCalm) markCalmCatSelection(b)
         updateLightModeEquipState()
+    }
+
+    /** Clawse: the previewed cat's tile gets the ink outline; the rest stay plain. */
+    private fun markCalmCatSelection(b: ActivityMainLightBinding) {
+        listOf(
+            b.cardCatGinger to ScrollDataManager.THEME_GINGER, b.cardCatTabby to ScrollDataManager.THEME_TABBY,
+            b.cardCatSaturn to ScrollDataManager.THEME_SATURN, b.cardCatRolex to ScrollDataManager.THEME_ROLEX,
+            b.cardCatSalmon to ScrollDataManager.THEME_SALMON, b.cardCatKatrina to ScrollDataManager.THEME_KATRINA,
+            b.cardCatCasper to ScrollDataManager.THEME_CASPER, b.cardCatToni to ScrollDataManager.THEME_TONI,
+            b.cardCatCypher to ScrollDataManager.THEME_CYPHER,
+        ).forEach { (card, theme) ->
+            card.setBackgroundResource(if (previewedTheme == theme) R.drawable.bg_calm_cat_selected else R.drawable.bg_calm_card_paper)
+        }
     }
 
     private fun updateLightCardBadge(badgeView: ImageView, breedTheme: String, equippedTheme: String) {
@@ -1557,7 +1572,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showThemeSelectionDialog() {
-        val layoutRes = if (isLightMode) R.layout.dialog_theme_picker_light else R.layout.dialog_theme_picker
+        val layoutRes = themedLayout(this, R.layout.dialog_theme_picker_light, R.layout.dialog_theme_picker)
         val dialogView = layoutInflater.inflate(layoutRes, null)
         val currentTheme = dataManager.getUiTheme()
         val dialog = themedDialog().setView(dialogView).create()
@@ -1588,7 +1603,11 @@ class MainActivity : AppCompatActivity() {
     /** Alert dialog styled to the active app theme (cream/ink or dark/amber), never bare Material. */
     private fun themedDialog(): MaterialAlertDialogBuilder =
         MaterialAlertDialogBuilder(this,
-            if (isLightMode) R.style.ThemeOverlay_Clawse_Dialog_Light else R.style.ThemeOverlay_Clawse_Dialog_Pixel)
+            when {
+                isCalm -> R.style.ThemeOverlay_Clawse_Dialog_Calm
+                isLightMode -> R.style.ThemeOverlay_Clawse_Dialog_Light
+                else -> R.style.ThemeOverlay_Clawse_Dialog_Pixel
+            })
 
     private fun checkGuardianLocked(): Boolean {
         if (!dataManager.isLooseningLocked()) return false
@@ -1826,7 +1845,7 @@ class MainActivity : AppCompatActivity() {
         dataManager.guardianLinkCode.isNotEmpty() || dataManager.guardianAlertEndpoint.isNotEmpty()
 
     private fun showGuardianRoleChooserDialog() {
-        val layoutRes = if (isLightMode) R.layout.dialog_guardian_role_light else R.layout.dialog_guardian_role
+        val layoutRes = themedLayout(this, R.layout.dialog_guardian_role_light, R.layout.dialog_guardian_role)
         val dialogView = layoutInflater.inflate(layoutRes, null)
         val btnGuardian = dialogView.findViewById<View>(R.id.btnRoleGuardian)
         val btnChild = dialogView.findViewById<View>(R.id.btnRoleChild)
@@ -2294,7 +2313,7 @@ class MainActivity : AppCompatActivity() {
             )
         )
 
-        val layoutRes = if (isLightMode) R.layout.dialog_onboarding_light else R.layout.dialog_onboarding
+        val layoutRes = themedLayout(this, R.layout.dialog_onboarding_light, R.layout.dialog_onboarding)
         val dialogView = layoutInflater.inflate(layoutRes, null)
         val displayWidth = resources.displayMetrics.widthPixels
         val density = resources.displayMetrics.density
@@ -2355,7 +2374,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SlideViewHolder {
-                val slideLayout = if (isLightMode) R.layout.item_onboarding_slide_light else R.layout.item_onboarding_slide
+                val slideLayout = themedLayout(this@MainActivity, R.layout.item_onboarding_slide_light, R.layout.item_onboarding_slide)
                 val v = layoutInflater.inflate(slideLayout, parent, false)
                 v.layoutParams = ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -2428,7 +2447,7 @@ class MainActivity : AppCompatActivity() {
         if (initialSetupDialog?.isShowing == true) return
         if (dataManager.isInitialSetupDone) return
 
-        val layoutRes = if (isLightMode) R.layout.dialog_initial_setup_light else R.layout.dialog_initial_setup
+        val layoutRes = themedLayout(this, R.layout.dialog_initial_setup_light, R.layout.dialog_initial_setup)
         val dialogView = layoutInflater.inflate(layoutRes, null)
         val displayWidth = resources.displayMetrics.widthPixels
         val density = resources.displayMetrics.density
@@ -2501,7 +2520,7 @@ class MainActivity : AppCompatActivity() {
     private fun showPermissionSetupDialog() {
         if (permissionSetupDialog?.isShowing == true) return
 
-        val layoutRes = if (isLightMode) R.layout.dialog_permission_setup_light else R.layout.dialog_permission_setup
+        val layoutRes = themedLayout(this, R.layout.dialog_permission_setup_light, R.layout.dialog_permission_setup)
         val dialogView = layoutInflater.inflate(layoutRes, null)
         val btnClose = dialogView.findViewById<android.widget.ImageView>(R.id.btnClosePermDialog)
         val btnSetupOverlay = dialogView.findViewById<TextView>(R.id.btnSetupOverlay)
@@ -2516,36 +2535,36 @@ class MainActivity : AppCompatActivity() {
             if (isLightMode) {
                 if (isOver) {
                     btnSetupOverlay.text = "Granted ✓"
-                    btnSetupOverlay.setBackgroundResource(R.drawable.bg_sticker_btn_pill_mint)
-                    btnSetupOverlay.setTextColor(getColor(R.color.sticker_ink))
+                    btnSetupOverlay.setBackgroundResource(skin(R.drawable.bg_sticker_btn_pill_mint))
+                    btnSetupOverlay.setTextColor(getColor(skin(R.color.sticker_ink)))
                     btnSetupOverlay.isEnabled = false
                 } else {
                     btnSetupOverlay.text = "Enable"
-                    btnSetupOverlay.setBackgroundResource(R.drawable.bg_sticker_card_yellow)
-                    btnSetupOverlay.setTextColor(getColor(R.color.sticker_ink))
+                    btnSetupOverlay.setBackgroundResource(skin(R.drawable.bg_sticker_card_yellow))
+                    btnSetupOverlay.setTextColor(getColor(skin(R.color.sticker_ink)))
                     btnSetupOverlay.isEnabled = true
                 }
 
                 if (isAcc) {
                     btnSetupAccessibility.text = "Granted ✓"
-                    btnSetupAccessibility.setBackgroundResource(R.drawable.bg_sticker_btn_pill_mint)
-                    btnSetupAccessibility.setTextColor(getColor(R.color.sticker_ink))
+                    btnSetupAccessibility.setBackgroundResource(skin(R.drawable.bg_sticker_btn_pill_mint))
+                    btnSetupAccessibility.setTextColor(getColor(skin(R.color.sticker_ink)))
                     btnSetupAccessibility.isEnabled = false
                 } else {
                     btnSetupAccessibility.text = "Enable"
-                    btnSetupAccessibility.setBackgroundResource(R.drawable.bg_sticker_card_yellow)
-                    btnSetupAccessibility.setTextColor(getColor(R.color.sticker_ink))
+                    btnSetupAccessibility.setBackgroundResource(skin(R.drawable.bg_sticker_card_yellow))
+                    btnSetupAccessibility.setTextColor(getColor(skin(R.color.sticker_ink)))
                     btnSetupAccessibility.isEnabled = true
                 }
 
                 if (isOver && isAcc) {
                     btnDone.text = "All Set! Enter Clawse"
-                    btnDone.setBackgroundResource(R.drawable.bg_sticker_card_mint)
-                    btnDone.setTextColor(getColor(R.color.sticker_ink))
+                    btnDone.setBackgroundResource(skin(R.drawable.bg_sticker_card_mint))
+                    btnDone.setTextColor(getColor(skin(R.color.sticker_ink)))
                 } else {
                     btnDone.text = "Done / Go to Dashboard"
-                    btnDone.setBackgroundResource(R.drawable.bg_sticker_action_dark)
-                    btnDone.setTextColor(getColor(R.color.sticker_paper))
+                    btnDone.setBackgroundResource(skin(R.drawable.bg_sticker_action_dark))
+                    btnDone.setTextColor(getColor(skin(R.color.sticker_paper)))
                 }
             } else {
                 if (isOver) {
@@ -2968,7 +2987,7 @@ class MainActivity : AppCompatActivity() {
 
     /** [onSave] set: the guardian is choosing a limit for a child phone, so it's pushed there instead of applied here. */
     private fun showChangeLimitDialog(onSave: ((Int) -> Unit)? = null) {
-        val layoutRes = if (isLightMode) R.layout.dialog_change_limit_light else R.layout.dialog_change_limit
+        val layoutRes = themedLayout(this, R.layout.dialog_change_limit_light, R.layout.dialog_change_limit)
         val dialogView = layoutInflater.inflate(layoutRes, null)
         val etLimit = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.etChangeLimit)
         val btnSave = dialogView.findViewById<TextView>(R.id.btnSaveChangeLimit)
@@ -3209,7 +3228,7 @@ class MainActivity : AppCompatActivity() {
 
         val appName = ScrollDataManager.APP_NAMES[packageName] ?: packageName
 
-        val layoutRes = if (isLightMode) R.layout.dialog_app_rule_config_light else R.layout.dialog_app_rule_config
+        val layoutRes = themedLayout(this, R.layout.dialog_app_rule_config_light, R.layout.dialog_app_rule_config)
         val dialogView = layoutInflater.inflate(layoutRes, null)
 
         val tvTitle = dialogView.findViewById<TextView>(R.id.tvAppRuleTitle)
@@ -3290,8 +3309,8 @@ class MainActivity : AppCompatActivity() {
         fun updateModeUI() {
             if (currentMode == ScrollDataManager.AppRule.MODE_REELS) {
                 if (isLightMode) {
-                    btnModeReels.setBackgroundResource(R.drawable.bg_sticker_card_yellow)
-                    btnModeTime.setBackgroundResource(R.drawable.bg_sticker_card_paper)
+                    btnModeReels.setBackgroundResource(skin(R.drawable.bg_sticker_card_yellow))
+                    btnModeTime.setBackgroundResource(skin(R.drawable.bg_sticker_card_paper))
                 } else {
                     btnModeReels.setBackgroundResource(R.drawable.bg_pixel_dark_btn_action)
                     btnModeReels.setTextColor(getColor(R.color.pixel_dark_bg))
@@ -3304,8 +3323,8 @@ class MainActivity : AppCompatActivity() {
             } else {
                 limitBox.visibility = View.VISIBLE
                 if (isLightMode) {
-                    btnModeReels.setBackgroundResource(R.drawable.bg_sticker_card_paper)
-                    btnModeTime.setBackgroundResource(R.drawable.bg_sticker_card_yellow)
+                    btnModeReels.setBackgroundResource(skin(R.drawable.bg_sticker_card_paper))
+                    btnModeTime.setBackgroundResource(skin(R.drawable.bg_sticker_card_yellow))
                     tvLimitLabel.text = "DAILY TIME LIMIT (MINUTES)"
                 } else {
                     btnModeReels.setBackgroundResource(R.drawable.bg_pixel_dark_btn_secondary)
@@ -3623,7 +3642,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showTargetAppsAndFoundationsDialog() {
-        val layoutRes = if (isLightMode) R.layout.dialog_target_apps_light else R.layout.dialog_target_apps
+        val layoutRes = themedLayout(this, R.layout.dialog_target_apps_light, R.layout.dialog_target_apps)
         val dialogView = layoutInflater.inflate(layoutRes, null)
 
         class AppRow(val pkg: String, val switchView: android.widget.CompoundButton, val tvSub: TextView, val tvStatus: TextView, val btnConfig: View)

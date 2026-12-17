@@ -63,7 +63,7 @@ class PaywallBottomSheetDialog : BottomSheetDialogFragment() {
     ): View {
         dataManager = ScrollDataManager.getInstance(requireContext())
         // Both layouts share ids and view types, so one binding class binds either
-        val layoutRes = if (isLightMode) R.layout.dialog_paywall_light else R.layout.dialog_paywall
+        val layoutRes = themedLayout(requireContext(), R.layout.dialog_paywall_light, R.layout.dialog_paywall)
         _binding = DialogPaywallBinding.bind(inflater.inflate(layoutRes, container, false))
         return binding.root
     }
@@ -153,7 +153,7 @@ class PaywallBottomSheetDialog : BottomSheetDialogFragment() {
 
     private fun showRedeemPromoDialog() {
         val context = requireContext()
-        val layoutRes = if (isLightMode) R.layout.dialog_redeem_promo_light else R.layout.dialog_redeem_promo
+        val layoutRes = themedLayout(requireContext(), R.layout.dialog_redeem_promo_light, R.layout.dialog_redeem_promo)
         val view = layoutInflater.inflate(layoutRes, null)
         val deviceId = dataManager.promoDeviceId
         val etKey = view.findViewById<EditText>(R.id.etPromoKey)

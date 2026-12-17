@@ -87,4 +87,6 @@
     <color name="calm_progress_fill">#261C1B1F</color>
     <color name="calm_bg_clear">#00F7F6F3</color>
     <color name="calm_bg_mid">#B3F7F6F3</color>
+    <color name="calm_mint_dark">#1C1B1F</color>
+    <color name="calm_pink">#1C1B1F</color>
 </resources>

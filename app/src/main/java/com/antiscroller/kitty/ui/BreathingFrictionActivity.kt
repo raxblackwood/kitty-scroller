@@ -52,7 +52,7 @@ class BreathingFrictionActivity : AppCompatActivity() {
         dataManager = ScrollDataManager.getInstance(this)
         isLightMode = dataManager.getUiTheme() != ScrollDataManager.UI_THEME_DARK
 
-        val layoutRes = if (isLightMode) R.layout.activity_breathing_friction_light else R.layout.activity_breathing_friction
+        val layoutRes = themedLayout(this, R.layout.activity_breathing_friction_light, R.layout.activity_breathing_friction)
         setContentView(layoutRes)
 
         val bgColor = ContextCompat.getColor(this, if (isLightMode) R.color.sticker_bg else R.color.pixel_dark_bg)

@@ -19,6 +19,7 @@ class ProgressHistoryBottomSheetDialog : BottomSheetDialogFragment() {
 
     private lateinit var dataManager: ScrollDataManager
     private var isLightMode: Boolean = false
+    private var isCalm: Boolean = false
 
     private lateinit var tvStatDaysUnderBudget: TextView
     private lateinit var tvStatDailyAvg: TextView
@@ -45,8 +46,9 @@ class ProgressHistoryBottomSheetDialog : BottomSheetDialogFragment() {
         val context = requireContext()
         dataManager = ScrollDataManager.getInstance(context)
         isLightMode = (dataManager.getUiTheme() != ScrollDataManager.UI_THEME_DARK)
+        isCalm = (dataManager.getUiTheme() == ScrollDataManager.UI_THEME_CALM)
 
-        val layoutRes = if (isLightMode) R.layout.dialog_progress_history_light else R.layout.dialog_progress_history
+        val layoutRes = themedLayout(context, R.layout.dialog_progress_history_light, R.layout.dialog_progress_history)
         val view = inflater.inflate(layoutRes, container, false)
 
         tvStatDaysUnderBudget = view.findViewById(R.id.tvStatDaysUnderBudget)
@@ -72,6 +74,7 @@ class ProgressHistoryBottomSheetDialog : BottomSheetDialogFragment() {
 
         // Configure theme on chart
         chartDailyBars.isLightMode = isLightMode
+        chartDailyBars.isCalm = isCalm
 
         // Fetch past 7 days for the weekly chart
         val history = dataManager.getDailyHistory(7)
@@ -111,8 +114,8 @@ class ProgressHistoryBottomSheetDialog : BottomSheetDialogFragment() {
         tvSelectedDayTitle.text = title
         tvSelectedDaySubtitle.text = "${item.count} of ${item.limit} reels watched (${item.dateString})"
 
-        val greenColor = if (isLightMode) Color.parseColor("#0B6B45") else context.getColor(R.color.accent_green)
-        val alertColor = if (isLightMode) Color.parseColor("#C22215") else context.getColor(R.color.kitty_orange)
+        val greenColor = if (isCalm) context.getColor(R.color.calm_ink) else if (isLightMode) Color.parseColor("#0B6B45") else context.getColor(R.color.accent_green)
+        val alertColor = if (isCalm) context.getColor(R.color.calm_ink) else if (isLightMode) Color.parseColor("#C22215") else context.getColor(R.color.kitty_orange)
 
         when {
             item.count == 0 -> {
