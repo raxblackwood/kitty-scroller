@@ -65,6 +65,9 @@ Anti-doomscrolling Android app dropping an animated kitten curtain over Instagra
 
 
 ## 3. Milestones & Current Focus
+- Settings sheet regrouped (2026-12-17, branch `fm/clawse-v3-theme`, commit 5d3e8e2, pushed; builds, 54 unit tests pass; seen on the phone in Clawse Light: the sheet and the light Permissions pop-up; dark version of the sheet NOT re-seen):
+  - `sheet_main_menu_calm.xml` is rewritten with the same 19 ids. Order: the daily limit as a filled ink card (`bg_calm_card_ink`, inverted `bg_calm_pill_paper` Change button), then Limits (Apps watched, Downtime, Hide short-form buttons), Preferences (Cat purr sounds toggle, Theme), More (Permissions, Add home widget, How it works).
+  - The purr preview chips (`btnTestNormalPurr`, `btnTestAngryPurr`, `btnTestEndSound`) stay in a hidden container so the click handlers still bind. Rows that open something show a chevron. The Permissions value is a green "All set" or amber "n to fix" pill set in `showMainMenuSheet`.
 - Status colours and less text (2026-12-17, branch `fm/clawse-v3-theme`, commit c3c4055, pushed; builds, 54 unit tests pass; seen on the phone in dark mode: the new Permissions pop-up and the home screen; Settings row, chart and light mode NOT seen):
   - New semantic colours `calm_ok_*`, `calm_warn_*`, `calm_bad_*` (bg, ink, dot) in `values` and `values-night`, with pill drawables `bg_calm_status_ok/warn/bad`. They are used only where they mean something: granted, needs action, error.
   - Permissions pop-up is rewritten to the essentials: title, two rows (Display over apps, Accessibility) with a green Granted pill with a check or an amber Enable pill, a green "All set" button only when both are granted, and "Later" only when not. Home banner is amber and short; Active dot is green and the setup dot amber; equipped cat badge is green; streak flame is amber; Settings shows "All set" green and "n to fix" amber; the progress chart uses green, amber and rose.
