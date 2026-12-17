@@ -11,6 +11,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.graphics.Color
+import androidx.core.graphics.ColorUtils
+import com.google.android.material.color.MaterialColors
 import android.graphics.RenderEffect
 import android.app.TimePickerDialog
 import android.graphics.Shader
@@ -111,6 +114,19 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, "Allow notifications so guardian alerts can appear on this phone.", Toast.LENGTH_LONG).show()
             }
         }
+    private var onDeviceAdminGranted: (() -> Unit)? = null
+    private val deviceAdminLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            val then = onDeviceAdminGranted
+            onDeviceAdminGranted = null
+            updateStrictModeUI()
+            if (isDeviceAdminActive()) {
+                then?.invoke()
+            } else {
+                Toast.makeText(this, "Device Admin is needed so the home screen can't uninstall Clawse.", Toast.LENGTH_LONG).show()
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         dataManager = ScrollDataManager.getInstance(this)
@@ -361,7 +377,6 @@ class MainActivity : AppCompatActivity() {
         if (childConfigRegistration == null && dataManager.guardianLinkCode.isNotEmpty()) {
             childConfigRegistration = GuardianLinkManager.listenToChildLink(this)
         }
-        updateDeviceOwnerUI()
 
         if (!dataManager.isOnboardingCompleted) {
             showOnboardingCarousel()
@@ -435,88 +450,80 @@ class MainActivity : AppCompatActivity() {
     }
 
 
-    private fun handleDeviceAdminButtonClick() {
-        val adbCmd = "adb shell dpm set-device-owner " + packageName + "/com.antiscroller.kitty.admin.KittyAdminReceiver"
-        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        val clip = ClipData.newPlainText("Clawse ADB Command", adbCmd)
-        clipboard.setPrimaryClip(clip)
-        Toast.makeText(this, "ADB command copied to clipboard!", Toast.LENGTH_SHORT).show()
+    private fun isDeviceAdminActive(): Boolean =
+        try { devicePolicyManager.isAdminActive(adminComponent) } catch (_: Exception) { false }
 
+    /** With Device Admin on, Android itself refuses to uninstall Clawse from any launcher until admin is removed. */
+    private fun requestDeviceAdmin(onGranted: (() -> Unit)? = null) {
+        if (isDeviceAdminActive()) {
+            onGranted?.invoke()
+            return
+        }
+        onDeviceAdminGranted = onGranted
+        deviceAdminLauncher.launch(
+            Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+                .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, adminComponent)
+                .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, getString(R.string.device_admin_description))
+        )
+    }
+
+    private fun updateStrictModeUI() {
+        val on = dataManager.isStrictModeEnabled
+        val switch = bindingDark?.switchStrictMode ?: bindingLight?.switchStrictMode ?: return
+        val status = bindingDark?.tvStrictModeStatus ?: bindingLight?.tvStrictModeStatus ?: return
+        switch.tag = "PROGRAMMATIC"
+        switch.isChecked = on
+        switch.tag = null
+        status.text = when {
+            on && dataManager.isGuardianLockEnabled -> "On. Your Guardian PIN takes priority."
+            on -> "On. Removal opens 5:50 to 6:00 AM."
+            else -> "Uninstall only from 5:50 to 6:00 AM."
+        }
+    }
+
+    private fun promptStrictMode(declineLabel: String) {
         themedDialog()
-            .setTitle("Hardcore Un-uninstallable Mode")
+            .setTitle("Turn on Strict Mode?")
             .setMessage(
-                "Command copied to clipboard!\n\n" +
-                "To activate OS-level uninstallation block via ADB:\n\n" +
-                "1. Connect phone to PC with USB Debugging enabled.\n" +
-                "2. Run in terminal:\n" + adbCmd + "\n\n" +
-                "Note: Ensure no other secondary work profiles exist before running."
+                "Clawse can then only be uninstalled, force stopped or switched off between 5:50 and 6:00 AM.\n\n" +
+                "It also turns on Device Admin, so the home screen can't uninstall it.\n\n" +
+                "You can only turn Strict Mode off in that same window."
             )
-            .setPositiveButton("Got It", null)
+            .setPositiveButton("Turn on") { _, _ ->
+                requestDeviceAdmin {
+                    dataManager.isStrictModeEnabled = true
+                    updateStrictModeUI()
+                    Toast.makeText(this, "🔒 Strict Mode on. Removal opens 5:50 to 6:00 AM.", Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton(declineLabel, null)
             .show()
     }
 
-    private fun updateDeviceOwnerUI() {
-        val isAdminActive = try {
-            devicePolicyManager.isAdminActive(adminComponent)
-        } catch (e: Exception) {
-            false
-        }
+    /** Offered once during first setup, after accessibility is on (Strict Mode does nothing without it). */
+    private fun maybeOfferStrictModeAfterSetup() {
+        if (dataManager.isStrictModeOffered || dataManager.isStrictModeEnabled) return
+        if (!isAccessibilityServiceEnabled(KittyAccessibilityService::class.java)) return
+        dataManager.isStrictModeOffered = true
+        promptStrictMode("Not now")
+    }
 
-        val isDeviceOwner = try {
-            devicePolicyManager.isDeviceOwnerApp(packageName)
-        } catch (e: Exception) {
-            false
-        }
-
-        val bDark = bindingDark
-        if (bDark != null) {
-            if (isDeviceOwner) {
-                bDark.tvDeviceOwnerStatus.text = "Active (OS-Level Uninstall Blocked)"
-                bDark.tvDeviceOwnerStatus.setTextColor(getColor(R.color.pixel_dark_accent_mint))
-                bDark.btnDeviceOwnerAdb.text = "Active ✅"
-                bDark.btnDeviceOwnerAdb.isEnabled = false
-                bDark.btnDeviceOwnerAdb.alpha = 0.7f
-            } else if (isAdminActive) {
-                bDark.tvDeviceOwnerStatus.text = "Device Admin Active (Anti-Uninstall Guarded)"
-                bDark.tvDeviceOwnerStatus.setTextColor(getColor(R.color.pixel_dark_accent_mint))
-                bDark.btnDeviceOwnerAdb.text = "Active 🛡️"
-                bDark.btnDeviceOwnerAdb.isEnabled = true
-                bDark.btnDeviceOwnerAdb.alpha = 1.0f
+    private fun setupStrictModeSwitch(switch: android.widget.CompoundButton) {
+        updateStrictModeUI()
+        switch.setOnCheckedChangeListener { _, isChecked ->
+            if (switch.tag == "PROGRAMMATIC") return@setOnCheckedChangeListener
+            updateStrictModeUI() // snap back; the dialogs below decide
+            if (isChecked) {
+                promptStrictMode("Cancel")
+            } else if (ScrollDataManager.isUninstallWindowOpen() || dataManager.isMaintenanceModeActive()) {
+                dataManager.isStrictModeEnabled = false
+                updateStrictModeUI()
+                Toast.makeText(this, "Strict Mode off.", Toast.LENGTH_SHORT).show()
             } else {
-                bDark.tvDeviceOwnerStatus.text = "Blocks uninstalling from home screen."
-                bDark.tvDeviceOwnerStatus.setTextColor(getColor(R.color.pixel_dark_ink_muted))
-                bDark.btnDeviceOwnerAdb.text = "Activate Anti-Uninstall"
-                bDark.btnDeviceOwnerAdb.isEnabled = true
-                bDark.btnDeviceOwnerAdb.alpha = 1.0f
-            }
-        }
-
-        val bLight = bindingLight
-        if (bLight != null) {
-            if (isDeviceOwner) {
-                bLight.btnDeviceOwnerAdb.text = "Active ✅"
-                bLight.btnDeviceOwnerAdb.isEnabled = false
-                bLight.btnDeviceOwnerAdb.alpha = 0.7f
-            } else if (isAdminActive) {
-                bLight.btnDeviceOwnerAdb.text = "Active 🛡️"
-                bLight.btnDeviceOwnerAdb.isEnabled = true
-                bLight.btnDeviceOwnerAdb.alpha = 1.0f
-            } else {
-                bLight.btnDeviceOwnerAdb.text = "Enable"
-                bLight.btnDeviceOwnerAdb.isEnabled = true
-                bLight.btnDeviceOwnerAdb.alpha = 1.0f
-            }
-        }
-
-        if (isDeviceOwner) {
-            try {
-                devicePolicyManager.setUninstallBlocked(adminComponent, packageName, true)
-            } catch (e: Exception) {
-                // Ignore if not allowed
+                Toast.makeText(this, "Strict Mode can only be turned off between 5:50 and 6:00 AM.", Toast.LENGTH_LONG).show()
             }
         }
     }
-
 
     // -------------------------------------------------------------------------
 
@@ -594,7 +601,7 @@ class MainActivity : AppCompatActivity() {
             sway.start()
         }
 
-        // Setup 3 Protection panels (PIN Security & Daily Limit, Guardian Alerts, Device Owner)
+        // Protection panels: PIN Security & Daily Limit, Guardian Alerts, Strict Mode
         b.etCustomLimit.setText(dataManager.maxDailyScrolls.toString())
         b.tvCurrentLimitLabel.text = "Active Cap: ${dataManager.maxDailyScrolls} Reels / day"
 
@@ -655,9 +662,6 @@ class MainActivity : AppCompatActivity() {
         b.btnGuardianPairAnother.setOnClickListener {
             showPairChildPhoneDialog()
         }
-        b.btnUnlinkChildPhone.setOnClickListener {
-            showUnlinkChildPhoneDialog()
-        }
         b.btnSendTestGuardianAlert.setOnClickListener {
             sendTestGuardianAlert()
         }
@@ -665,32 +669,10 @@ class MainActivity : AppCompatActivity() {
             showUnlinkFromGuardianDialog()
         }
 
-        b.btnDeviceOwnerAdb.setOnClickListener {
-            handleDeviceAdminButtonClick()
-        }
-
-        // Cat Purr Audio Settings
-        b.switchPurrSound.isChecked = dataManager.isPurrSoundEnabled
-        b.switchPurrSound.setOnCheckedChangeListener { _, isChecked ->
-            dataManager.isPurrSoundEnabled = isChecked
-            Toast.makeText(
-                this,
-                if (isChecked) "Cat purr audio enabled" else "Cat purr audio disabled",
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-        b.btnTestNormalPurr.setOnClickListener {
-            purrSoundManager.playNormalPurr()
-            Toast.makeText(this, "Playing 50% gentle purr preview", Toast.LENGTH_SHORT).show()
-        }
-        b.btnTestAngryPurr.setOnClickListener {
-            purrSoundManager.playAngryPurr()
-            Toast.makeText(this, "Playing 75% angry growl preview", Toast.LENGTH_SHORT).show()
-        }
+        setupStrictModeSwitch(b.switchStrictMode)
 
         setupDarkAppSwitches()
         updateDarkGuardianUI()
-        updateDeviceOwnerUI()
         updateGuardianChildModeUI()
     }
 
@@ -1357,9 +1339,6 @@ class MainActivity : AppCompatActivity() {
         b.btnGuardianPairAnother.setOnClickListener {
             showPairChildPhoneDialog()
         }
-        b.btnUnlinkChildPhone.setOnClickListener {
-            showUnlinkChildPhoneDialog()
-        }
         b.btnSendTestGuardianAlert.setOnClickListener {
             sendTestGuardianAlert()
         }
@@ -1367,28 +1346,7 @@ class MainActivity : AppCompatActivity() {
             showUnlinkFromGuardianDialog()
         }
 
-                b.btnDeviceOwnerAdb.setOnClickListener {
-            handleDeviceAdminButtonClick()
-        }
-
-        // Cat Purr Audio Settings
-        b.switchPurrSound.isChecked = dataManager.isPurrSoundEnabled
-        b.switchPurrSound.setOnCheckedChangeListener { _, isChecked ->
-            dataManager.isPurrSoundEnabled = isChecked
-            Toast.makeText(
-                this,
-                if (isChecked) "Cat purr audio enabled" else "Cat purr audio disabled",
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-        b.btnTestNormalPurr.setOnClickListener {
-            purrSoundManager.playNormalPurr()
-            Toast.makeText(this, "Playing 50% gentle purr preview", Toast.LENGTH_SHORT).show()
-        }
-        b.btnTestAngryPurr.setOnClickListener {
-            purrSoundManager.playAngryPurr()
-            Toast.makeText(this, "Playing 75% angry growl preview", Toast.LENGTH_SHORT).show()
-        }
+        setupStrictModeSwitch(b.switchStrictMode)
 
         b.btnUnlockCosmeticsBanner.setOnClickListener {
             showPaywallDialog()
@@ -1689,6 +1647,8 @@ class MainActivity : AppCompatActivity() {
                 bottomContainer.addView(guardianCard)
             }
         }
+        // The pixel hero card only has a 6dp top margin, which left the card touching it; make that gap 14dp.
+        topContainer.updatePadding(bottom = if (isGuardianMode && !isLightMode) (8 * resources.displayMetrics.density).toInt() else 0)
     }
 
     private fun updateGuardianViews(links: List<GuardianLinkManager.LinkStatus> = emptyList()) {
@@ -1701,154 +1661,89 @@ class MainActivity : AppCompatActivity() {
 
         adjustGuardianCardPosition(isGuardianMode)
 
-        // 1. Update Light Theme
-        bindingLight?.let { b ->
-            when {
-                isGuardianMode -> {
-                    b.tvGuardianCardTitle.text = "Guardian Mode"
-                    b.tvGuardianEndpointSummary.text = "Live surveillance & tamper alerts active."
-                    b.btnConfigGuardianEndpoint.visibility = View.GONE
-                    b.llChildModeDetails.visibility = View.GONE
-                    b.llGuardianModeDetails.visibility = View.VISIBLE
+        // Both themes share these ids, so one pass serves either layout. The pixel theme sets titles in caps.
+        val root = (bindingLight?.root ?: bindingDark?.root) ?: return
+        fun title(text: String) = if (isLightMode) text else text.uppercase()
+        val tvTitle = root.findViewById<TextView>(R.id.tvGuardianCardTitle)
+        val tvSummary = root.findViewById<TextView>(R.id.tvGuardianEndpointSummary)
+        val btnConfig = root.findViewById<TextView>(R.id.btnConfigGuardianEndpoint)
+        val btnShowCode = root.findViewById<TextView>(R.id.btnGuardianPairAnother)
+        val guardianDetails = root.findViewById<View>(R.id.llGuardianModeDetails)
+        val childDetails = root.findViewById<View>(R.id.llChildModeDetails)
 
-                    val paired = effectiveLinks.firstOrNull { it.isPaired }
-                    if (paired != null) {
-                        val name = paired.childDeviceName.ifEmpty { "Child Phone" }
-                        b.tvChildDeviceName.text = "$name (${GuardianLinkManager.formatCode(paired.code)})"
-                        val seen = paired.lastHeartbeat?.let {
-                            DateUtils.getRelativeTimeSpanString(it.time, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
-                        } ?: "never"
-                        b.tvChildStatusDot.text = statusLine(!paired.isOffline, if (paired.isOffline) "Offline · last check-in $seen" else "Active · last check-in $seen")
-                        b.tvChildStatusDot.setTextColor(getColor(R.color.sticker_ink))
+        btnShowCode.visibility = View.GONE
+        guardianDetails.visibility = View.GONE
+        childDetails.visibility = View.GONE
+        btnConfig.visibility = if (isGuardianMode) View.GONE else View.VISIBLE
 
-                        val count = paired.todayScrollCount
-                        val limit = if (paired.dailyLimit > 0) paired.dailyLimit else 100
-                        b.tvChildScrollCount.text = "$count / $limit reels today"
-                        val pct = if (limit > 0) ((count.toFloat() / limit) * 100).toInt().coerceIn(0, 100) else 0
-                        b.progressChildScroll.progress = pct
+        when {
+            isGuardianMode -> {
+                val paired = effectiveLinks.firstOrNull { it.isPaired }
+                if (paired == null) {
+                    val code = dataManager.guardianModeLinkCodes.firstOrNull().orEmpty()
+                    tvTitle.text = title("Guardian Mode")
+                    tvSummary.text = if (code.isNotEmpty()) "Waiting for a phone to enter ${GuardianLinkManager.formatCode(code)}" else "No phone linked yet."
+                    btnShowCode.visibility = View.VISIBLE
+                    return
+                }
+                val seen = paired.lastHeartbeat?.let {
+                    DateUtils.getRelativeTimeSpanString(it.time, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
+                } ?: "never"
+                tvTitle.text = title(paired.childDeviceName.ifEmpty { "Child phone" })
+                tvSummary.text = statusLine(!paired.isOffline, "${if (paired.isOffline) "Offline" else "Active"} · checked in $seen")
+                guardianDetails.visibility = View.VISIBLE
 
-                        if (count >= limit && limit > 0) {
-                            b.tvChildLimitBadge.text = "Limit Reached"
-                            b.tvChildLimitBadge.setBackgroundResource(R.drawable.bg_sticker_badge_limit_reached)
-                            b.tvChildLimitBadge.setTextColor(getColor(R.color.sticker_ink))
-                        } else {
-                            b.tvChildLimitBadge.text = "Within Budget"
-                            b.tvChildLimitBadge.setBackgroundResource(R.drawable.bg_sticker_active_pill)
-                            b.tvChildLimitBadge.setTextColor(getColor(R.color.sticker_ink))
-                        }
-                        b.btnGuardianPairAnother.text = "Link Another"
-                        b.btnGuardianManageChildLimits.visibility = View.VISIBLE
-                        b.btnGuardianManageChildLimits.setOnClickListener {
-                            showGuardianChildAppChooserDialog(paired)
-                        }
-                    } else {
-                        val activeCode = dataManager.guardianModeLinkCodes.firstOrNull() ?: ""
-                        b.tvChildDeviceName.text = if (activeCode.isNotEmpty()) "Pairing Code: ${GuardianLinkManager.formatCode(activeCode)}" else "No Phone Paired"
-                        b.tvChildStatusDot.text = "Waiting for child phone to link..."
-                        b.tvChildStatusDot.setTextColor(getColor(R.color.sticker_ink))
-                        b.tvChildLimitBadge.text = "Pending"
-                        b.tvChildLimitBadge.setBackgroundResource(R.drawable.bg_sticker_card_paper)
-                        b.tvChildLimitBadge.setTextColor(getColor(R.color.sticker_ink))
-                        b.tvChildScrollCount.text = "-- reels today"
-                        b.progressChildScroll.progress = 0
-                        b.btnGuardianPairAnother.text = "Show Code"
-                        b.btnGuardianManageChildLimits.visibility = View.GONE
+                val count = paired.todayScrollCount
+                val limit = if (paired.dailyLimit > 0) paired.dailyLimit else 100
+                root.findViewById<TextView>(R.id.tvChildScrollCount).text = "$count of $limit reels today"
+                root.findViewById<android.widget.ProgressBar>(R.id.progressChildScroll).progress =
+                    ((count.toFloat() / limit) * 100).toInt().coerceIn(0, 100)
+                root.findViewById<View>(R.id.tvChildLimitBadge).visibility = if (count >= limit) View.VISIBLE else View.GONE
+
+                root.findViewById<View>(R.id.btnGuardianChildLimit).setOnClickListener {
+                    showChangeLimitDialog { newLimit ->
+                        GuardianLinkManager.pushChildAppLimits(
+                            paired.code, dailyLimit = newLimit,
+                            onSuccess = { Toast.makeText(this, "Limit set to $newLimit reels on ${paired.childDeviceName.ifEmpty { "their phone" }}.", Toast.LENGTH_SHORT).show() },
+                            onError = { msg -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show() }
+                        )
                     }
                 }
-                isChildMode -> {
-                    b.tvGuardianCardTitle.text = "Protected Phone"
-                    b.tvGuardianEndpointSummary.text = "Linked to Guardian (${GuardianLinkManager.formatCode(dataManager.guardianLinkCode)})"
-                    b.btnConfigGuardianEndpoint.visibility = View.VISIBLE
-                    b.btnConfigGuardianEndpoint.text = "Change"
-                    b.llGuardianModeDetails.visibility = View.GONE
-                    b.llChildModeDetails.visibility = View.VISIBLE
-                    b.tvChildProtectedStatus.text = "● Protected · Scrolling & tamper alerts reporting to guardian."
-                    b.btnGuardianManageChildLimits.visibility = View.GONE
-                }
-                else -> {
-                    b.tvGuardianCardTitle.text = "Guardian Alerts"
-                    b.tvGuardianEndpointSummary.text = "A parent or partner gets a ping if Clawse is removed."
-                    b.btnConfigGuardianEndpoint.visibility = View.VISIBLE
-                    b.btnConfigGuardianEndpoint.text = "Link"
-                    b.llGuardianModeDetails.visibility = View.GONE
-                    b.llChildModeDetails.visibility = View.GONE
-                    b.btnGuardianManageChildLimits.visibility = View.GONE
+                root.findViewById<View>(R.id.btnGuardianChildReset).setOnClickListener { confirmResetChildToday(paired) }
+                root.findViewById<View>(R.id.btnGuardianManageChildLimits).setOnClickListener {
+                    showGuardianChildAppChooserDialog(paired)
                 }
             }
-        }
-
-        // 2. Update Pixel / Dark Theme
-        bindingDark?.let { b ->
-            when {
-                isGuardianMode -> {
-                    b.tvGuardianCardTitle.text = "GUARDIAN MODE"
-                    b.tvGuardianEndpointSummary.text = "Live surveillance & tamper alerts active."
-                    b.btnConfigGuardianEndpoint.visibility = View.GONE
-                    b.llChildModeDetails.visibility = View.GONE
-                    b.llGuardianModeDetails.visibility = View.VISIBLE
-
-                    val paired = effectiveLinks.firstOrNull { it.isPaired }
-                    if (paired != null) {
-                        val name = paired.childDeviceName.ifEmpty { "Child Phone" }
-                        b.tvChildDeviceName.text = "$name (${GuardianLinkManager.formatCode(paired.code)})"
-                        val seen = paired.lastHeartbeat?.let {
-                            DateUtils.getRelativeTimeSpanString(it.time, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
-                        } ?: "never"
-                        b.tvChildStatusDot.text = if (paired.isOffline) "● Offline · last check-in $seen" else "● Active · last check-in $seen"
-                        b.tvChildStatusDot.setTextColor(getColor(if (paired.isOffline) R.color.accent_red else R.color.accent_green))
-
-                        val count = paired.todayScrollCount
-                        val limit = if (paired.dailyLimit > 0) paired.dailyLimit else 100
-                        b.tvChildScrollCount.text = "$count / $limit reels today"
-                        val pct = if (limit > 0) ((count.toFloat() / limit) * 100).toInt().coerceIn(0, 100) else 0
-                        b.progressChildScroll.progress = pct
-
-                        if (count >= limit && limit > 0) {
-                            b.tvChildLimitBadge.text = "LIMIT REACHED"
-                            b.tvChildLimitBadge.setTextColor(getColor(R.color.accent_red))
-                        } else {
-                            b.tvChildLimitBadge.text = "WITHIN BUDGET"
-                            b.tvChildLimitBadge.setTextColor(getColor(R.color.secondary_light))
-                        }
-                        b.btnGuardianPairAnother.text = "Link Another"
-                        b.btnGuardianManageChildLimits.visibility = View.VISIBLE
-                        b.btnGuardianManageChildLimits.setOnClickListener {
-                            showGuardianChildAppChooserDialog(paired)
-                        }
-                    } else {
-                        val activeCode = dataManager.guardianModeLinkCodes.firstOrNull() ?: ""
-                        b.tvChildDeviceName.text = if (activeCode.isNotEmpty()) "CODE: ${GuardianLinkManager.formatCode(activeCode)}" else "NO PHONE PAIRED"
-                        b.tvChildStatusDot.text = "Waiting for child phone to link..."
-                        b.tvChildStatusDot.setTextColor(getColor(R.color.text_secondary))
-                        b.tvChildLimitBadge.text = "PENDING"
-                        b.tvChildLimitBadge.setTextColor(getColor(R.color.text_secondary))
-                        b.tvChildScrollCount.text = "-- reels today"
-                        b.progressChildScroll.progress = 0
-                        b.btnGuardianPairAnother.text = "Show Code"
-                        b.btnGuardianManageChildLimits.visibility = View.GONE
-                    }
-                }
-                isChildMode -> {
-                    b.tvGuardianCardTitle.text = "PROTECTED PHONE"
-                    b.tvGuardianEndpointSummary.text = "Linked to Guardian (${GuardianLinkManager.formatCode(dataManager.guardianLinkCode)})"
-                    b.btnConfigGuardianEndpoint.visibility = View.VISIBLE
-                    b.btnConfigGuardianEndpoint.text = "Change"
-                    b.llGuardianModeDetails.visibility = View.GONE
-                    b.llChildModeDetails.visibility = View.VISIBLE
-                    b.tvChildProtectedStatus.text = "● Protected · Scrolling & tamper alerts reporting to guardian."
-                    b.btnGuardianManageChildLimits.visibility = View.GONE
-                }
-                else -> {
-                    b.tvGuardianCardTitle.text = "GUARDIAN ALERTS"
-                    b.tvGuardianEndpointSummary.text = "A parent or partner gets a ping if Clawse is removed."
-                    b.btnConfigGuardianEndpoint.visibility = View.VISIBLE
-                    b.btnConfigGuardianEndpoint.text = "Link"
-                    b.llGuardianModeDetails.visibility = View.GONE
-                    b.llChildModeDetails.visibility = View.GONE
-                    b.btnGuardianManageChildLimits.visibility = View.GONE
-                }
+            isChildMode -> {
+                tvTitle.text = title("Protected Phone")
+                tvSummary.text = "Linked to guardian ${GuardianLinkManager.formatCode(dataManager.guardianLinkCode)}"
+                btnConfig.text = "Change"
+                childDetails.visibility = View.VISIBLE
+                root.findViewById<TextView>(R.id.tvChildProtectedStatus).text =
+                    "● Protected · Scrolling & tamper alerts reporting to guardian."
+            }
+            else -> {
+                tvTitle.text = title("Guardian Alerts")
+                tvSummary.text = "A parent or partner gets a ping if Clawse is removed."
+                btnConfig.text = "Link"
             }
         }
+    }
+
+    private fun confirmResetChildToday(paired: GuardianLinkManager.LinkStatus) {
+        val name = paired.childDeviceName.ifEmpty { "their phone" }
+        themedDialog()
+            .setTitle("Reset today's reels?")
+            .setMessage("$name goes back to 0 of ${if (paired.dailyLimit > 0) paired.dailyLimit else 100} reels for the rest of today.")
+            .setPositiveButton("Reset") { _, _ ->
+                GuardianLinkManager.pushChildAppLimits(
+                    paired.code, resetToday = true,
+                    onSuccess = { Toast.makeText(this, "Reset sent to $name.", Toast.LENGTH_SHORT).show() },
+                    onError = { msg -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show() }
+                )
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun sendTestGuardianAlert() {
@@ -1933,60 +1828,69 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showConfigureGuardianEndpointDialog(onSaved: (() -> Unit)? = null) {
+        // Views take the dialog's themed context: the activity theme is dark, so its text was white on Sticker Pop paper.
+        val builder = themedDialog()
+        val ctx = builder.context
+        val ink = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
+        val inkSoft = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY)
+        val font = androidx.core.content.res.ResourcesCompat.getFont(ctx, if (isLightMode) R.font.nunito else R.font.space_grotesk)
         // EditText backgrounds inset their text by about 4dp, so the container is 4dp narrower
         // than the dialog's 24dp text inset and labels add the 4dp back: everything lines up.
         val density = resources.displayMetrics.density
         val inset = (20 * density).toInt()
         val labelInset = (4 * density).toInt()
-        val layout = LinearLayout(this).apply {
+        val layout = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(inset, (8 * density).toInt(), inset, 0)
         }
 
-        val tvCodeLabel = TextView(this).apply {
+        val tvCodeLabel = TextView(ctx).apply {
             text = "Pairing code"
-            setTextColor(getColor(R.color.text_secondary))
+            setTextColor(inkSoft)
             textSize = 12f
             setPadding(labelInset, 0, 0, 0)
         }
-        val etCode = EditText(this).apply {
+        val etCode = EditText(ctx).apply {
             hint = "e.g. ABCD-2345"
             setText(GuardianLinkManager.formatCode(dataManager.guardianLinkCode))
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
         }
 
-        val tvEpLabel = TextView(this).apply {
+        val tvEpLabel = TextView(ctx).apply {
             text = "Advanced (optional): webhook or ntfy topic"
-            setTextColor(getColor(R.color.text_secondary))
+            setTextColor(inkSoft)
             textSize = 12f
             setPadding(labelInset, (16 * density).toInt(), 0, 0)
         }
-        val etEndpoint = EditText(this).apply {
+        val etEndpoint = EditText(ctx).apply {
             hint = "e.g. my-alerts-topic"
             setText(dataManager.guardianAlertEndpoint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
         }
 
-        val tvEpWarning = TextView(this).apply {
+        val tvEpWarning = TextView(ctx).apply {
             text = "A bare topic (no https://) posts via the public ntfy.sh service. " +
                 "Anyone who guesses or learns that topic name can read the alerts. " +
                 "Use a long random topic, or a full webhook URL you control."
-            setTextColor(getColor(R.color.text_secondary))
+            setTextColor(inkSoft)
             textSize = 11f
             setPadding(labelInset, (4 * density).toInt(), 0, 0)
         }
 
-        val tvDeviceLabel = TextView(this).apply {
+        val tvDeviceLabel = TextView(ctx).apply {
             text = "Name for this phone (shown to the guardian)"
-            setTextColor(getColor(R.color.text_secondary))
+            setTextColor(inkSoft)
             textSize = 12f
             setPadding(labelInset, (16 * density).toInt(), 0, 0)
         }
-        val etDeviceName = EditText(this).apply {
+        val etDeviceName = EditText(ctx).apply {
             hint = "e.g. Timmy's Phone"
             setText(dataManager.childDeviceName)
             inputType = InputType.TYPE_CLASS_TEXT
         }
+
+        listOf(tvCodeLabel, etCode, tvEpLabel, etEndpoint, tvEpWarning, tvDeviceLabel, etDeviceName).forEach { it.typeface = font }
+        listOf(etCode, etEndpoint, etDeviceName).forEach { it.setTextColor(ink); it.setHintTextColor(ColorUtils.setAlphaComponent(inkSoft, 0x99)) }
 
         layout.addView(tvCodeLabel)
         layout.addView(etCode)
@@ -1996,9 +1900,9 @@ class MainActivity : AppCompatActivity() {
         layout.addView(etEndpoint)
         layout.addView(tvEpWarning)
 
-        themedDialog()
+        builder
             .setTitle("Enter Guardian Code")
-            .setMessage("On the parent's or partner's phone, open Clawse → Guardian Alerts and tap \"Show Pairing Code\". Type that code here.")
+            .setMessage("On the parent's or partner's phone, open Clawse, tap Link on Guardian Alerts and choose Guardian's Phone. Type the code it shows here.")
             .setView(layout)
             .setPositiveButton("Save") { _, _ ->
                 val ep = etEndpoint.text.toString().trim()
@@ -2046,36 +1950,44 @@ class MainActivity : AppCompatActivity() {
         requestNotificationPermissionIfNeeded()
         GuardianLinkManager.ensureNotificationChannel(this)
 
+        // Views take the dialog's themed context: the activity theme is dark, so its text was white on Sticker Pop paper.
+        val builder = themedDialog()
+        val ctx = builder.context
+        val ink = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
+        val inkSoft = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY)
+        val font = androidx.core.content.res.ResourcesCompat.getFont(ctx, if (isLightMode) R.font.nunito else R.font.space_grotesk)
         val density = resources.displayMetrics.density
-        val tvInstructions = TextView(this).apply {
+        val tvInstructions = TextView(ctx).apply {
             text = "Creating a pairing code..."
-            setTextColor(getColor(R.color.text_secondary))
+            setTextColor(inkSoft)
             textSize = 15f
             setLineSpacing(0f, 1.15f)
         }
-        val tvCode = TextView(this).apply {
+        val tvCode = TextView(ctx).apply {
             visibility = View.GONE
             gravity = Gravity.CENTER
-            setTextColor(getColor(R.color.text_primary))
+            setTextColor(ink)
             textSize = 34f
             typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
             letterSpacing = 0.12f
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(getColor(R.color.surface_variant))
+                setColor(ColorUtils.setAlphaComponent(ink, 0x14))
                 cornerRadius = 12 * density
             }
             val pad = (16 * density).toInt()
             setPadding(pad, pad, pad, pad)
             contentDescription = "Pairing code. Tap to copy."
         }
-        val tvFootnote = TextView(this).apply {
+        val tvFootnote = TextView(ctx).apply {
             visibility = View.GONE
             text = "Tap the code to copy it. It works for 15 minutes. Keep this screen open until the other phone is linked."
-            setTextColor(getColor(R.color.text_secondary))
+            setTextColor(inkSoft)
             textSize = 13f
             setLineSpacing(0f, 1.15f)
         }
-        val content = LinearLayout(this).apply {
+        tvInstructions.typeface = font
+        tvFootnote.typeface = font
+        val content = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             val side = (24 * density).toInt()
             setPadding(side, (8 * density).toInt(), side, 0)
@@ -2086,7 +1998,7 @@ class MainActivity : AppCompatActivity() {
             addView(tvFootnote)
         }
 
-        val progress = themedDialog()
+        val progress = builder
             .setTitle("Pairing Code")
             .setView(content)
             .setNegativeButton("Close", null)
@@ -2106,7 +2018,7 @@ class MainActivity : AppCompatActivity() {
             val formatted = GuardianLinkManager.formatCode(code)
             updateGuardianViews()
             startGuardianLinksListener()
-            tvInstructions.text = "On the phone you want to protect, open Clawse → Guardian Alerts → Enter Code, and type this code:"
+            tvInstructions.text = "On the phone you want to protect, open Clawse, tap Link on Guardian Alerts, choose Phone to Protect and type this code:"
             tvCode.text = formatted
             tvCode.visibility = View.VISIBLE
             tvFootnote.visibility = View.VISIBLE
@@ -2197,7 +2109,9 @@ class MainActivity : AppCompatActivity() {
                 dataManager.setGuardianPin(newPin)
                 dataManager.unlockMaintenance(5)
                 updateGuardianUI()
+                updateStrictModeUI()
                 Toast.makeText(this, "🛡️ Guardian PIN set! Settings & uninstallation are now protected.", Toast.LENGTH_LONG).show()
+                requestDeviceAdmin()
             } else {
                 Toast.makeText(this, "PIN must be at least 4 digits!", Toast.LENGTH_SHORT).show()
             }
@@ -2222,16 +2136,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showPromptDialog(title: String, isPassword: Boolean, onConfirmed: (String) -> Unit) {
-        val input = EditText(this).apply {
+        // Views take the dialog's themed context: the activity theme is dark, so its text was white on Sticker Pop paper.
+        val builder = themedDialog()
+        val ctx = builder.context
+        val ink = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
+        val input = EditText(ctx).apply {
             inputType = if (isPassword) InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD else InputType.TYPE_CLASS_TEXT
             maxLines = 1
             gravity = Gravity.CENTER
             textSize = 22f
             setPadding(40, 40, 40, 40)
-            setTextColor(getColor(R.color.text_primary))
+            setTextColor(ink)
         }
 
-        themedDialog()
+        builder
             .setTitle(title)
             .setView(input)
             .setPositiveButton("Confirm") { _, _ ->
@@ -2676,7 +2594,10 @@ class MainActivity : AppCompatActivity() {
 
         btnClose.setOnClickListener { dismissAction() }
         btnSkip.setOnClickListener { dismissAction() }
-        btnDone.setOnClickListener { dismissAction() }
+        btnDone.setOnClickListener {
+            dismissAction()
+            maybeOfferStrictModeAfterSetup()
+        }
 
         dialog.show()
     }
@@ -2899,10 +2820,29 @@ class MainActivity : AppCompatActivity() {
         val tvCurrentThemeValue = sheetView.findViewById<TextView>(R.id.tvCurrentThemeValue)
 
         val currentTheme = dataManager.getUiTheme()
-        tvCurrentThemeValue?.text = if (currentTheme == ScrollDataManager.UI_THEME_LIGHT) {
-            "Sticker Pop (Light)"
-        } else {
-            "8-Bit Arcade (Dark)"
+        tvCurrentThemeValue?.text = if (currentTheme == ScrollDataManager.UI_THEME_LIGHT) "Sticker Pop" else "8-Bit Arcade"
+
+        // Each row shows its current state, so the sheet answers "what is set?" without opening anything
+        sheetView.findViewById<TextView>(R.id.tvMenuLimitValue)?.text = dataManager.maxDailyScrolls.toString()
+        val apps = ScrollDataManager.MONITORED_APPS
+        sheetView.findViewById<TextView>(R.id.tvMenuAppsValue)?.text =
+            "${apps.count { dataManager.isPackageMonitored(it) }} of ${apps.size}"
+        val downtimes = dataManager.downtimes
+        sheetView.findViewById<TextView>(R.id.tvMenuDowntimeValue)?.text = when (downtimes.size) {
+            0 -> "Off"
+            1 -> "${formatMinuteOfDay(downtimes[0].startMinute)} to ${formatMinuteOfDay(downtimes[0].endMinute)}"
+            else -> "${downtimes.size} set"
+        }
+        val missingPermissions = listOf(
+            isOverlayPermissionGranted(),
+            isAccessibilityServiceEnabled(KittyAccessibilityService::class.java)
+        ).count { !it }
+        sheetView.findViewById<TextView>(R.id.tvMenuPermissionsValue)?.apply {
+            text = if (missingPermissions == 0) "All set" else "$missingPermissions to fix"
+            if (missingPermissions > 0) {
+                setTextColor(getColor(if (isLightMode) R.color.sticker_warn_text else R.color.pixel_dark_warn_text))
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+            }
         }
 
         itemThemeMode?.setOnClickListener {
@@ -2972,10 +2912,22 @@ class MainActivity : AppCompatActivity() {
         itemHideShorts?.setOnClickListener { toggleShorts() }
         switchHideShorts?.setOnClickListener { toggleShorts() }
 
+        val switchPurr = sheetView.findViewById<android.widget.CompoundButton>(R.id.switchPurrSound)
+        switchPurr.isChecked = dataManager.isPurrSoundEnabled
+        sheetView.findViewById<View>(R.id.menuItemPurrSound).setOnClickListener {
+            dataManager.isPurrSoundEnabled = !dataManager.isPurrSoundEnabled
+            switchPurr.isChecked = dataManager.isPurrSoundEnabled
+        }
+        // Previews play even with sounds off, so you can hear them before choosing.
+        sheetView.findViewById<View>(R.id.btnTestNormalPurr).setOnClickListener { purrSoundManager.playNormalPurr() }
+        sheetView.findViewById<View>(R.id.btnTestAngryPurr).setOnClickListener { purrSoundManager.playAngryPurr() }
+        sheetView.findViewById<View>(R.id.btnTestEndSound).setOnClickListener { purrSoundManager.playEndSound() }
+
         sheet.show()
     }
 
-    private fun showChangeLimitDialog() {
+    /** [onSave] set: the guardian is choosing a limit for a child phone, so it's pushed there instead of applied here. */
+    private fun showChangeLimitDialog(onSave: ((Int) -> Unit)? = null) {
         val layoutRes = if (isLightMode) R.layout.dialog_change_limit_light else R.layout.dialog_change_limit
         val dialogView = layoutInflater.inflate(layoutRes, null)
         val etLimit = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.etChangeLimit)
@@ -2984,6 +2936,11 @@ class MainActivity : AppCompatActivity() {
 
         // Empty text so the translucent "Example: 25" placeholder shows cleanly
         etLimit.setText("")
+        if (onSave != null) {
+            dialogView.findViewById<TextView>(R.id.tvChangeLimitTitle).text = "Child's daily reel limit"
+            dialogView.findViewById<TextView>(R.id.tvChangeLimitBody).text = "Applies on their phone right away, up or down."
+            btnSave.text = "Set limit"
+        }
 
         val dialog = themedDialog()
             .setView(dialogView)
@@ -3001,7 +2958,7 @@ class MainActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             dialog.dismiss()
-            attemptChangeDailyLimit(parsed)
+            if (onSave != null) onSave(parsed) else attemptChangeDailyLimit(parsed)
         }
 
         dialog.show()
@@ -3127,13 +3084,18 @@ class MainActivity : AppCompatActivity() {
         val packages = ScrollDataManager.MONITORED_APPS
         // Downtime is global for the child, so it leads the list; the rest are per-app.
         val items = (listOf("⏰ Downtime (bedtime, study)") +
-            packages.map { ScrollDataManager.APP_NAMES.getValue(it) }).toTypedArray()
+            packages.map { ScrollDataManager.APP_NAMES.getValue(it) } +
+            listOf("➕ Link another phone", "Unlink a phone")).toTypedArray()
 
         themedDialog()
-            .setTitle("Manage Child Limits")
+            .setTitle("Manage ${paired.childDeviceName.ifEmpty { "child phone" }}")
             .setItems(items) { _, which ->
-                if (which == 0) showChildDowntimeDialog(paired)
-                else showAppRuleDialog(packages[which - 1], childCode = paired.code, initialRuleJson = paired.appLimits)
+                when (which) {
+                    0 -> showChildDowntimeDialog(paired)
+                    items.size - 2 -> showPairChildPhoneDialog()
+                    items.size - 1 -> showUnlinkChildPhoneDialog()
+                    else -> showAppRuleDialog(packages[which - 1], childCode = paired.code, initialRuleJson = paired.appLimits)
+                }
             }
             .setNegativeButton("Cancel", null)
             .show()
@@ -3216,6 +3178,7 @@ class MainActivity : AppCompatActivity() {
         val btnModeTime = dialogView.findViewById<TextView>(R.id.btnModeTime)
         val tvLimitLabel = dialogView.findViewById<TextView>(R.id.tvLimitLabel)
         val etAppLimit = dialogView.findViewById<EditText>(R.id.etAppLimit)
+        val limitBox = etAppLimit.parent as View
         val switchSchedule = dialogView.findViewById<android.widget.CompoundButton>(R.id.switchAppSchedule)
         val llScheduleRow = dialogView.findViewById<View>(R.id.llScheduleTimeRow)
         val btnStartTime = dialogView.findViewById<TextView>(R.id.btnStartTime)
@@ -3289,19 +3252,17 @@ class MainActivity : AppCompatActivity() {
                 if (isLightMode) {
                     btnModeReels.setBackgroundResource(R.drawable.bg_sticker_card_yellow)
                     btnModeTime.setBackgroundResource(R.drawable.bg_sticker_card_paper)
-                    tvLimitLabel.text = "DAILY REEL LIMIT"
                 } else {
                     btnModeReels.setBackgroundResource(R.drawable.bg_pixel_dark_btn_action)
                     btnModeReels.setTextColor(getColor(R.color.pixel_dark_bg))
                     btnModeTime.setBackgroundResource(R.drawable.bg_pixel_dark_btn_secondary)
                     btnModeTime.setTextColor(getColor(R.color.pixel_dark_ink_bright))
-                    tvLimitLabel.text = "DAILY REEL LIMIT"
                 }
-                etAppLimit.hint = "25"
-                if (etAppLimit.text.isNullOrEmpty()) {
-                    etAppLimit.setText(rule.reelLimit.toString())
-                }
+                // Reels are one shared count, so the limit is global: set it from the main screen.
+                tvLimitLabel.text = if (isRemote) "COUNTS TOWARD THE DAILY REEL LIMIT" else "COUNTS TOWARD YOUR DAILY LIMIT · ${dataManager.maxDailyScrolls} REELS"
+                limitBox.visibility = View.GONE
             } else {
+                limitBox.visibility = View.VISIBLE
                 if (isLightMode) {
                     btnModeReels.setBackgroundResource(R.drawable.bg_sticker_card_paper)
                     btnModeTime.setBackgroundResource(R.drawable.bg_sticker_card_yellow)
@@ -3320,17 +3281,12 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        if (rule.mode == ScrollDataManager.AppRule.MODE_TIME) {
-            etAppLimit.setText(rule.timeLimitMinutes.toString())
-        } else {
-            etAppLimit.setText(rule.reelLimit.toString())
-        }
+        etAppLimit.setText(rule.timeLimitMinutes.toString())
         updateModeUI()
 
         btnModeReels.setOnClickListener {
             if (currentMode != ScrollDataManager.AppRule.MODE_REELS) {
                 currentMode = ScrollDataManager.AppRule.MODE_REELS
-                etAppLimit.setText(rule.reelLimit.toString())
                 updateModeUI()
             }
         }
@@ -3372,7 +3328,7 @@ class MainActivity : AppCompatActivity() {
         btnCancel.setOnClickListener { dialog.dismiss() }
 
         btnSave.setOnClickListener {
-            val inputLimit = etAppLimit.text?.toString()?.trim()?.toIntOrNull() ?: if (currentMode == ScrollDataManager.AppRule.MODE_REELS) 25 else 30
+            val inputMinutes = etAppLimit.text?.toString()?.trim()?.toIntOrNull()?.coerceAtLeast(1) ?: 30
             val hideReels = switchHideReels?.isChecked == true
             val effectiveHideReels = if (!hideReels && (rule.hideReelsButton || dataManager.isHideReelsButtonEnabled)) {
                 if (!dataManager.isMaintenanceModeActive()) {
@@ -3389,8 +3345,7 @@ class MainActivity : AppCompatActivity() {
                 packageName = packageName,
                 isEnabled = switchEnabled.isChecked,
                 mode = currentMode,
-                reelLimit = if (currentMode == ScrollDataManager.AppRule.MODE_REELS) inputLimit else rule.reelLimit,
-                timeLimitMinutes = if (currentMode == ScrollDataManager.AppRule.MODE_TIME) inputLimit else rule.timeLimitMinutes,
+                timeLimitMinutes = if (currentMode == ScrollDataManager.AppRule.MODE_TIME) inputMinutes else rule.timeLimitMinutes,
                 scheduleEnabled = switchSchedule.isChecked,
                 startHour = currentStartHour,
                 startMinute = currentStartMinute,
@@ -3646,6 +3601,10 @@ class MainActivity : AppCompatActivity() {
             row(ScrollDataManager.PKG_BROWSERS, R.id.switchTargetBrowsers, R.id.tvSubtitleBrowsers, R.id.tvStatusBrowsers, R.id.btnConfigTargetBrowsers)
         )
         val switchYtAll = dialogView.findViewById<android.widget.CompoundButton>(R.id.switchTargetYouTubeAllVideos)
+        val wholeFeedSwitches = mapOf(
+            ScrollDataManager.PKG_REDDIT to dialogView.findViewById<android.widget.CompoundButton>(R.id.switchTargetRedditWholeFeed),
+            ScrollDataManager.PKG_X to dialogView.findViewById<android.widget.CompoundButton>(R.id.switchTargetXWholeFeed)
+        )
         val btnClose = dialogView.findViewById<View>(R.id.btnCloseTargetApps)
 
         fun updateAppRow(r: AppRow) {
@@ -3654,7 +3613,7 @@ class MainActivity : AppCompatActivity() {
             r.switchView.isChecked = dataManager.isPackageMonitored(r.pkg)
             r.switchView.tag = null
 
-            val modeStr = if (rule.mode == ScrollDataManager.AppRule.MODE_TIME) "${rule.timeLimitMinutes}m/day (Time)" else "${rule.reelLimit} reels/day"
+            val modeStr = if (rule.mode == ScrollDataManager.AppRule.MODE_TIME) "${rule.timeLimitMinutes}m/day (Time)" else "Counts toward daily limit"
             val schedStr = if (rule.scheduleEnabled) " · ${String.format("%02d:%02d-%02d:%02d", rule.startHour, rule.startMinute, rule.endHour, rule.endMinute)}" else ""
             r.tvSub.text = "$modeStr$schedStr"
 
@@ -3666,11 +3625,21 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        val tvGlobalLimit = dialogView.findViewById<TextView>(R.id.tvGlobalReelLimit)
+        dialogView.findViewById<View>(R.id.btnChangeGlobalReelLimit).setOnClickListener { showChangeLimitDialog() }
+
         fun refreshAllRows() {
+            val limit = dataManager.maxDailyScrolls
+            tvGlobalLimit.text = if (isLightMode) "Daily reel limit · $limit" else "DAILY REEL LIMIT · $limit"
             rows.forEach { updateAppRow(it) }
             switchYtAll.tag = "PROGRAMMATIC"
             switchYtAll.isChecked = dataManager.isYouTubeAllVideosEnabled
             switchYtAll.tag = null
+            for ((pkg, sw) in wholeFeedSwitches) {
+                sw.tag = "PROGRAMMATIC"
+                sw.isChecked = dataManager.isWholeFeedEnabled(pkg)
+                sw.tag = null
+            }
         }
 
         refreshAllRows()
@@ -3737,6 +3706,22 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
 
+        for ((pkg, sw) in wholeFeedSwitches) {
+            sw.setOnCheckedChangeListener { _, isChecked ->
+                if (sw.tag == "PROGRAMMATIC") return@setOnCheckedChangeListener
+                if (!isChecked && checkGuardianLocked()) {
+                    sw.tag = "PROGRAMMATIC"
+                    sw.isChecked = true
+                    sw.tag = null
+                    return@setOnCheckedChangeListener
+                }
+                dataManager.setWholeFeedEnabled(pkg, isChecked)
+                val name = ScrollDataManager.APP_NAMES.getValue(pkg)
+                val msg = if (isChecked) "$name: scrolling anywhere in the feed now counts." else "$name: only the full-screen video player counts."
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            }
+        }
+
         val dialog = themedDialog()
             .setView(dialogView)
             .create()
@@ -3744,6 +3729,8 @@ class MainActivity : AppCompatActivity() {
         applyGlassBlur(dialog)
         btnClose.setOnClickListener { dialog.dismiss() }
         dialog.show()
+        // Back from the limit or per-app dialogs: show what they changed.
+        dialog.window?.decorView?.viewTreeObserver?.addOnWindowFocusChangeListener { hasFocus -> if (hasFocus) refreshAllRows() }
     }
 
 }

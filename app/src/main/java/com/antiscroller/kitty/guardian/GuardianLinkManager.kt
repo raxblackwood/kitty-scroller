@@ -389,6 +389,7 @@ object GuardianLinkManager {
         appLimitsJson: String? = null,
         dailyLimit: Int? = null,
         downtimesJson: String? = null,
+        resetToday: Boolean = false,
         onSuccess: () -> Unit,
         onError: (String) -> Unit
     ) {
@@ -401,6 +402,8 @@ object GuardianLinkManager {
                 // Only the fields the guardian actually changed, so a downtime push never wipes appLimits.
                 if (appLimitsJson != null) updates["appLimits"] = appLimitsJson
                 if (downtimesJson != null) updates["downtimes"] = downtimesJson
+                // The guardian can't write the child's count, so it asks; the child zeroes itself (listenToChildLink).
+                if (resetToday) updates["resetRequestedAt"] = FieldValue.serverTimestamp()
                 if (dailyLimit != null && dailyLimit > 0) {
                     updates["dailyLimit"] = dailyLimit
                 }
@@ -437,6 +440,23 @@ object GuardianLinkManager {
             val remoteDailyLimit = snap.getLong("dailyLimit")?.toInt()
             if (remoteDailyLimit != null && remoteDailyLimit > 0 && remoteDailyLimit != dataManager.maxDailyScrolls) {
                 dataManager.maxDailyScrolls = remoteDailyLimit
+                // Report straight back so the guardian's card shows the new cap without waiting for the next reel.
+                syncChildScrollTelemetry(appContext, dataManager.dailyScrollCount, dataManager.effectiveDailyLimit)
+                mainHandler.post {
+                    Toast.makeText(appContext, "Guardian set your daily limit to $remoteDailyLimit reels", Toast.LENGTH_SHORT).show()
+                }
+            }
+            val resetAt = snap.getTimestamp("resetRequestedAt")?.toDate()?.time
+            if (resetAt != null && resetAt > dataManager.lastGuardianResetAt) {
+                dataManager.lastGuardianResetAt = resetAt
+                // A request from yesterday (phone offline overnight) must not wipe today's count.
+                if (android.text.format.DateUtils.isToday(resetAt)) {
+                    dataManager.resetToday()
+                    syncChildScrollTelemetry(appContext, 0, dataManager.effectiveDailyLimit)
+                    mainHandler.post {
+                        Toast.makeText(appContext, "Guardian reset today's reels", Toast.LENGTH_SHORT).show()
+                    }
+                }
             }
             val remoteDowntimes = snap.getString("downtimes")
             if (remoteDowntimes != null) {

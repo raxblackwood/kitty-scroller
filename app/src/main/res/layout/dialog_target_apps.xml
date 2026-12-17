@@ -18,7 +18,7 @@
             android:text="TARGET APPS &amp; LIMITS 📱"
             android:textColor="@color/pixel_dark_ink_bright"
             android:textSize="15sp"
-            android:fontFamily="@font/silkscreen_bold" />
+            android:fontFamily="@font/tiny5" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -28,13 +28,75 @@
             android:textColor="@color/pixel_dark_ink_muted"
             android:textSize="12sp"
             android:lineSpacingExtra="1dp"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/space_grotesk" />
+
+        <!-- Global reel limit: one shared count for every app below. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_pixel_dark_cat_card_unselected"
+            android:padding="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvGlobalReelLimit"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="DAILY REEL LIMIT · 25"
+                    android:textColor="@color/pixel_dark_ink_bright"
+                    android:textSize="13sp"
+                    android:fontFamily="@font/tiny5" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Shared by every app below"
+                    android:textColor="@color/pixel_dark_ink_muted"
+                    android:textSize="11.5sp"
+                    android:fontFamily="@font/space_grotesk" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnChangeGlobalReelLimit"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:minWidth="48dp"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="CHANGE"
+                android:textColor="@color/pixel_dark_bg"
+                android:textSize="12sp"
+                android:background="@drawable/bg_pixel_dark_btn_action"
+                android:fontFamily="@font/tiny5"
+                android:clickable="true"
+                android:focusable="true" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="PER-APP SETTINGS"
+            android:textColor="@color/pixel_dark_awning_yellow"
+            android:textSize="11sp"
+            android:letterSpacing="0.06"
+            android:fontFamily="@font/tiny5" />
 
         <!-- 1. Instagram -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="8dp"
             android:background="@drawable/bg_pixel_dark_cat_card_unselected"
             android:padding="12dp"
             android:orientation="vertical">
@@ -57,7 +119,7 @@
                         android:text="INSTAGRAM"
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="13sp"
-                        android:fontFamily="@font/silkscreen_bold" />
+                        android:fontFamily="@font/tiny5" />
 
                     <TextView
                         android:id="@+id/tvSubtitleInstagram"
@@ -67,7 +129,7 @@
                         android:text="Reels &amp; Feed"
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="11.5sp"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
 
                 <TextView
@@ -82,7 +144,7 @@
                     android:textColor="@color/pixel_dark_bg"
                     android:textSize="10.5sp"
                     android:background="@drawable/bg_pixel_dark_btn_action"
-                    android:fontFamily="@font/silkscreen_bold"
+                    android:fontFamily="@font/tiny5"
                     android:clickable="true"
                     android:focusable="true" />
 
@@ -101,7 +163,7 @@
                 android:visibility="gone"
                 android:textColor="@color/accent_red"
                 android:textSize="11sp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/space_grotesk" />
         </LinearLayout>
 
         <!-- 2. YouTube -->
@@ -131,7 +193,7 @@
                         android:text="YOUTUBE"
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="13sp"
-                        android:fontFamily="@font/silkscreen_bold" />
+                        android:fontFamily="@font/tiny5" />
 
                     <TextView
                         android:id="@+id/tvSubtitleYouTube"
@@ -141,7 +203,7 @@
                         android:text="Shorts &amp; Videos"
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="11.5sp"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
 
                 <TextView
@@ -156,7 +218,7 @@
                     android:textColor="@color/pixel_dark_bg"
                     android:textSize="10.5sp"
                     android:background="@drawable/bg_pixel_dark_btn_action"
-                    android:fontFamily="@font/silkscreen_bold"
+                    android:fontFamily="@font/tiny5"
                     android:clickable="true"
                     android:focusable="true" />
 
@@ -175,7 +237,7 @@
                 android:visibility="gone"
                 android:textColor="@color/accent_red"
                 android:textSize="11sp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/space_grotesk" />
 
             <!-- YouTube All Videos Toggle Row -->
             <LinearLayout
@@ -192,7 +254,7 @@
                     android:text="Protect entire YouTube app (feeds &amp; videos)"
                     android:textColor="@color/pixel_dark_ink_muted"
                     android:textSize="11.5sp"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/space_grotesk" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/switchTargetYouTubeAllVideos"
@@ -229,7 +291,7 @@
                         android:text="SNAPCHAT"
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="13sp"
-                        android:fontFamily="@font/silkscreen_bold" />
+                        android:fontFamily="@font/tiny5" />
 
                     <TextView
                         android:id="@+id/tvSubtitleSnapchat"
@@ -239,7 +301,7 @@
                         android:text="Spotlight Reels"
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="11.5sp"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
 
                 <TextView
@@ -254,7 +316,7 @@
                     android:textColor="@color/pixel_dark_bg"
                     android:textSize="10.5sp"
                     android:background="@drawable/bg_pixel_dark_btn_action"
-                    android:fontFamily="@font/silkscreen_bold"
+                    android:fontFamily="@font/tiny5"
                     android:clickable="true"
                     android:focusable="true" />
 
@@ -273,7 +335,7 @@
                 android:visibility="gone"
                 android:textColor="@color/accent_red"
                 android:textSize="11sp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/space_grotesk" />
         </LinearLayout>
 
         <!-- 4. Facebook -->
@@ -303,7 +365,7 @@
                         android:text="FACEBOOK"
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="13sp"
-                        android:fontFamily="@font/silkscreen_bold" />
+                        android:fontFamily="@font/tiny5" />
 
                     <TextView
                         android:id="@+id/tvSubtitleFacebook"
@@ -313,7 +375,7 @@
                         android:text="Reels &amp; Feed"
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="11.5sp"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
 
                 <TextView
@@ -328,7 +390,7 @@
                     android:textColor="@color/pixel_dark_bg"
                     android:textSize="10.5sp"
                     android:background="@drawable/bg_pixel_dark_btn_action"
-                    android:fontFamily="@font/silkscreen_bold"
+                    android:fontFamily="@font/tiny5"
                     android:clickable="true"
                     android:focusable="true" />
 
@@ -347,7 +409,7 @@
                 android:visibility="gone"
                 android:textColor="@color/accent_red"
                 android:textSize="11sp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/space_grotesk" />
         </LinearLayout>
 
         <!-- 5. TikTok -->
@@ -377,7 +439,7 @@
                         android:text="TIKTOK"
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="13sp"
-                        android:fontFamily="@font/silkscreen_bold" />
+                        android:fontFamily="@font/tiny5" />
 
                     <TextView
                         android:id="@+id/tvSubtitleTikTok"
@@ -387,7 +449,7 @@
                         android:text="For You feed"
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="11.5sp"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
 
                 <TextView
@@ -402,7 +464,7 @@
                     android:textColor="@color/pixel_dark_bg"
                     android:textSize="10.5sp"
                     android:background="@drawable/bg_pixel_dark_btn_action"
-                    android:fontFamily="@font/silkscreen_bold"
+                    android:fontFamily="@font/tiny5"
                     android:clickable="true"
                     android:focusable="true" />
 
@@ -421,7 +483,7 @@
                 android:visibility="gone"
                 android:textColor="@color/accent_red"
                 android:textSize="11sp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/space_grotesk" />
         </LinearLayout>
 
         <!-- 6. Reddit -->
@@ -451,7 +513,7 @@
                         android:text="REDDIT"
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="13sp"
-                        android:fontFamily="@font/silkscreen_bold" />
+                        android:fontFamily="@font/tiny5" />
 
                     <TextView
                         android:id="@+id/tvSubtitleReddit"
@@ -461,7 +523,7 @@
                         android:text="Video player"
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="11.5sp"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
 
                 <TextView
@@ -476,7 +538,7 @@
                     android:textColor="@color/pixel_dark_bg"
                     android:textSize="10.5sp"
                     android:background="@drawable/bg_pixel_dark_btn_action"
-                    android:fontFamily="@font/silkscreen_bold"
+                    android:fontFamily="@font/tiny5"
                     android:clickable="true"
                     android:focusable="true" />
 
@@ -495,7 +557,32 @@
                 android:visibility="gone"
                 android:textColor="@color/accent_red"
                 android:textSize="11sp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/space_grotesk" />
+
+            <!-- Reddit whole-feed toggle: off = only the full-screen video player counts -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Count the whole Reddit feed, in the app and in browsers"
+                    android:textColor="@color/pixel_dark_ink_muted"
+                    android:textSize="11.5sp"
+                    android:fontFamily="@font/space_grotesk" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchTargetRedditWholeFeed"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:checked="false" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- 7. X -->
@@ -525,7 +612,7 @@
                         android:text="X"
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="13sp"
-                        android:fontFamily="@font/silkscreen_bold" />
+                        android:fontFamily="@font/tiny5" />
 
                     <TextView
                         android:id="@+id/tvSubtitleX"
@@ -535,7 +622,7 @@
                         android:text="Video player"
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="11.5sp"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
 
                 <TextView
@@ -550,7 +637,7 @@
                     android:textColor="@color/pixel_dark_bg"
                     android:textSize="10.5sp"
                     android:background="@drawable/bg_pixel_dark_btn_action"
-                    android:fontFamily="@font/silkscreen_bold"
+                    android:fontFamily="@font/tiny5"
                     android:clickable="true"
                     android:focusable="true" />
 
@@ -569,7 +656,32 @@
                 android:visibility="gone"
                 android:textColor="@color/accent_red"
                 android:textSize="11sp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/space_grotesk" />
+
+            <!-- X whole-feed toggle: off = only the full-screen video player counts -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Count the whole X feed, in the app and in browsers"
+                    android:textColor="@color/pixel_dark_ink_muted"
+                    android:textSize="11.5sp"
+                    android:fontFamily="@font/space_grotesk" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchTargetXWholeFeed"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:checked="false" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- 8. Browsers -->
@@ -599,7 +711,7 @@
                         android:text="BROWSERS"
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="13sp"
-                        android:fontFamily="@font/silkscreen_bold" />
+                        android:fontFamily="@font/tiny5" />
 
                     <TextView
                         android:id="@+id/tvSubtitleBrowsers"
@@ -609,7 +721,7 @@
                         android:text="Shorts &amp; Reels on the web"
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="11.5sp"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
 
                 <TextView
@@ -624,7 +736,7 @@
                     android:textColor="@color/pixel_dark_bg"
                     android:textSize="10.5sp"
                     android:background="@drawable/bg_pixel_dark_btn_action"
-                    android:fontFamily="@font/silkscreen_bold"
+                    android:fontFamily="@font/tiny5"
                     android:clickable="true"
                     android:focusable="true" />
 
@@ -643,7 +755,7 @@
                 android:visibility="gone"
                 android:textColor="@color/accent_red"
                 android:textSize="11sp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/space_grotesk" />
         </LinearLayout>
 
         <!-- Close Button -->
@@ -659,7 +771,7 @@
             android:textSize="13sp"
             android:clickable="true"
             android:focusable="true"
-            android:fontFamily="@font/silkscreen_bold" />
+            android:fontFamily="@font/tiny5" />
 
     </LinearLayout>
 </ScrollView>

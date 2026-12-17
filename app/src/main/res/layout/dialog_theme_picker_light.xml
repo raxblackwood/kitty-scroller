@@ -14,7 +14,7 @@
         android:textColor="@color/sticker_ink"
         android:textSize="22sp"
         android:textStyle="bold"
-        android:fontFamily="@font/bricolage_grotesque" />
+        android:fontFamily="@font/nunito" />
 
     <TextView
         android:layout_width="wrap_content"
@@ -23,7 +23,7 @@
         android:text="The app restarts in the theme you pick."
         android:textColor="@color/sticker_ink_soft"
         android:textSize="13.5sp"
-        android:fontFamily="@font/bricolage_grotesque" />
+        android:fontFamily="@font/nunito" />
 
     <LinearLayout
         android:id="@+id/themeOptionLight"
@@ -65,7 +65,7 @@
                 android:textColor="@color/sticker_ink"
                 android:textSize="16sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -74,7 +74,7 @@
                 android:text="Light, bright and bubbly"
                 android:textColor="@color/sticker_ink_soft"
                 android:textSize="13sp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
         </LinearLayout>
 
         <ImageView
@@ -128,7 +128,7 @@
                 android:textColor="@color/sticker_ink"
                 android:textSize="16sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -137,7 +137,7 @@
                 android:text="Dark, with pixel type"
                 android:textColor="@color/sticker_ink_soft"
                 android:textSize="13sp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
         </LinearLayout>
 
         <ImageView
@@ -161,7 +161,7 @@
         android:textColor="@color/sticker_ink_soft"
         android:textSize="13.5sp"
         android:textStyle="bold"
-        android:fontFamily="@font/bricolage_grotesque"
+        android:fontFamily="@font/nunito"
         android:clickable="true"
         android:focusable="true" />
 </LinearLayout>

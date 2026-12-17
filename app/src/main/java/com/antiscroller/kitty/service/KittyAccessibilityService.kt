@@ -3,6 +3,14 @@ package com.antiscroller.kitty.service
 
 
 import android.accessibilityservice.AccessibilityService
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import com.antiscroller.kitty.admin.KittyAdminReceiver
+import androidx.core.app.NotificationCompat
+import com.antiscroller.kitty.R
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -65,7 +73,15 @@ class KittyAccessibilityService : AccessibilityService() {
     companion object {
 
         private const val TAG = "KittyAccessibility"
+        /** After the cover is hidden in a watched app, re-check every 200ms for ~2.4s so it returns once a transition settles. */
+        private const val MASK_SETTLE_RETRIES = 12
+        private const val MASK_RETRY_MS = 200L
         const val ACTION_RESET_REELS = "com.clawse.app.RESET_REELS"
+        const val ACTION_PAUSE_FOR_PAYMENT = "com.clawse.app.PAUSE_FOR_PAYMENT"
+        private const val PKG_GPAY = "com.google.android.apps.nbu.paisa.user"
+        private const val PAYMENT_CHANNEL_ID = "payment_pause"
+        private const val NOTIF_PAY_OFFER = 4101
+        private const val NOTIF_PAY_RESUME = 4102
 
 
 
@@ -191,6 +207,12 @@ class KittyAccessibilityService : AccessibilityService() {
     private var videoPagerMisses: Int = 0
     // Browsers: the short-form video page open now (null when not on one) and those seen this session.
     private var browserShortKey: String? = null
+    // Browsers: the app whose whole-feed rule covers the site open now (reddit.com / x.com), or null.
+    private var browserFeedPkg: String? = null
+    // Reddit / X whole feed: last scroll position of the feed list, to derive a delta they don't report.
+    private var lastFeedScrollKey: String? = null
+    private var lastFeedScrollY: Int = -1
+    private var lastFeedDirection: Int = 0
     private val visitedBrowserShorts = LinkedHashSet<String>()
     private var lastSurfaceCheckTs: Long = 0L
     // Reddit / X pagers report no index or delta, so new pages are told apart by their text once a swipe settles.
@@ -298,8 +320,9 @@ class KittyAccessibilityService : AccessibilityService() {
     
     private val resetReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == ACTION_RESET_REELS) {
-                resetSessionAndCounters()
+            when (intent?.action) {
+                ACTION_RESET_REELS -> resetSessionAndCounters()
+                ACTION_PAUSE_FOR_PAYMENT -> pauseForPayment()
             }
         }
     }
@@ -318,9 +341,6 @@ class KittyAccessibilityService : AccessibilityService() {
         currentYouTubeShortSignature = null
         ytShortsSettleRunnable?.let { mainHandler.removeCallbacks(it) }
         ytShortsSettleRunnable = null
-        try {
-            unregisterReceiver(resetReceiver)
-        } catch (_: Exception) {}
         overlayManager.hideOverlay()
         overlayManager.hideReelsMask()
         Log.i(TAG, "Reels and session state completely reset via broadcast.")
@@ -337,7 +357,8 @@ class KittyAccessibilityService : AccessibilityService() {
         } catch (_: Exception) {}
         try {
             // App-private: as an exported receiver any installed app could zero today's count.
-            ContextCompat.registerReceiver(this, resetReceiver, IntentFilter(ACTION_RESET_REELS), ContextCompat.RECEIVER_NOT_EXPORTED)
+            val filter = IntentFilter(ACTION_RESET_REELS).apply { addAction(ACTION_PAUSE_FOR_PAYMENT) }
+            ContextCompat.registerReceiver(this, resetReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to register resetReceiver", e)
         }
@@ -363,6 +384,8 @@ class KittyAccessibilityService : AccessibilityService() {
             return
 
         }
+
+        if (eventPkg == PKG_GPAY) checkGPayPaymentBlock()
 
 
 
@@ -1939,8 +1962,11 @@ class KittyAccessibilityService : AccessibilityService() {
     private fun isShortFormSurfaceActive(pkg: String): Boolean = when (ScrollDataManager.canonicalPackage(pkg)) {
         ScrollDataManager.PKG_SNAPCHAT -> isSnapchatSpotlightActive()
         ScrollDataManager.PKG_YOUTUBE -> dataManager.isYouTubeAllVideosEnabled || isYouTubeShortsActive()
-        ScrollDataManager.PKG_REDDIT, ScrollDataManager.PKG_X -> isVideoPagerOnScreen(pkg).also { isVideoPagerActive = it }
-        ScrollDataManager.PKG_BROWSERS -> readBrowserUrl(pkg)?.let { ShortForm.shortFormKey(it) != null } ?: (browserShortKey != null)
+        ScrollDataManager.PKG_REDDIT, ScrollDataManager.PKG_X ->
+            dataManager.isWholeFeedEnabled(pkg) || isVideoPagerOnScreen(pkg).also { isVideoPagerActive = it }
+        ScrollDataManager.PKG_BROWSERS -> readBrowserUrl(pkg)?.let { url ->
+            ShortForm.shortFormKey(url) != null || ShortForm.feedSite(url)?.let { dataManager.isWholeFeedEnabled(it) } == true
+        } ?: (browserShortKey != null || browserFeedPkg != null)
         else -> true
     }
 
@@ -1948,8 +1974,8 @@ class KittyAccessibilityService : AccessibilityService() {
     private fun isShortFormSurfaceCached(pkg: String): Boolean = when (ScrollDataManager.canonicalPackage(pkg)) {
         ScrollDataManager.PKG_SNAPCHAT -> isSnapchatSpotlightCurrentlyActive
         ScrollDataManager.PKG_YOUTUBE -> dataManager.isYouTubeAllVideosEnabled || isYouTubeShortsCurrentlyActive
-        ScrollDataManager.PKG_REDDIT, ScrollDataManager.PKG_X -> isVideoPagerActive
-        ScrollDataManager.PKG_BROWSERS -> browserShortKey != null
+        ScrollDataManager.PKG_REDDIT, ScrollDataManager.PKG_X -> dataManager.isWholeFeedEnabled(pkg) || isVideoPagerActive
+        ScrollDataManager.PKG_BROWSERS -> browserShortKey != null || browserFeedPkg != null
         else -> true
     }
 
@@ -1962,13 +1988,15 @@ class KittyAccessibilityService : AccessibilityService() {
         val screenHeight = resources.displayMetrics.heightPixels
         if (ScrollDataManager.canonicalPackage(pkg) == ScrollDataManager.PKG_BROWSERS) {
             val url = readBrowserUrl(pkg) ?: return // toolbar hidden mid-scroll: keep the last state
+            browserFeedPkg = ShortForm.feedSite(url)?.takeIf { dataManager.isWholeFeedEnabled(it) }
             val key = ShortForm.shortFormKey(url)
             if (key == null) {
                 browserShortKey = null
-                if (overlayManager.isAttached()) overlayManager.hideOverlay()
-                return
-            }
-            if (key != browserShortKey) {
+                if (browserFeedPkg == null) {
+                    if (overlayManager.isAttached()) overlayManager.hideOverlay()
+                    return
+                }
+            } else if (key != browserShortKey) {
                 browserShortKey = key
                 val isFirst = visitedBrowserShorts.isEmpty()
                 if (ShortForm.isVideoKey(key) && visitedBrowserShorts.add(key) && !isFirst) {
@@ -1977,7 +2005,7 @@ class KittyAccessibilityService : AccessibilityService() {
                     return
                 }
             }
-        } else {
+        } else if (!dataManager.isWholeFeedEnabled(pkg)) {
             if (isVideoPagerOnScreen(pkg)) {
                 videoPagerMisses = 0
                 if (!isVideoPagerActive) {
@@ -2199,6 +2227,8 @@ class KittyAccessibilityService : AccessibilityService() {
             isVideoPagerActive = false
             videoPagerMisses = 0
             browserShortKey = null
+            browserFeedPkg = null
+            lastFeedScrollKey = null
             visitedBrowserShorts.clear()
             pagerSettleRunnable?.let { mainHandler.removeCallbacks(it) }
             pagerSettleRunnable = null
@@ -2269,8 +2299,8 @@ class KittyAccessibilityService : AccessibilityService() {
     private fun handleViewScrolled(packageName: String, event: AccessibilityEvent) {
 
         if (!dataManager.isPackageMonitored(packageName)) return
-        // Browsers count new video URLs (refreshShortFormSurface); page scrolls never count.
-        if (ScrollDataManager.canonicalPackage(packageName) == ScrollDataManager.PKG_BROWSERS) return
+        // Browsers count new video URLs (refreshShortFormSurface); page scrolls count only on a whole-feed site.
+        if (ScrollDataManager.canonicalPackage(packageName) == ScrollDataManager.PKG_BROWSERS && browserFeedPkg == null) return
 
 
 
@@ -2318,14 +2348,22 @@ class KittyAccessibilityService : AccessibilityService() {
                 ScrollDataManager.PKG_TIKTOK -> source != null && !isCommentScroll(source) && isTallScroller(source)
 
                 ScrollDataManager.PKG_REDDIT, ScrollDataManager.PKG_X -> {
-                    if (source != null && !isCommentScroll(source) && !isHorizontalScroller(source) &&
-                        isTallScroller(source) && (isVideoPagerActive || isVideoPagerOnScreen(packageName))) {
-                        schedulePagerSettle(packageName)
+                    val isFeedScroller = source != null && !isCommentScroll(source) && !isHorizontalScroller(source) && isTallScroller(source)
+                    // Whole feed on: every vertical scroll counts below like Instagram's home feed.
+                    if (isFeedScroller && dataManager.isWholeFeedEnabled(packageName)) true
+                    else {
+                        if (isFeedScroller && (isVideoPagerActive || isVideoPagerOnScreen(packageName))) {
+                            schedulePagerSettle(packageName)
+                        }
+                        return
                     }
-                    return
                 }
 
-                // Browsers count new video URLs instead (refreshShortFormSurface); page scrolls never count.
+                // Browsers count new video URLs (refreshShortFormSurface); page scrolls count only on a
+                // reddit.com / x.com page whose whole-feed rule is on.
+                ScrollDataManager.PKG_BROWSERS -> browserFeedPkg != null && source != null &&
+                    !isHorizontalScroller(source) && isTallScroller(source)
+
                 else -> false
 
             }
@@ -2448,10 +2486,28 @@ class KittyAccessibilityService : AccessibilityService() {
                 }
             }
             val isYouTubeShorts = packageName == ScrollDataManager.PKG_YOUTUBE && isYouTubeShortsScroll(source)
-            val isContinuousFeed = isInstagramHomeFeed
+            val isContinuousFeed = isInstagramHomeFeed ||
+                ScrollDataManager.canonicalPackage(packageName) in SURFACE_CHECKED_APPS // whole-feed Reddit / X / sites
 
             // Standard scroll semantics: forward swipe up is positive deltaY, backward swipe down is negative deltaY
-            val effectiveDeltaY = deltaY
+            var effectiveDeltaY = deltaY
+            // Reddit's and X's Compose feeds report no delta (-1), only a scroll position. That position is an
+            // estimate that re-bases by 1000-2400px either way while items load (seen on device), so a step counts
+            // only if it is frame-sized and continues a forward run; scrolling up never counts.
+            val canonicalPkg = ScrollDataManager.canonicalPackage(packageName)
+            if ((canonicalPkg == ScrollDataManager.PKG_REDDIT || canonicalPkg == ScrollDataManager.PKG_X) && deltaY == -1) {
+                val feedKey = "$packageName|${source?.viewIdResourceName}"
+                val previous = if (feedKey == lastFeedScrollKey) lastFeedScrollY else -1
+                if (feedKey != lastFeedScrollKey) lastFeedDirection = 0
+                lastFeedScrollKey = feedKey
+                lastFeedScrollY = event.scrollY
+                val step = event.scrollY - previous
+                if (previous < 0 || step == 0 || Math.abs(step) > resources.displayMetrics.heightPixels * 0.4f) return
+                val wasForward = lastFeedDirection >= 0
+                lastFeedDirection = if (step > 0) 1 else -1
+                if (step < 0 || !wasForward) return
+                effectiveDeltaY = step
+            }
 
             val now = System.currentTimeMillis()
 
@@ -3107,14 +3163,13 @@ class KittyAccessibilityService : AccessibilityService() {
             for (phrase in setupPhrases) {
 
                 val nodes = rootNode.findAccessibilityNodeInfosByText(phrase)
-
-                if (nodes.isNotEmpty()) {
-
-                    for (n in nodes) n.recycle()
-
-                    return true
-
+                // Text search is a substring match: "Deactivate this device admin app" must not pass as setup.
+                val isSetup = nodes.any {
+                    val label = (it.text ?: it.contentDescription)?.toString() ?: return@any false
+                    !label.contains("deactivate", ignoreCase = true)
                 }
+                for (n in nodes) n.recycle()
+                if (isSetup) return true
 
             }
 
@@ -3153,6 +3208,7 @@ class KittyAccessibilityService : AccessibilityService() {
         if (eventPkg == myPkg) return
         if (dataManager.isMaintenanceModeActive()) return
         if (!dataManager.isChildModeEnabled && !dataManager.isGuardianLockEnabled && !dataManager.isInitialSetupDone) return
+        if (isStrictWithoutPin() && ScrollDataManager.isUninstallWindowOpen()) return
 
         val now = System.currentTimeMillis()
         if (now - lastProtectionTriggerTs < 800L) return
@@ -3191,6 +3247,8 @@ class KittyAccessibilityService : AccessibilityService() {
                     )) {
                     isTamperingTarget = true
                 }
+            } else if (isSettings && isOwnActiveAdminPage(rootNode)) {
+                isTamperingTarget = true
             } else if (isSettings) {
                 // In Settings: detect if user opened App Info or Storage specifically for Clawse!
                 val hasForceStopOrClear = screenTexts.any { text ->
@@ -3303,6 +3361,12 @@ class KittyAccessibilityService : AccessibilityService() {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                     }
                     startActivity(intent)
+                } else if (isStrictWithoutPin()) {
+                    val intent = Intent(applicationContext, BreathingFrictionActivity::class.java).apply {
+                        putExtra(BreathingFrictionActivity.EXTRA_STRICT_LOCK, true)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                    }
+                    startActivity(intent)
                 } else {
                     Toast.makeText(
                         applicationContext,
@@ -3323,6 +3387,95 @@ class KittyAccessibilityService : AccessibilityService() {
     }
 
 
+
+    /**
+     * Clawse's own page under Device admin apps while its admin is active, i.e. the deactivate page.
+     * Matched by view id, not the "Deactivate" button text, which is added after the first window event.
+     */
+    private fun isOwnActiveAdminPage(rootNode: AccessibilityNodeInfo): Boolean {
+        val names = rootNode.findAccessibilityNodeInfosByViewId("com.android.settings:id/admin_name")
+        val label = getString(R.string.device_admin_label)
+        val isOurs = names.any { it.text?.toString()?.trim().equals(label, ignoreCase = true) }
+        for (n in names) n.recycle()
+        if (!isOurs) return false
+        val dpm = getSystemService(DevicePolicyManager::class.java) ?: return false
+        return dpm.isAdminActive(ComponentName(this, KittyAdminReceiver::class.java))
+    }
+
+    /** Strict Mode governs only when no Guardian PIN is set; a PIN always needs the PIN. */
+    private fun isStrictWithoutPin(): Boolean =
+        dataManager.isStrictModeEnabled && !dataManager.isGuardianLockEnabled
+
+    private var lastGPayCheckTs = 0L
+    private var lastPayOfferTs = 0L
+
+    /**
+     * Google Pay India refuses UPI payments while an accessibility app it has not verified is on.
+     * We never hide from that check: when its block screen shows, offer to switch Clawse off so the user can pay.
+     */
+    private fun checkGPayPaymentBlock() {
+        val now = System.currentTimeMillis()
+        if (now - lastGPayCheckTs < 1000L || now - lastPayOfferTs < 120_000L) return
+        lastGPayCheckTs = now
+        val root = rootInActiveWindow ?: return
+        try {
+            if (root.findAccessibilityNodeInfosByText("Payments blocked for safety").isEmpty()) return
+        } finally {
+            root.recycle()
+        }
+        lastPayOfferTs = now
+        val pause = PendingIntent.getBroadcast(
+            this, 0, Intent(ACTION_PAUSE_FOR_PAYMENT).setPackage(packageName),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        postPaymentNotification(
+            NOTIF_PAY_OFFER,
+            "Google Pay is blocking this payment",
+            "It blocks UPI while Clawse's accessibility is on. Tap to turn Clawse off, pay, then switch it back on.",
+            pause
+        )
+    }
+
+    private fun pauseForPayment() {
+        val settings = PendingIntent.getActivity(
+            this, 0, Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        getSystemService(NotificationManager::class.java)?.cancel(NOTIF_PAY_OFFER)
+        postPaymentNotification(
+            NOTIF_PAY_RESUME,
+            "Clawse is off - turn it back on after paying",
+            "Tap, then open Clawse under Downloaded apps and switch it on.",
+            settings,
+            ongoing = true
+        )
+        disableSelf() // onUnbind reports SHIELD_OFF to a linked guardian
+    }
+
+    private fun postPaymentNotification(id: Int, title: String, text: String, tap: PendingIntent, ongoing: Boolean = false) {
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        if (manager.getNotificationChannel(PAYMENT_CHANNEL_ID) == null) {
+            manager.createNotificationChannel(
+                NotificationChannel(PAYMENT_CHANNEL_ID, "Payments", NotificationManager.IMPORTANCE_HIGH)
+                    .apply { description = "Help when a payment app blocks payments because Clawse is on" }
+            )
+        }
+        val notification = NotificationCompat.Builder(this, PAYMENT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_sec_shield)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(tap)
+            .setAutoCancel(!ongoing)
+            .setOngoing(ongoing)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .build()
+        try {
+            manager.notify(id, notification)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Notification permission missing for payment notice", e)
+        }
+    }
 
     override fun onUnbind(intent: Intent?): Boolean {
         // Switched off in Settings (it has already left the enabled list; an app update or kill has not):
@@ -3355,7 +3508,13 @@ class KittyAccessibilityService : AccessibilityService() {
         checkShortFormButtonHider()
     }
 
-    private fun scheduleShortFormButtonCheck() {
+    /** Re-checks left after the cover was hidden while a watched app is still in front. */
+    private var maskRetriesLeft = 0
+    private val maskRetryRunnable = Runnable { scheduleShortFormButtonCheck(isRetry = true) }
+
+    private fun scheduleShortFormButtonCheck(isRetry: Boolean = false) {
+        // A fresh trigger restarts the settle window; retries only count it down.
+        if (!isRetry) maskRetriesLeft = MASK_SETTLE_RETRIES
         // Throttle, don't debounce: Instagram/YouTube fire a steady stream of content-changed
         // events while scrolling or playing video, which kept resetting a debounce timer and
         // left a stale mask on screen because the check never got a quiet moment to run.
@@ -3365,37 +3524,47 @@ class KittyAccessibilityService : AccessibilityService() {
     }
 
     private fun checkShortFormButtonHider() {
-        val currentPkg = currentForegroundPackage
+        // The live front window beats the cached package, which can go stale (e.g. service restarted mid-session).
+        val currentPkg = getActiveForegroundPackage() ?: currentForegroundPackage
         if (currentPkg == null || !dataManager.isPackageMonitored(currentPkg) || isLauncherPackage(currentPkg) || !dataManager.isHideShortFormButtonEnabled(currentPkg)) {
             overlayManager.hideReelsMask()
             return
         }
 
-        val active = getActiveForegroundPackage()
-        if (active != null && (isLauncherPackage(active) || !dataManager.isPackageMonitored(active))) {
-            overlayManager.hideReelsMask()
-            return
+        // From here the watched app is in front: any hide may just be a transition (DM closing, app
+        // switch animation), and a still screen sends no events, so keep re-checking until it settles.
+        var shown = false
+        try {
+            shown = placeShortFormMask(currentPkg)
+        } finally {
+            reelsMaskHandler.removeCallbacks(maskRetryRunnable)
+            if (!shown && maskRetriesLeft > 0) {
+                maskRetriesLeft--
+                reelsMaskHandler.postDelayed(maskRetryRunnable, MASK_RETRY_MS)
+            }
         }
+    }
+
+    /** Puts the cover on the short-form tab of [currentPkg] if it is on screen; returns whether it is showing. */
+    private fun placeShortFormMask(currentPkg: String): Boolean {
 
         // Hide mask immediately when keyboard is active on screen
         if (isKeyboardVisible()) {
             overlayManager.hideReelsMask()
-            return
+            return false
         }
 
         val root = getAppRoot(currentPkg) ?: run {
             overlayManager.hideReelsMask()
-            return
+            return false
         }
         try {
             val displayMetrics = resources.displayMetrics
             val screenHeight = displayMetrics.heightPixels
 
-            // If an active text input / chat composer is visible at the bottom, hide mask
-            if (hasBottomTextInput(root, screenHeight)) {
-                overlayManager.hideReelsMask()
-                return
-            }
+            // No generic bottom-text-box walk here: it cost 0.5-1.1s per check on Instagram (one IPC per
+            // node) and is redundant: typing is caught by the keyboard check, and a composer or sheet over
+            // the bar fails isNodeOnTop below. Snapchat keeps its own check in isSnapchatChatOrSubScreen.
 
             var targetBounds: Rect? = null
 
@@ -3403,7 +3572,7 @@ class KittyAccessibilityService : AccessibilityService() {
                 ScrollDataManager.PKG_INSTAGRAM -> {
                     if (isInstagramDmOpen(root)) {
                         overlayManager.hideReelsMask()
-                        return
+                        return false
                     }
                     val tabNodes = root.findAccessibilityNodeInfosByViewId("com.instagram.android:id/clips_tab")
                     val tab = tabNodes?.firstOrNull { it.isVisibleToUser }
@@ -3446,7 +3615,7 @@ class KittyAccessibilityService : AccessibilityService() {
                     // In Snapchat, hide mask when user opens a DM, chat conversation, or other subscreen
                     if (isSnapchatChatOrSubScreen(root, screenHeight)) {
                         overlayManager.hideReelsMask()
-                        return
+                        return false
                     }
 
                     val spotlightNodes = root.findAccessibilityNodeInfosByViewId("com.snapchat.android:id/ngs_spotlight_icon_container")
@@ -3506,6 +3675,7 @@ class KittyAccessibilityService : AccessibilityService() {
                 // Until the real pixel is sampled, reuse this app's last sampled color, else the theme default.
                 val color = sampledMaskColor?.takeIf { sampledMaskPkg == currentPkg } ?: camouflageColor
                 overlayManager.showReelsMask(targetBounds, color)
+                return true
             } else {
                 sampledMaskKey = null
                 settledMaskKey = null
@@ -3517,6 +3687,7 @@ class KittyAccessibilityService : AccessibilityService() {
         } finally {
             root.recycle()
         }
+        return false
     }
 
     /**
@@ -3581,6 +3752,15 @@ class KittyAccessibilityService : AccessibilityService() {
                     val hw = android.graphics.Bitmap.wrapHardwareBuffer(buffer, shot.colorSpace) ?: return
                     val bmp = hw.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
                     hw.recycle()
+                    // A secure screen (e.g. Instagram DMs) captures as solid black; sampling it would paint a
+                    // black box that sticks. Drop it and sample again on the next check after leaving.
+                    val isSecureCapture = (1..9).all { yi ->
+                        (1..4).all { xi -> bmp.getPixel(bmp.width * xi / 5, bmp.height * yi / 10) and 0xFFFFFF == 0 }
+                    }
+                    if (isSecureCapture) {
+                        bmp.recycle()
+                        return
+                    }
                     // Sample multiple points just outside the mask (left & right) and take median luminance to ignore icons/borders.
                     val xs = listOfNotNull(
                         (bounds.left - 4).takeIf { it >= 0 },
@@ -3832,6 +4012,9 @@ class KittyAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
 
+        try {
+            unregisterReceiver(resetReceiver)
+        } catch (_: Exception) {}
         super.onDestroy()
 
         overlayManager.hideOverlay()

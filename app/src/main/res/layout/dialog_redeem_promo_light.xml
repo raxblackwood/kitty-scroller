@@ -13,7 +13,7 @@
         android:textColor="@color/sticker_ink"
         android:textSize="22sp"
         android:textStyle="bold"
-        android:fontFamily="@font/bricolage_grotesque" />
+        android:fontFamily="@font/nunito" />
 
     <TextView
         android:layout_width="wrap_content"
@@ -23,7 +23,7 @@
         android:textColor="@color/sticker_ink_soft"
         android:textSize="13.5sp"
         android:lineSpacingExtra="2dp"
-        android:fontFamily="@font/bricolage_grotesque" />
+        android:fontFamily="@font/nunito" />
 
     <LinearLayout
         android:id="@+id/btnCopyPromoDeviceId"
@@ -49,7 +49,7 @@
             android:textSize="20sp"
             android:textStyle="bold"
             android:letterSpacing="0.12"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/nunito" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -58,7 +58,7 @@
             android:textColor="@color/sticker_ink_soft"
             android:textSize="13.5sp"
             android:textStyle="bold"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/nunito" />
     </LinearLayout>
 
     <FrameLayout
@@ -81,7 +81,7 @@
             android:textColorHint="@color/sticker_ink_soft"
             android:textColor="@color/sticker_ink"
             android:textSize="14sp"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/nunito" />
     </FrameLayout>
 
     <TextView
@@ -92,7 +92,7 @@
         android:textColor="#C62828"
         android:textSize="13sp"
         android:textStyle="bold"
-        android:fontFamily="@font/bricolage_grotesque"
+        android:fontFamily="@font/nunito"
         android:accessibilityLiveRegion="polite"
         android:visibility="gone" />
 
@@ -107,7 +107,7 @@
         android:textSize="15.5sp"
         android:textStyle="bold"
         android:background="@drawable/bg_sticker_card_yellow"
-        android:fontFamily="@font/bricolage_grotesque"
+        android:fontFamily="@font/nunito"
         android:clickable="true"
         android:focusable="true" />
 
@@ -121,7 +121,7 @@
         android:textColor="@color/sticker_ink_soft"
         android:textSize="13.5sp"
         android:textStyle="bold"
-        android:fontFamily="@font/bricolage_grotesque"
+        android:fontFamily="@font/nunito"
         android:clickable="true"
         android:focusable="true" />
 </LinearLayout>

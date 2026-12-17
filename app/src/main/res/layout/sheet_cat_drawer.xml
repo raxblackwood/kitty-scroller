@@ -39,7 +39,7 @@
                 android:text="CAT SHOWCASE 🐾"
                 android:textColor="@color/pixel_dark_ink_bright"
                 android:textSize="18sp"
-                android:fontFamily="@font/silkscreen_bold" />
+                android:fontFamily="@font/tiny5" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -48,7 +48,7 @@
                 android:text="Tap any companion to preview live"
                 android:textColor="@color/pixel_dark_ink_muted"
                 android:textSize="12sp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/space_grotesk" />
         </LinearLayout>
 
         <ImageView
@@ -96,7 +96,7 @@
             android:textColor="@color/pixel_dark_awning_yellow"
             android:textSize="11sp"
             android:background="@drawable/bg_pixel_dark_badge_equipped"
-            android:fontFamily="@font/silkscreen_bold" />
+            android:fontFamily="@font/tiny5" />
 
         <TextView
             android:id="@+id/drawerTvCatName"
@@ -108,7 +108,7 @@
             android:text="Ginger"
             android:textColor="@color/pixel_dark_ink_bright"
             android:textSize="26sp"
-            android:fontFamily="@font/silkscreen_bold" />
+            android:fontFamily="@font/tiny5" />
 
         <TextView
             android:id="@+id/drawerTvCatDesc"
@@ -120,7 +120,7 @@
             android:text="The classic orange loaf. Loves naps, hates reels."
             android:textColor="@color/pixel_dark_ink_muted"
             android:textSize="12sp"
-            android:fontFamily="@font/bricolage_grotesque"
+            android:fontFamily="@font/space_grotesk"
             android:lineSpacingExtra="2dp" />
 
         <TextView
@@ -138,7 +138,7 @@
             android:text="Ready when you are!"
             android:textColor="@color/pixel_dark_ink_bright"
             android:textSize="12sp"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/space_grotesk" />
     </RelativeLayout>
 
     <!-- 2. Horizontal Cat Selector -->
@@ -149,7 +149,7 @@
         android:text="CHOOSE COMPANION"
         android:textColor="@color/pixel_dark_ink_bright"
         android:textSize="12sp"
-        android:fontFamily="@font/silkscreen_bold" />
+        android:fontFamily="@font/tiny5" />
 
     <HorizontalScrollView
         android:layout_width="match_parent"
@@ -200,7 +200,7 @@
                     android:text="Ginger"
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="12sp"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
             </LinearLayout>
 
             <!-- 2. Tabby -->
@@ -240,7 +240,7 @@
                     android:text="Tabby"
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="12sp"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
             </LinearLayout>
 
             <!-- 3. Saturn -->
@@ -280,7 +280,7 @@
                     android:text="Saturn"
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="12sp"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
             </LinearLayout>
 
             <!-- 4. Rolex -->
@@ -320,7 +320,7 @@
                     android:text="Rolex"
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="12sp"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
             </LinearLayout>
 
             <!-- 5. Salmon -->
@@ -360,7 +360,7 @@
                     android:text="Salmon"
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="12sp"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
             </LinearLayout>
 
             <!-- 6. Katrina -->
@@ -400,7 +400,7 @@
                     android:text="Katrina"
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="12sp"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
             </LinearLayout>
 
             <!-- 7. Casper -->
@@ -440,7 +440,7 @@
                     android:text="Casper"
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="12sp"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
             </LinearLayout>
 
             <!-- 8. Toni -->
@@ -480,7 +480,7 @@
                     android:text="Toni"
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="12sp"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
             </LinearLayout>
 
             <!-- 9. Cypher -->
@@ -519,7 +519,7 @@
                     android:text="Cypher"
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="12sp"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
             </LinearLayout>
         </LinearLayout>
     </HorizontalScrollView>
@@ -535,7 +535,7 @@
         android:textColor="@color/pixel_dark_ink_bright"
         android:textSize="14sp"
         android:background="@drawable/bg_pixel_dark_btn_equipped"
-        android:fontFamily="@font/silkscreen_bold"
+        android:fontFamily="@font/tiny5"
         android:clickable="true"
         android:focusable="true" />
 </LinearLayout>

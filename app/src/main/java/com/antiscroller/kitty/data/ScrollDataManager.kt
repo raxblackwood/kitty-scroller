@@ -75,6 +75,19 @@ class ScrollDataManager(private val context: Context) {
         private const val KEY_INITIAL_SETUP_DONE = "initial_setup_done"
         private const val KEY_DAILY_HISTORY = "daily_history_records"
         private const val KEY_PURR_SOUND_ENABLED = "cat_purr_sound_enabled"
+        private const val KEY_STRICT_MODE = "strict_mode_enabled"
+        private const val KEY_STRICT_MODE_OFFERED = "strict_mode_offered"
+
+        /** Strict Mode lets Clawse be removed only from 5:50 to 6:00 AM. */
+        private const val UNINSTALL_WINDOW_START = 5 * 60 + 50
+        private const val UNINSTALL_WINDOW_END = 6 * 60
+
+        fun isUninstallWindowOpen(minuteOfDay: Int): Boolean = minuteOfDay in UNINSTALL_WINDOW_START until UNINSTALL_WINDOW_END
+
+        fun isUninstallWindowOpen(): Boolean {
+            val now = java.util.Calendar.getInstance()
+            return isUninstallWindowOpen(now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE))
+        }
 
 
         // Anti-Impulse Cooling-Off Keys
@@ -95,6 +108,7 @@ class ScrollDataManager(private val context: Context) {
         private const val KEY_CHILD_DEVICE_NAME = "child_device_name"
         private const val KEY_LAST_HEARTBEAT_TS = "last_heartbeat_timestamp"
         private const val KEY_GUARDIAN_LINK_CODE = "guardian_link_code"
+        private const val KEY_LAST_GUARDIAN_RESET_AT = "last_guardian_reset_at"
         private const val KEY_GUARDIAN_MODE_CODES = "guardian_mode_link_codes"
         private const val KEY_LAST_LIMIT_ALERT_DATE = "last_limit_alert_date"
         private const val KEY_APP_RULES = "app_limit_rules_json"
@@ -299,7 +313,7 @@ class ScrollDataManager(private val context: Context) {
             return inMemoryMaxScrolls
         }
         set(value) {
-            val clamped = value.coerceAtLeast(10)
+            val clamped = value.coerceAtLeast(5) // same floor the change-limit dialog enforces
             inMemoryMaxScrolls = clamped
             prefs.edit().putInt(KEY_MAX_SCROLLS, clamped).apply()
         }
@@ -364,6 +378,12 @@ class ScrollDataManager(private val context: Context) {
             prefs.edit().putBoolean(KEY_TARGET_YOUTUBE, value).apply()
         }
 
+    /** Reddit / X: count scrolling anywhere in the feed (app and site), not just the full-screen video player. */
+    fun isWholeFeedEnabled(pkg: String): Boolean = prefs.getBoolean("whole_feed_${canonicalPackage(pkg)}", false)
+
+    fun setWholeFeedEnabled(pkg: String, enabled: Boolean) =
+        prefs.edit().putBoolean("whole_feed_${canonicalPackage(pkg)}", enabled).apply()
+
     var isYouTubeAllVideosEnabled: Boolean
         get() = prefs.getBoolean(KEY_YOUTUBE_ALL_VIDEOS, false)
         set(value) {
@@ -381,6 +401,16 @@ class ScrollDataManager(private val context: Context) {
         set(value) {
             prefs.edit().putBoolean(KEY_TARGET_FACEBOOK, value).apply()
         }
+
+    /** Self-chosen lock: uninstall, force stop and admin removal only open 5:50-6:00 AM. */
+    var isStrictModeEnabled: Boolean
+        get() = prefs.getBoolean(KEY_STRICT_MODE, false)
+        set(value) = prefs.edit().putBoolean(KEY_STRICT_MODE, value).apply()
+
+    /** Set once the first-setup Strict Mode offer has been shown, so it never nags again. */
+    var isStrictModeOffered: Boolean
+        get() = prefs.getBoolean(KEY_STRICT_MODE_OFFERED, false)
+        set(value) = prefs.edit().putBoolean(KEY_STRICT_MODE_OFFERED, value).apply()
 
     var isPurrSoundEnabled: Boolean
         get() = prefs.getBoolean(KEY_PURR_SOUND_ENABLED, true)
@@ -567,6 +597,13 @@ class ScrollDataManager(private val context: Context) {
         }
 
     /** Firebase pairing code linking this child phone to a guardian phone (empty if not paired). */
+    /** Server time of the last guardian "reset today" this phone handled, so each request applies once. */
+    var lastGuardianResetAt: Long
+        get() = prefs.getLong(KEY_LAST_GUARDIAN_RESET_AT, 0L)
+        set(value) {
+            prefs.edit().putLong(KEY_LAST_GUARDIAN_RESET_AT, value).apply()
+        }
+
     var guardianLinkCode: String
         get() = prefs.getString(KEY_GUARDIAN_LINK_CODE, "") ?: ""
         set(value) {
@@ -803,25 +840,19 @@ class ScrollDataManager(private val context: Context) {
                 return markLimitHit((usedSeconds.toFloat() / totalAllowedSeconds).coerceIn(0f, 1f))
             }
 
-            // 3. Reels mode with per-app limit
-            val count = inMemoryScrollCount.coerceAtLeast(0)
-            val max = rule.reelLimit.coerceAtLeast(1)
-            val fractionOfCurrentReel = if (screenHeightPx > 0 && inMemoryAccumulatedPx > 0f) {
-                inMemoryAccumulatedPx / screenHeightPx.toFloat()
-            } else 0f
-            val totalEffectiveReels = count.toFloat() + fractionOfCurrentReel
-            return markLimitHit((totalEffectiveReels / max.toFloat()).coerceIn(0f, 1f))
+            // 3. Reels mode: one shared daily reel count against the one global limit.
+            return markLimitHit(globalReelFraction(screenHeightPx))
         }
 
-        val count = inMemoryScrollCount.coerceAtLeast(0)
-        val max = inMemoryMaxScrolls.coerceAtLeast(1)
+        return globalReelFraction(screenHeightPx)
+    }
 
+    private fun globalReelFraction(screenHeightPx: Int): Float {
         val fractionOfCurrentReel = if (screenHeightPx > 0 && inMemoryAccumulatedPx > 0f) {
             inMemoryAccumulatedPx / screenHeightPx.toFloat()
         } else 0f
-
-        val totalEffectiveReels = count.toFloat() + fractionOfCurrentReel
-        return (totalEffectiveReels / max.toFloat()).coerceIn(0f, 1f)
+        val totalEffectiveReels = inMemoryScrollCount.coerceAtLeast(0) + fractionOfCurrentReel
+        return (totalEffectiveReels / maxDailyScrolls.coerceAtLeast(1)).coerceIn(0f, 1f)
     }
 
 
@@ -884,7 +915,6 @@ class ScrollDataManager(private val context: Context) {
         val packageName: String,
         val isEnabled: Boolean = true,
         val mode: String = MODE_REELS, // "reels" or "time"
-        val reelLimit: Int = 25,
         val timeLimitMinutes: Int = 30,
         val scheduleEnabled: Boolean = false,
         val startHour: Int = 8,
@@ -918,6 +948,16 @@ class ScrollDataManager(private val context: Context) {
         return current
     }
 
+    /** Zeroes today's reels: stored counts here, and the accessibility service's live session via broadcast. */
+    fun resetToday() {
+        resetDailyCount()
+        resetAppUsage()
+        context.sendBroadcast(
+            android.content.Intent(com.antiscroller.kitty.service.KittyAccessibilityService.ACTION_RESET_REELS)
+                .setPackage(context.packageName)
+        )
+    }
+
     fun resetAppUsage() {
         appUsageSecondsMap.clear()
         val editor = prefs.edit()
@@ -932,7 +972,6 @@ class ScrollDataManager(private val context: Context) {
             packageName = canonical,
             isEnabled = isMonitored,
             mode = AppRule.MODE_REELS,
-            reelLimit = maxDailyScrolls,
             timeLimitMinutes = 30,
             scheduleEnabled = false,
             startHour = 8,
@@ -968,7 +1007,6 @@ class ScrollDataManager(private val context: Context) {
             val rObj = JSONObject().apply {
                 put("isEnabled", rule.isEnabled)
                 put("mode", rule.mode)
-                put("reelLimit", rule.reelLimit)
                 put("timeLimitMinutes", rule.timeLimitMinutes)
                 put("scheduleEnabled", rule.scheduleEnabled)
                 put("startHour", rule.startHour)
@@ -996,7 +1034,6 @@ class ScrollDataManager(private val context: Context) {
                         packageName = pkg,
                         isEnabled = pObj.optBoolean("isEnabled", true),
                         mode = pObj.optString("mode", AppRule.MODE_REELS),
-                        reelLimit = pObj.optInt("reelLimit", maxDailyScrolls),
                         timeLimitMinutes = pObj.optInt("timeLimitMinutes", 30),
                         scheduleEnabled = pObj.optBoolean("scheduleEnabled", false),
                         startHour = pObj.optInt("startHour", 8),

@@ -32,7 +32,7 @@
             android:textColor="@color/sticker_ink"
             android:textSize="24sp"
             android:textStyle="bold"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/nunito" />
 
         <TextView
             android:id="@+id/tvPaywallSubtitle"
@@ -43,7 +43,7 @@
             android:textColor="@color/sticker_ink_soft"
             android:textSize="14sp"
             android:lineSpacingExtra="2dp"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/nunito" />
 
         <LinearLayout
             android:id="@+id/cardCosmetics"
@@ -71,7 +71,7 @@
                     android:textColor="@color/sticker_ink"
                     android:textSize="12sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
 
                 <TextView
                     android:id="@+id/tvCosmeticsPriceBadge"
@@ -86,7 +86,7 @@
                     android:textColor="@color/sticker_paper"
                     android:textSize="11sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
             </LinearLayout>
 
             <TextView
@@ -97,7 +97,7 @@
                 android:textColor="@color/sticker_ink"
                 android:textSize="18sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -173,7 +173,7 @@
                     android:paddingStart="4dp"
                     android:paddingEnd="4dp"
                     android:contentDescription="Toni"
-                    android:src="@drawable/kitty_toni_pixel_loaf" />
+                    android:src="@drawable/kitty_toni_loaf" />
                 <ImageView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -182,7 +182,7 @@
                     android:paddingStart="4dp"
                     android:paddingEnd="4dp"
                     android:contentDescription="Cypher"
-                    android:src="@drawable/kitty_cypher_pixel_loaf" />
+                    android:src="@drawable/kitty_cypher_loaf" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -194,7 +194,7 @@
                 android:textColor="@color/sticker_ink"
                 android:textSize="13.5sp"
                 android:lineSpacingExtra="3dp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
 
             <TextView
                 android:id="@+id/btnBuyCosmetics"
@@ -207,7 +207,7 @@
                 android:textSize="15sp"
                 android:textStyle="bold"
                 android:background="@drawable/bg_sticker_pill_dark"
-                android:fontFamily="@font/bricolage_grotesque"
+                android:fontFamily="@font/nunito"
                 android:clickable="true"
                 android:focusable="true" />
         </LinearLayout>
@@ -238,7 +238,7 @@
                     android:textColor="@color/sticker_ink"
                     android:textSize="12sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
 
                 <TextView
                     android:id="@+id/tvParentalPriceBadge"
@@ -253,7 +253,7 @@
                     android:textColor="@color/sticker_paper"
                     android:textSize="11sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
             </LinearLayout>
 
             <TextView
@@ -264,7 +264,7 @@
                 android:textColor="@color/sticker_ink"
                 android:textSize="18sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -274,7 +274,7 @@
                 android:textColor="@color/sticker_ink"
                 android:textSize="13.5sp"
                 android:lineSpacingExtra="3dp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
 
             <TextView
                 android:id="@+id/tvParentalTrialBadge"
@@ -285,7 +285,7 @@
                 android:textColor="@color/sticker_ink"
                 android:textSize="13sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/bricolage_grotesque"
+                android:fontFamily="@font/nunito"
                 android:visibility="gone" />
 
             <LinearLayout
@@ -305,7 +305,7 @@
                     android:textSize="13sp"
                     android:textStyle="bold"
                     android:background="@drawable/bg_sticker_plan_toggle"
-                    android:fontFamily="@font/bricolage_grotesque"
+                    android:fontFamily="@font/nunito"
                     android:clickable="true"
                     android:focusable="true" />
                 <TextView
@@ -320,7 +320,7 @@
                     android:textSize="13sp"
                     android:textStyle="bold"
                     android:background="@drawable/bg_sticker_plan_toggle"
-                    android:fontFamily="@font/bricolage_grotesque"
+                    android:fontFamily="@font/nunito"
                     android:clickable="true"
                     android:focusable="true" />
             </LinearLayout>
@@ -336,7 +336,7 @@
                 android:textSize="15sp"
                 android:textStyle="bold"
                 android:background="@drawable/bg_sticker_pill_dark"
-                android:fontFamily="@font/bricolage_grotesque"
+                android:fontFamily="@font/nunito"
                 android:clickable="true"
                 android:focusable="true" />
         </LinearLayout>
@@ -350,7 +350,7 @@
             android:textColor="@color/sticker_ink_soft"
             android:textSize="12sp"
             android:lineSpacingExtra="2dp"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/nunito" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -367,7 +367,7 @@
                 android:textColor="@color/sticker_ink"
                 android:textSize="13.5sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/bricolage_grotesque"
+                android:fontFamily="@font/nunito"
                 android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true" />
@@ -381,7 +381,7 @@
                 android:textColor="@color/sticker_ink"
                 android:textSize="13.5sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/bricolage_grotesque"
+                android:fontFamily="@font/nunito"
                 android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true" />

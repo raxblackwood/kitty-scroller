@@ -24,9 +24,11 @@
         <item name="colorPrimary">@color/sticker_ink</item>
         <item name="android:textColorPrimary">@color/sticker_ink</item>
         <item name="android:textColorSecondary">@color/sticker_ink_soft</item>
-        <item name="android:fontFamily">@font/bricolage_grotesque</item>
-        <item name="fontFamily">@font/bricolage_grotesque</item>
+        <item name="android:fontFamily">@font/nunito</item>
+        <item name="fontFamily">@font/nunito</item>
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Clawse.Dialog</item>
+        <!-- M3 tints raised surfaces with colorPrimary (ink / amber), which turned the paper grey. -->
+        <item name="elevationOverlayEnabled">false</item>
     </style>
 
     <!-- 8-Bit Arcade (dark) dialog: card surface, bright ink, amber buttons. -->
@@ -38,8 +40,10 @@
         <item name="colorPrimary">@color/pixel_dark_awning_yellow</item>
         <item name="android:textColorPrimary">@color/pixel_dark_ink_bright</item>
         <item name="android:textColorSecondary">@color/pixel_dark_ink_muted</item>
-        <item name="android:fontFamily">@font/bricolage_grotesque</item>
-        <item name="fontFamily">@font/bricolage_grotesque</item>
+        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="fontFamily">@font/space_grotesk</item>
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Clawse.Dialog</item>
+        <!-- M3 tints raised surfaces with colorPrimary (ink / amber), which turned the paper grey. -->
+        <item name="elevationOverlayEnabled">false</item>
     </style>
 </resources>

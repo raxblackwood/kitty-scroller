@@ -27,6 +27,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:id="@+id/tvFrictionEmoji"
                 android:text="🌿"
                 android:textSize="36sp" />
 
@@ -34,30 +35,33 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
+                android:id="@+id/tvFrictionTitle"
                 android:text="PAUSE &amp; BREATHE"
                 android:textColor="@color/pixel_dark_ink_bright"
                 android:textSize="18sp"
-                android:fontFamily="@font/silkscreen_bold" />
+                android:fontFamily="@font/tiny5" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
+                android:id="@+id/tvFrictionSubtitle"
                 android:text="60-SECOND COOLING-OFF"
                 android:textColor="#00FF88"
                 android:textSize="12sp"
-                android:fontFamily="@font/silkscreen_regular" />
+                android:fontFamily="@font/tiny5" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
+                android:id="@+id/tvFrictionBody"
                 android:text="Your brain is seeking an immediate dopamine fix. This impulsive urge to uninstall almost always subsides within 60 seconds."
                 android:textColor="@color/pixel_dark_ink_muted"
                 android:textSize="13sp"
                 android:gravity="center"
                 android:lineSpacingExtra="2dp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/space_grotesk" />
 
             <!-- Reassurance Container -->
             <LinearLayout
@@ -83,11 +87,12 @@
                     android:text="Clawse only limits reels. WhatsApp, Chrome, Notion, Phone, and all other apps are 100% accessible."
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="12sp"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/space_grotesk" />
             </LinearLayout>
 
             <!-- Circular Progress Countdown Section -->
             <FrameLayout
+                android:id="@+id/layoutCountdown"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
@@ -121,7 +126,7 @@
                         android:text="60"
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="32sp"
-                        android:fontFamily="@font/silkscreen_bold" />
+                        android:fontFamily="@font/tiny5" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -129,7 +134,7 @@
                         android:text="SECONDS"
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="10sp"
-                        android:fontFamily="@font/silkscreen_regular" />
+                        android:fontFamily="@font/tiny5" />
                 </LinearLayout>
             </FrameLayout>
 
@@ -145,7 +150,7 @@
                 android:textSize="13sp"
                 android:clickable="true"
                 android:focusable="true"
-                android:fontFamily="@font/silkscreen_bold" />
+                android:fontFamily="@font/tiny5" />
 
             <TextView
                 android:id="@+id/btnProceedDeactivate"
@@ -161,7 +166,7 @@
                 android:alpha="0.5"
                 android:clickable="false"
                 android:focusable="false"
-                android:fontFamily="@font/silkscreen_bold" />
+                android:fontFamily="@font/tiny5" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

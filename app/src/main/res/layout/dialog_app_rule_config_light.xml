@@ -14,7 +14,7 @@
         android:textColor="@color/sticker_ink"
         android:textSize="20sp"
         android:textStyle="bold"
-        android:fontFamily="@font/bricolage_grotesque" />
+        android:fontFamily="@font/nunito" />
 
     <TextView
         android:id="@+id/tvAppRuleSubtitle"
@@ -25,7 +25,7 @@
         android:textColor="@color/sticker_ink_soft"
         android:textSize="13sp"
         android:lineSpacingExtra="1dp"
-        android:fontFamily="@font/bricolage_grotesque" />
+        android:fontFamily="@font/nunito" />
 
     <!-- App Monitored Toggle -->
     <LinearLayout
@@ -43,7 +43,7 @@
             android:textColor="@color/sticker_ink"
             android:textSize="14sp"
             android:textStyle="bold"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/nunito" />
 
         <com.google.android.material.switchmaterial.SwitchMaterial
             android:id="@+id/switchAppEnabled"
@@ -76,7 +76,7 @@
                 android:textColor="@color/sticker_ink"
                 android:textSize="14sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
 
             <TextView
                 android:id="@+id/tvHideReelsDesc"
@@ -86,7 +86,7 @@
                 android:text="Masks and blocks short-form tab button"
                 android:textColor="@color/sticker_ink_soft"
                 android:textSize="12sp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
         </LinearLayout>
 
         <com.google.android.material.switchmaterial.SwitchMaterial
@@ -105,7 +105,7 @@
         android:textSize="11sp"
         android:letterSpacing="0.06"
         android:textStyle="bold"
-        android:fontFamily="@font/bricolage_grotesque" />
+        android:fontFamily="@font/nunito" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -125,7 +125,7 @@
             android:textSize="12.5sp"
             android:textStyle="bold"
             android:background="@drawable/bg_sticker_card_yellow"
-            android:fontFamily="@font/bricolage_grotesque"
+            android:fontFamily="@font/nunito"
             android:clickable="true"
             android:focusable="true" />
 
@@ -141,7 +141,7 @@
             android:textSize="12.5sp"
             android:textStyle="bold"
             android:background="@drawable/bg_sticker_card_paper"
-            android:fontFamily="@font/bricolage_grotesque"
+            android:fontFamily="@font/nunito"
             android:clickable="true"
             android:focusable="true" />
     </LinearLayout>
@@ -157,7 +157,7 @@
         android:textSize="11sp"
         android:letterSpacing="0.06"
         android:textStyle="bold"
-        android:fontFamily="@font/bricolage_grotesque" />
+        android:fontFamily="@font/nunito" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -179,7 +179,7 @@
             android:textColor="@color/sticker_ink"
             android:textSize="15sp"
             android:textStyle="bold"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/nunito" />
     </FrameLayout>
 
     <!-- Scheduled Active Hours -->
@@ -203,7 +203,7 @@
                 android:textColor="@color/sticker_ink"
                 android:textSize="14sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -212,7 +212,7 @@
                 android:text="Outside this window, curtain locks at 100%."
                 android:textColor="@color/sticker_ink_soft"
                 android:textSize="11.5sp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
         </LinearLayout>
 
         <com.google.android.material.switchmaterial.SwitchMaterial
@@ -242,7 +242,7 @@
             android:textSize="12.5sp"
             android:textStyle="bold"
             android:background="@drawable/bg_sticker_card_paper"
-            android:fontFamily="@font/bricolage_grotesque"
+            android:fontFamily="@font/nunito"
             android:clickable="true"
             android:focusable="true" />
 
@@ -258,7 +258,7 @@
             android:textSize="12.5sp"
             android:textStyle="bold"
             android:background="@drawable/bg_sticker_card_paper"
-            android:fontFamily="@font/bricolage_grotesque"
+            android:fontFamily="@font/nunito"
             android:clickable="true"
             android:focusable="true" />
     </LinearLayout>
@@ -277,7 +277,7 @@
         android:textStyle="bold"
         android:clickable="true"
         android:focusable="true"
-        android:fontFamily="@font/bricolage_grotesque" />
+        android:fontFamily="@font/nunito" />
 
     <TextView
         android:id="@+id/btnCancelAppRule"
@@ -290,5 +290,5 @@
         android:textSize="13sp"
         android:clickable="true"
         android:focusable="true"
-        android:fontFamily="@font/bricolage_grotesque" />
+        android:fontFamily="@font/nunito" />
 </LinearLayout>

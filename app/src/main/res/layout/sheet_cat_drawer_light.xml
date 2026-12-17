@@ -40,7 +40,7 @@
                 android:textColor="@color/sticker_ink"
                 android:textSize="20sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -49,7 +49,7 @@
                 android:text="Tap any companion to see their live curtain"
                 android:textColor="@color/sticker_ink_muted"
                 android:textSize="12.5sp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
         </LinearLayout>
 
         <ImageView
@@ -102,7 +102,7 @@
             android:letterSpacing="0.08"
             android:rotation="-2"
             android:background="@drawable/bg_sticker_badge_focus"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/nunito" />
 
         <!-- Cat Name -->
         <TextView
@@ -116,7 +116,7 @@
             android:textColor="@color/sticker_ink"
             android:textSize="30sp"
             android:textStyle="bold"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/nunito" />
 
         <!-- Cat Bio / Personality -->
         <TextView
@@ -129,7 +129,7 @@
             android:text="The classic orange loaf. Loves naps, hates reels."
             android:textColor="@color/sticker_ink_muted"
             android:textSize="13sp"
-            android:fontFamily="@font/bricolage_grotesque"
+            android:fontFamily="@font/nunito"
             android:lineSpacingExtra="2dp" />
 
         <!-- Speech Bubble in drawer preview -->
@@ -156,7 +156,7 @@
                 android:textSize="13.5sp"
                 android:textStyle="bold"
                 android:lineSpacingExtra="2dp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
         </LinearLayout>
     </RelativeLayout>
 
@@ -169,7 +169,7 @@
         android:textColor="@color/sticker_ink"
         android:textSize="13sp"
         android:textStyle="bold"
-        android:fontFamily="@font/bricolage_grotesque" />
+        android:fontFamily="@font/nunito" />
 
     <HorizontalScrollView
         android:layout_width="match_parent"
@@ -218,7 +218,7 @@
                     android:textColor="@color/sticker_ink"
                     android:textSize="13sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
 
                 <ImageView
                     android:id="@+id/drawerBadgeGinger"
@@ -269,7 +269,7 @@
                     android:textColor="@color/sticker_ink"
                     android:textSize="13sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
 
                 <ImageView
                     android:id="@+id/drawerBadgeTabby"
@@ -320,7 +320,7 @@
                     android:textColor="@color/sticker_ink"
                     android:textSize="13sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
 
                 <ImageView
                     android:id="@+id/drawerBadgeSaturn"
@@ -371,7 +371,7 @@
                     android:textColor="@color/sticker_ink"
                     android:textSize="13sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
 
                 <ImageView
                     android:id="@+id/drawerBadgeRolex"
@@ -422,7 +422,7 @@
                     android:textColor="@color/sticker_ink"
                     android:textSize="13sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
 
                 <ImageView
                     android:id="@+id/drawerBadgeSalmon"
@@ -473,7 +473,7 @@
                     android:textColor="@color/sticker_ink"
                     android:textSize="13sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
 
                 <ImageView
                     android:id="@+id/drawerBadgeKatrina"
@@ -524,7 +524,7 @@
                     android:textColor="@color/sticker_ink"
                     android:textSize="13sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
 
                 <ImageView
                     android:id="@+id/drawerBadgeCasper"
@@ -575,7 +575,7 @@
                     android:textColor="@color/sticker_ink"
                     android:textSize="13sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
 
                 <ImageView
                     android:id="@+id/drawerBadgeToni"
@@ -625,7 +625,7 @@
                     android:textColor="@color/sticker_ink"
                     android:textSize="13sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
 
                 <ImageView
                     android:id="@+id/drawerBadgeCypher"
@@ -655,7 +655,7 @@
         android:textSize="15.5sp"
         android:textStyle="bold"
         android:background="@drawable/bg_sticker_action_dark"
-        android:fontFamily="@font/bricolage_grotesque"
+        android:fontFamily="@font/nunito"
         android:clickable="true"
         android:focusable="true" />
 </LinearLayout>

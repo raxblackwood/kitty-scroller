@@ -46,9 +46,13 @@ service cloud.firestore {
         && request.resource.data.offlineAlertSent == false;
 
       allow update: if signedIn() && (
-        // Guardian refreshes its push token or updates child app limits / daily limit.
+        // Guardian refreshes its push token, updates child app limits / daily limit, or asks the child to
+        // reset today's reels (resetRequestedAt must be the server time, so it can't be post-dated).
         (resource.data.guardianUid == request.auth.uid
-          && onlyChanges(['guardianToken', 'guardianName', 'appLimits', 'dailyLimit', 'downtimes', 'lastLimitsUpdate']))
+          && onlyChanges(['guardianToken', 'guardianName', 'appLimits', 'dailyLimit', 'downtimes', 'lastLimitsUpdate', 'resetRequestedAt'])
+          && (!('resetRequestedAt' in request.resource.data)
+              || request.resource.data.resetRequestedAt == resource.data.get('resetRequestedAt', null)
+              || request.resource.data.resetRequestedAt == request.time))
         ||
         // Child claims an unclaimed link inside the pairing window.
         (resource.data.childUid == null

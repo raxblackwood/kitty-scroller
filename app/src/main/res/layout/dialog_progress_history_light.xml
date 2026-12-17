@@ -57,7 +57,7 @@
                     android:textColor="@color/sticker_ink"
                     android:textSize="21sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -66,7 +66,7 @@
                     android:text="Past 7 days activity vs your daily boundary"
                     android:textColor="@color/sticker_ink_soft"
                     android:textSize="12.5sp"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
             </LinearLayout>
         </LinearLayout>
 
@@ -96,7 +96,7 @@
                     android:textColor="@color/sticker_ink"
                     android:textSize="22sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -106,7 +106,7 @@
                     android:textColor="@color/sticker_ink_muted"
                     android:textSize="10.5sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
             </LinearLayout>
 
             <!-- 2. Daily Average -->
@@ -125,7 +125,7 @@
                     android:textColor="@color/sticker_ink"
                     android:textSize="22sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -135,7 +135,7 @@
                     android:textColor="@color/sticker_ink_muted"
                     android:textSize="10.5sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
             </LinearLayout>
 
             <!-- 3. Active Cap -->
@@ -154,7 +154,7 @@
                     android:textColor="@color/sticker_ink"
                     android:textSize="22sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -164,7 +164,7 @@
                     android:textColor="@color/sticker_ink_muted"
                     android:textSize="10.5sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
             </LinearLayout>
         </LinearLayout>
 
@@ -206,7 +206,7 @@
                     android:textColor="@color/sticker_ink"
                     android:textSize="17sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
 
                 <TextView
                     android:id="@+id/tvSelectedBadge"
@@ -216,7 +216,7 @@
                     android:textColor="@color/sticker_mint_dark"
                     android:textSize="12.5sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
             </LinearLayout>
 
             <TextView
@@ -227,7 +227,7 @@
                 android:text="0 of 25 reels watched"
                 android:textColor="@color/sticker_ink_soft"
                 android:textSize="13.5sp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
         </LinearLayout>
 
         <!-- Done / Dismiss Button -->
@@ -243,7 +243,7 @@
             android:textStyle="bold"
             android:clickable="true"
             android:focusable="true"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/nunito" />
 
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

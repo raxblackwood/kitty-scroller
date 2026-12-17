@@ -70,7 +70,7 @@ class DailyBarChartView @JvmOverloads constructor(
             selectedPaint.color = stickerInk
             limitLinePaint.color = stickerInk
 
-            val typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.bricolage_grotesque)
+            val typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.nunito)
             if (typeface != null) {
                 textPaint.typeface = typeface
             }

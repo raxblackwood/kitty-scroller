@@ -28,7 +28,7 @@
                 android:text="Enable Kitty Curtain 🐾"
                 android:textColor="@color/pixel_dark_ink_bright"
                 android:textSize="18sp"
-                android:fontFamily="@font/silkscreen_bold" />
+                android:fontFamily="@font/tiny5" />
 
             <ImageView
                 android:id="@+id/btnClosePermDialog"
@@ -49,7 +49,7 @@
             android:textColor="@color/pixel_dark_ink_muted"
             android:textSize="13sp"
             android:lineSpacingExtra="2dp"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/space_grotesk" />
 
         <!-- 1. Display Over Other Apps -->
         <LinearLayout
@@ -72,7 +72,7 @@
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="14sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/space_grotesk" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -81,7 +81,7 @@
                     android:text="Lowers the Kitty Curtain over reels"
                     android:textColor="@color/pixel_dark_ink_muted"
                     android:textSize="12sp"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/space_grotesk" />
             </LinearLayout>
 
             <TextView
@@ -95,7 +95,7 @@
                 android:textSize="12sp"
                 android:textColor="@color/pixel_dark_bg"
                 android:background="@drawable/bg_pixel_dark_btn_action"
-                android:fontFamily="@font/silkscreen_bold"
+                android:fontFamily="@font/tiny5"
                 android:clickable="true"
                 android:focusable="true" />
         </LinearLayout>
@@ -121,7 +121,7 @@
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="14sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/space_grotesk" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -130,7 +130,7 @@
                     android:text="Counts reels (and Shorts in your browser, from the address bar) on this phone, and stops uninstalls"
                     android:textColor="@color/pixel_dark_ink_muted"
                     android:textSize="12sp"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/space_grotesk" />
             </LinearLayout>
 
             <TextView
@@ -144,7 +144,7 @@
                 android:textSize="12sp"
                 android:textColor="@color/pixel_dark_bg"
                 android:background="@drawable/bg_pixel_dark_btn_action"
-                android:fontFamily="@font/silkscreen_bold"
+                android:fontFamily="@font/tiny5"
                 android:clickable="true"
                 android:focusable="true" />
         </LinearLayout>
@@ -160,7 +160,7 @@
             android:text="Done / Go to Dashboard"
             android:textColor="@color/pixel_dark_bg"
             android:textSize="13sp"
-            android:fontFamily="@font/silkscreen_bold"
+            android:fontFamily="@font/tiny5"
             android:clickable="true"
             android:focusable="true" />
 
@@ -173,7 +173,7 @@
             android:text="I'll Enable Later"
             android:textColor="@color/pixel_dark_ink_muted"
             android:textSize="13sp"
-            android:fontFamily="@font/bricolage_grotesque"
+            android:fontFamily="@font/space_grotesk"
             android:clickable="true"
             android:focusable="true" />
 

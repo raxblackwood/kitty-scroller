@@ -37,7 +37,7 @@
                     android:text="Clawse"
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="26sp"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
 
                 <!-- Status Badge -->
                 <LinearLayout
@@ -60,7 +60,7 @@
                         android:text="ON GUARD"
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="10.5sp"
-                        android:fontFamily="@font/silkscreen_regular" />
+                        android:fontFamily="@font/tiny5" />
                 </LinearLayout>
 
                 <View
@@ -105,7 +105,7 @@
                     android:text="PERMISSIONS NEEDED"
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="12sp"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -114,7 +114,7 @@
                     android:text="Accessibility or Overlay permissions are not granted. Clawse is currently inactive."
                     android:textColor="@color/pixel_dark_ink_muted"
                     android:textSize="13sp"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/space_grotesk" />
 
                 <TextView
                     android:id="@+id/btnEnablePermissionsFloater"
@@ -126,7 +126,7 @@
                     android:textColor="@color/pixel_dark_bg"
                     android:textSize="11sp"
                     android:background="@drawable/bg_pixel_dark_btn_action"
-                    android:fontFamily="@font/silkscreen_bold"
+                    android:fontFamily="@font/tiny5"
                     android:clickable="true"
                     android:focusable="true" />
             </LinearLayout>
@@ -204,7 +204,7 @@
                                 android:text="0"
                                 android:textColor="@color/pixel_dark_ink_bright"
                                 android:textSize="48sp"
-                                android:fontFamily="@font/silkscreen_bold" />
+                                android:fontFamily="@font/tiny5" />
 
                             <TextView
                                 android:id="@+id/tvScrollLimit"
@@ -216,18 +216,15 @@
                                 android:textColor="@color/pixel_dark_ink_muted"
                                 android:textSize="15sp"
                                 android:textStyle="bold"
-                                android:fontFamily="@font/bricolage_grotesque" />
+                                android:fontFamily="@font/space_grotesk" />
                         </LinearLayout>
 
-                        <View
-                            android:layout_width="0dp"
-                            android:layout_height="1dp"
-                            android:layout_weight="1" />
-
-                        <!-- Speech Bubble (Anchored under peeking cat) -->
+                        <!-- Speech Bubble (Anchored under peeking cat): takes the rest of the row so narrow screens never clip it -->
                         <LinearLayout
                             android:id="@+id/cardSpeechBubble"
-                            android:layout_width="168dp"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:layout_marginStart="12dp"
                             android:layout_height="wrap_content"
                             android:background="@drawable/bg_pixel_dark_speech_bubble"
                             android:paddingStart="12dp"
@@ -244,7 +241,7 @@
                                 android:textColor="@color/pixel_dark_ink_bright"
                                 android:textSize="12.5sp"
                                 android:lineSpacingExtra="1.5dp"
-                                android:fontFamily="@font/bricolage_grotesque" />
+                                android:fontFamily="@font/space_grotesk" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -273,7 +270,7 @@
                             android:textColor="@color/pixel_dark_ink_bright"
                             android:textSize="13sp"
                             android:textStyle="bold"
-                            android:fontFamily="@font/bricolage_grotesque" />
+                            android:fontFamily="@font/space_grotesk" />
 
                         <!-- Clean-day streak: small box in the stats bar -->
                         <TextView
@@ -290,7 +287,7 @@
                             android:textColor="@color/pixel_dark_awning_yellow"
                             android:textSize="9sp"
                             android:background="@drawable/bg_pixel_dark_btn_secondary"
-                            android:fontFamily="@font/silkscreen_bold"
+                            android:fontFamily="@font/tiny5"
                             android:clickable="true"
                             android:focusable="true" />
 
@@ -328,7 +325,7 @@
                     android:text="Your cat"
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="18sp"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
 
                 <TextView
                     android:id="@+id/btnUnlockBreeds"
@@ -338,7 +335,7 @@
                     android:textColor="@color/pixel_dark_awning_yellow"
                     android:textSize="13sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque"
+                    android:fontFamily="@font/space_grotesk"
                     android:clickable="true"
                     android:focusable="true" />
             </LinearLayout>
@@ -404,7 +401,7 @@
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="13sp"
                         android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -414,7 +411,7 @@
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="10.5sp"
                         android:gravity="center"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
 
                 <Space
@@ -464,7 +461,7 @@
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="13sp"
                         android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -474,7 +471,7 @@
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="10.5sp"
                         android:gravity="center"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
 
                 <Space
@@ -524,7 +521,7 @@
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="13sp"
                         android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -534,7 +531,7 @@
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="10.5sp"
                         android:gravity="center"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -588,7 +585,7 @@
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="13sp"
                         android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -598,7 +595,7 @@
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="10.5sp"
                         android:gravity="center"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
 
                 <Space
@@ -648,7 +645,7 @@
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="13sp"
                         android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -658,7 +655,7 @@
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="10.5sp"
                         android:gravity="center"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
 
                 <Space
@@ -708,7 +705,7 @@
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="13sp"
                         android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -718,7 +715,7 @@
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="10.5sp"
                         android:gravity="center"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -772,7 +769,7 @@
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="13sp"
                         android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -782,7 +779,7 @@
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="10.5sp"
                         android:gravity="center"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
 
                 <Space
@@ -832,7 +829,7 @@
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="13sp"
                         android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -842,7 +839,7 @@
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="10.5sp"
                         android:gravity="center"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
 
                 <Space
@@ -892,7 +889,7 @@
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="13sp"
                         android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -902,7 +899,7 @@
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="10.5sp"
                         android:gravity="center"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
@@ -935,7 +932,7 @@
                     android:text="🐾 VIEW ALL CATS"
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="12sp"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
 
                 <ImageView
                     android:layout_width="14dp"
@@ -957,7 +954,7 @@
                 android:text="PROTECTION"
                 android:textColor="@color/pixel_dark_ink_bright"
                 android:textSize="18sp"
-                android:fontFamily="@font/silkscreen_bold" />
+                android:fontFamily="@font/tiny5" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -1006,7 +1003,7 @@
                                 android:text="PIN SECURITY"
                                 android:textColor="@color/pixel_dark_ink_bright"
                                 android:textSize="14sp"
-                                android:fontFamily="@font/silkscreen_bold" />
+                                android:fontFamily="@font/tiny5" />
 
                             <TextView
                                 android:id="@+id/tvGuardianStatus"
@@ -1016,11 +1013,12 @@
                                 android:text="Locks your settings behind a PIN."
                                 android:textColor="@color/pixel_dark_ink_muted"
                                 android:textSize="12.5sp"
-                                android:fontFamily="@font/bricolage_grotesque" />
+                                android:fontFamily="@font/space_grotesk" />
                         </LinearLayout>
 
                         <TextView
                             android:id="@+id/btnSetGuardianPin"
+                            android:layout_marginStart="10dp"
                             android:layout_width="wrap_content"
                             android:layout_height="38dp"
                             android:paddingStart="14dp"
@@ -1030,7 +1028,7 @@
                             android:textColor="@color/pixel_dark_bg"
                             android:textSize="11.5sp"
                             android:background="@drawable/bg_pixel_dark_btn_action"
-                            android:fontFamily="@font/silkscreen_bold"
+                            android:fontFamily="@font/tiny5"
                             android:clickable="true"
                             android:focusable="true" />
 
@@ -1046,7 +1044,7 @@
                             android:textColor="@color/pixel_dark_ink_bright"
                             android:textSize="11.5sp"
                             android:background="@drawable/bg_pixel_dark_btn_secondary"
-                            android:fontFamily="@font/silkscreen_bold"
+                            android:fontFamily="@font/tiny5"
                             android:visibility="gone"
                             android:clickable="true"
                             android:focusable="true" />
@@ -1074,7 +1072,7 @@
                             android:text="DAILY REEL LIMIT"
                             android:textColor="@color/pixel_dark_ink_bright"
                             android:textSize="11.5sp"
-                            android:fontFamily="@font/silkscreen_bold" />
+                            android:fontFamily="@font/tiny5" />
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -1097,7 +1095,7 @@
                                 android:inputType="number"
                                 android:maxLength="4"
                                 android:textColor="@color/pixel_dark_ink_bright"
-                                android:fontFamily="@font/bricolage_grotesque" />
+                                android:fontFamily="@font/space_grotesk" />
 
                             <TextView
                                 android:id="@+id/btnSetCustomLimit"
@@ -1110,7 +1108,7 @@
                                 android:textColor="@color/pixel_dark_bg"
                                 android:background="@drawable/bg_pixel_dark_btn_action"
                                 android:textSize="11.5sp"
-                                android:fontFamily="@font/silkscreen_bold"
+                                android:fontFamily="@font/tiny5"
                                 android:clickable="true"
                                 android:focusable="true" />
                         </LinearLayout>
@@ -1124,7 +1122,7 @@
                             android:textColor="@color/pixel_dark_awning_yellow"
                             android:textSize="12.5sp"
                             android:textStyle="bold"
-                            android:fontFamily="@font/bricolage_grotesque" />
+                            android:fontFamily="@font/space_grotesk" />
 
                         <View
                             android:layout_width="match_parent"
@@ -1140,7 +1138,7 @@
                             android:text="MONITORED APPS"
                             android:textColor="@color/pixel_dark_ink_bright"
                             android:textSize="11.5sp"
-                            android:fontFamily="@font/silkscreen_bold" />
+                            android:fontFamily="@font/tiny5" />
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -1169,7 +1167,7 @@
                                 android:textColor="@color/pixel_dark_awning_yellow"
                                 android:textSize="10sp"
                                 android:background="@drawable/bg_pixel_dark_btn_secondary"
-                                android:fontFamily="@font/silkscreen_bold"
+                                android:fontFamily="@font/tiny5"
                                 android:clickable="true"
                                 android:focusable="true" />
                         </LinearLayout>
@@ -1201,7 +1199,7 @@
                                 android:textColor="@color/pixel_dark_awning_yellow"
                                 android:textSize="10sp"
                                 android:background="@drawable/bg_pixel_dark_btn_secondary"
-                                android:fontFamily="@font/silkscreen_bold"
+                                android:fontFamily="@font/tiny5"
                                 android:clickable="true"
                                 android:focusable="true" />
                         </LinearLayout>
@@ -1243,7 +1241,7 @@
                                 android:textColor="@color/pixel_dark_awning_yellow"
                                 android:textSize="10sp"
                                 android:background="@drawable/bg_pixel_dark_btn_secondary"
-                                android:fontFamily="@font/silkscreen_bold"
+                                android:fontFamily="@font/tiny5"
                                 android:clickable="true"
                                 android:focusable="true" />
                         </LinearLayout>
@@ -1275,7 +1273,7 @@
                                 android:textColor="@color/pixel_dark_awning_yellow"
                                 android:textSize="10sp"
                                 android:background="@drawable/bg_pixel_dark_btn_secondary"
-                                android:fontFamily="@font/silkscreen_bold"
+                                android:fontFamily="@font/tiny5"
                                 android:clickable="true"
                                 android:focusable="true" />
                         </LinearLayout>
@@ -1290,7 +1288,7 @@
                             android:textColor="@color/pixel_dark_ink_bright"
                             android:background="@drawable/bg_pixel_dark_btn_secondary"
                             android:textSize="11.5sp"
-                            android:fontFamily="@font/silkscreen_bold"
+                            android:fontFamily="@font/tiny5"
                             android:clickable="true"
                             android:focusable="true" />
                     </LinearLayout>
@@ -1344,7 +1342,7 @@
                                 android:text="GUARDIAN ALERTS"
                                 android:textColor="@color/pixel_dark_ink_bright"
                                 android:textSize="14sp"
-                                android:fontFamily="@font/silkscreen_bold" />
+                                android:fontFamily="@font/tiny5" />
 
                             <TextView
                                 android:id="@+id/tvGuardianEndpointSummary"
@@ -1354,11 +1352,12 @@
                                 android:text="A parent or partner gets a ping if Clawse is removed."
                                 android:textColor="@color/pixel_dark_ink_muted"
                                 android:textSize="12.5sp"
-                                android:fontFamily="@font/bricolage_grotesque" />
+                                android:fontFamily="@font/space_grotesk" />
                         </LinearLayout>
 
                         <TextView
                             android:id="@+id/btnConfigGuardianEndpoint"
+                            android:layout_marginStart="10dp"
                             android:layout_width="wrap_content"
                             android:layout_height="38dp"
                             android:paddingStart="14dp"
@@ -1368,12 +1367,30 @@
                             android:textColor="@color/pixel_dark_bg"
                             android:textSize="11.5sp"
                             android:background="@drawable/bg_pixel_dark_btn_action"
-                            android:fontFamily="@font/silkscreen_bold"
+                            android:fontFamily="@font/tiny5"
+                            android:clickable="true"
+                            android:focusable="true" />
+
+                        <!-- Guardian Mode before a phone has paired: reopens the pairing code -->
+                        <TextView
+                            android:id="@+id/btnGuardianPairAnother"
+                            android:layout_marginStart="10dp"
+                            android:layout_width="wrap_content"
+                            android:layout_height="38dp"
+                            android:paddingStart="14dp"
+                            android:paddingEnd="14dp"
+                            android:gravity="center"
+                            android:text="Show code"
+                            android:textColor="@color/pixel_dark_bg"
+                            android:textSize="11.5sp"
+                            android:background="@drawable/bg_pixel_dark_btn_action"
+                            android:fontFamily="@font/tiny5"
+                            android:visibility="gone"
                             android:clickable="true"
                             android:focusable="true" />
                     </LinearLayout>
 
-                    <!-- Guardian Mode: Surveillance Dashboard -->
+                    <!-- Guardian Mode, phone paired: today's count, then the three things a guardian does. -->
                     <LinearLayout
                         android:id="@+id/llGuardianModeDetails"
                         android:layout_width="match_parent"
@@ -1382,142 +1399,97 @@
                         android:visibility="gone"
                         android:orientation="vertical">
 
-                        <View
-                            android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:background="@color/pixel_dark_stroke"
-                            android:layout_marginBottom="10dp" />
-
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
-                            <LinearLayout
+                            <TextView
+                                android:id="@+id/tvChildScrollCount"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:id="@+id/tvChildDeviceName"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Child Phone"
-                                    android:textColor="@color/pixel_dark_ink_bright"
-                                    android:textSize="14sp"
-                                    android:fontFamily="@font/silkscreen_bold" />
-
-                                <TextView
-                                    android:id="@+id/tvChildStatusDot"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:text="● Active"
-                                    android:textColor="@color/pixel_dark_ink_muted"
-                                    android:textSize="11.5sp"
-                                    android:fontFamily="@font/bricolage_grotesque" />
-                            </LinearLayout>
+                                android:text="0 of 100 reels today"
+                                android:textColor="@color/pixel_dark_awning_yellow"
+                                android:textSize="15sp"
+                                android:fontFamily="@font/tiny5" />
 
                             <TextView
                                 android:id="@+id/tvChildLimitBadge"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
                                 android:background="@drawable/bg_security_badge"
                                 android:paddingStart="8dp"
                                 android:paddingEnd="8dp"
                                 android:paddingTop="3dp"
                                 android:paddingBottom="3dp"
-                                android:text="Within Budget"
+                                android:text="LIMIT REACHED"
                                 android:textColor="@color/secondary_light"
                                 android:textSize="10.5sp"
-                                android:fontFamily="@font/silkscreen_bold" />
+                                android:visibility="gone"
+                                android:fontFamily="@font/tiny5" />
                         </LinearLayout>
 
-                        <LinearLayout
+                        <ProgressBar
+                            android:id="@+id/progressChildScroll"
+                            style="?android:attr/progressBarStyleHorizontal"
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:background="@drawable/bg_pixel_dark_dialog"
-                            android:orientation="vertical"
-                            android:padding="10dp">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="TODAY'S SCROLLING"
-                                android:textColor="@color/pixel_dark_ink_bright"
-                                android:textSize="10.5sp"
-                                android:fontFamily="@font/silkscreen_bold" />
-
-                            <TextView
-                                android:id="@+id/tvChildScrollCount"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:text="0 / 100 reels today"
-                                android:textColor="@color/pixel_dark_awning_yellow"
-                                android:textSize="18sp"
-                                android:fontFamily="@font/silkscreen_bold" />
-
-                            <ProgressBar
-                                android:id="@+id/progressChildScroll"
-                                style="?android:attr/progressBarStyleHorizontal"
-                                android:layout_width="match_parent"
-                                android:layout_height="10dp"
-                                android:layout_marginTop="8dp"
-                                android:max="100"
-                                android:progress="0"
-                                android:progressDrawable="@drawable/progress_bar_guardian" />
-                        </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/btnGuardianManageChildLimits"
-                            android:layout_width="match_parent"
-                            android:layout_height="38dp"
-                            android:layout_marginTop="10dp"
-                            android:gravity="center"
-                            android:text="⚙️ APP LIMITS &amp; FOUNDATIONS"
-                            android:textColor="@color/pixel_dark_bg"
-                            android:textSize="11.5sp"
-                            android:background="@drawable/bg_pixel_dark_btn_action"
-                            android:fontFamily="@font/silkscreen_bold"
-                            android:clickable="true"
-                            android:focusable="true" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
+                            android:layout_height="8dp"
                             android:layout_marginTop="8dp"
+                            android:max="100"
+                            android:progress="0"
+                            android:progressDrawable="@drawable/progress_bar_guardian" />
+
+                        <LinearLayout
+                            android:id="@+id/llGuardianChildActions"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
                             android:orientation="horizontal">
 
                             <TextView
-                                android:id="@+id/btnGuardianPairAnother"
+                                android:id="@+id/btnGuardianChildLimit"
                                 android:layout_width="0dp"
-                                android:layout_height="36dp"
+                                android:layout_height="38dp"
                                 android:layout_weight="1"
                                 android:gravity="center"
-                                android:text="Link Another"
+                                android:text="Set limit"
                                 android:textColor="@color/pixel_dark_bg"
-                                android:textSize="11sp"
+                                android:textSize="11.5sp"
                                 android:background="@drawable/bg_pixel_dark_btn_action"
-                                android:fontFamily="@font/silkscreen_bold"
+                                android:fontFamily="@font/tiny5"
                                 android:clickable="true"
                                 android:focusable="true" />
 
                             <TextView
-                                android:id="@+id/btnUnlinkChildPhone"
+                                android:id="@+id/btnGuardianChildReset"
                                 android:layout_width="0dp"
-                                android:layout_height="36dp"
+                                android:layout_height="38dp"
                                 android:layout_marginStart="8dp"
                                 android:layout_weight="1"
                                 android:gravity="center"
-                                android:text="Unlink"
+                                android:text="Reset today"
                                 android:textColor="@color/pixel_dark_ink_bright"
-                                android:textSize="11sp"
+                                android:textSize="11.5sp"
                                 android:background="@drawable/bg_pixel_dark_btn_secondary"
-                                android:fontFamily="@font/silkscreen_bold"
+                                android:fontFamily="@font/tiny5"
+                                android:clickable="true"
+                                android:focusable="true" />
+
+                            <TextView
+                                android:id="@+id/btnGuardianManageChildLimits"
+                                android:layout_width="0dp"
+                                android:layout_height="38dp"
+                                android:layout_marginStart="8dp"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="Manage"
+                                android:textColor="@color/pixel_dark_ink_bright"
+                                android:textSize="11.5sp"
+                                android:background="@drawable/bg_pixel_dark_btn_secondary"
+                                android:fontFamily="@font/tiny5"
                                 android:clickable="true"
                                 android:focusable="true" />
                         </LinearLayout>
@@ -1545,7 +1517,7 @@
                             android:text="● Protected · Guardian receiving alerts &amp; scroll stats"
                             android:textColor="@color/pixel_dark_ink_muted"
                             android:textSize="12sp"
-                            android:fontFamily="@font/bricolage_grotesque" />
+                            android:fontFamily="@font/space_grotesk" />
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -1563,7 +1535,7 @@
                                 android:textColor="@color/pixel_dark_bg"
                                 android:textSize="11sp"
                                 android:background="@drawable/bg_pixel_dark_btn_action"
-                                android:fontFamily="@font/silkscreen_bold"
+                                android:fontFamily="@font/tiny5"
                                 android:clickable="true"
                                 android:focusable="true" />
 
@@ -1578,7 +1550,7 @@
                                 android:textColor="@color/pixel_dark_ink_bright"
                                 android:textSize="11sp"
                                 android:background="@drawable/bg_pixel_dark_btn_secondary"
-                                android:fontFamily="@font/silkscreen_bold"
+                                android:fontFamily="@font/tiny5"
                                 android:clickable="true"
                                 android:focusable="true" />
                         </LinearLayout>
@@ -1586,193 +1558,64 @@
                 </LinearLayout>
             </FrameLayout>
 
-                <!-- Panel 3: Device Owner Protection -->
+                <!-- Panel: Strict Mode (self-chosen 5:50 AM uninstall window) -->
                 <LinearLayout
-                    android:id="@+id/cardDeviceOwner"
+                    android:id="@+id/cardStrictMode"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:background="@drawable/bg_pixel_dark_hero_card"
-                    android:orientation="vertical"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
                     android:padding="16dp">
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                    <FrameLayout
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_pixel_dark_input_box">
 
-                        <FrameLayout
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
-                            android:background="@drawable/bg_pixel_dark_input_box">
-
-                            <ImageView
-                                android:layout_width="22dp"
-                                android:layout_height="22dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_sec_shield"
-                                app:tint="@color/pixel_dark_awning_yellow" />
-                        </FrameLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="DEVICE OWNER"
-                                android:textColor="@color/pixel_dark_ink_bright"
-                                android:textSize="14sp"
-                                android:fontFamily="@font/silkscreen_bold" />
-
-                            <TextView
-                                android:id="@+id/tvDeviceOwnerStatus"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="3dp"
-                                android:text="Blocks uninstalling, even through ADB."
-                                android:textColor="@color/pixel_dark_ink_muted"
-                                android:textSize="12.5sp"
-                                android:fontFamily="@font/bricolage_grotesque" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <!-- Own row: the pixel font is wide, beside the title it squeezed the text column to one letter per line -->
-                    <TextView
-                        android:id="@+id/btnDeviceOwnerAdb"
-                        android:layout_width="match_parent"
-                        android:layout_height="40dp"
-                        android:layout_marginTop="12dp"
-                        android:gravity="center"
-                        android:text="Set up"
-                        android:textColor="@color/pixel_dark_bg"
-                        android:textSize="11.5sp"
-                        android:background="@drawable/bg_pixel_dark_btn_action"
-                        android:fontFamily="@font/silkscreen_bold"
-                        android:clickable="true"
-                        android:focusable="true" />
-                </LinearLayout>
-
-                <!-- Panel 4: Cat Purr Audio Settings -->
-                <LinearLayout
-                    android:id="@+id/cardPurrSound"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:background="@drawable/bg_pixel_dark_hero_card"
-                    android:orientation="vertical"
-                    android:padding="16dp">
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_sec_lock"
+                            app:tint="@color/pixel_dark_awning_yellow" />
+                    </FrameLayout>
 
                     <LinearLayout
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
 
-                        <FrameLayout
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
-                            android:background="@drawable/bg_pixel_dark_input_box">
-
-                            <ImageView
-                                android:layout_width="22dp"
-                                android:layout_height="22dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_sound_speaker"
-                                app:tint="@color/pixel_dark_awning_yellow" />
-                        </FrameLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="CAT PURR AUDIO"
-                                android:textColor="@color/pixel_dark_ink_bright"
-                                android:textSize="14sp"
-                                android:fontFamily="@font/silkscreen_bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="3dp"
-                                android:text="Audio cues at 50%, 75%, and curtain lock."
-                                android:textColor="@color/pixel_dark_ink_muted"
-                                android:textSize="12.5sp"
-                                android:fontFamily="@font/bricolage_grotesque" />
-                        </LinearLayout>
-
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/switchPurrSound"
+                        <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:checked="true" />
-                    </LinearLayout>
-
-                    <!-- Preview Audio Test Buttons -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/btnTestNormalPurr"
-                            android:layout_width="0dp"
-                            android:layout_height="36dp"
-                            android:layout_weight="1"
-                            android:layout_marginEnd="4dp"
-                            android:gravity="center"
-                            android:text="Test 50%"
+                            android:text="STRICT MODE"
                             android:textColor="@color/pixel_dark_ink_bright"
-                            android:textSize="10.5sp"
-                            android:background="@drawable/bg_pixel_dark_btn_secondary"
-                            android:fontFamily="@font/silkscreen_bold"
-                            android:clickable="true"
-                            android:focusable="true" />
+                            android:textSize="14sp"
+                            android:fontFamily="@font/tiny5" />
 
                         <TextView
-                            android:id="@+id/btnTestAngryPurr"
-                            android:layout_width="0dp"
-                            android:layout_height="36dp"
-                            android:layout_weight="1"
-                            android:layout_marginStart="4dp"
-                            android:layout_marginEnd="4dp"
-                            android:gravity="center"
-                            android:text="Test 75%"
-                            android:textColor="@color/pixel_dark_awning_yellow"
-                            android:textSize="10.5sp"
-                            android:background="@drawable/bg_pixel_dark_btn_secondary"
-                            android:fontFamily="@font/silkscreen_bold"
-                            android:clickable="true"
-                            android:focusable="true" />
-
-                        <TextView
-                            android:id="@+id/btnTestEndSound"
-                            android:layout_width="0dp"
-                            android:layout_height="36dp"
-                            android:layout_weight="1"
-                            android:layout_marginStart="4dp"
-                            android:gravity="center"
-                            android:text="Test End"
-                            android:textColor="@color/pixel_dark_awning_yellow"
-                            android:textSize="10.5sp"
-                            android:background="@drawable/bg_pixel_dark_btn_secondary"
-                            android:fontFamily="@font/silkscreen_bold"
-                            android:clickable="true"
-                            android:focusable="true" />
+                            android:id="@+id/tvStrictModeStatus"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:text="Uninstall only from 5:50 to 6:00 AM."
+                            android:textColor="@color/pixel_dark_ink_muted"
+                            android:textSize="12.5sp"
+                            android:fontFamily="@font/space_grotesk" />
                     </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switchStrictMode"
+                            android:layout_marginStart="10dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="Strict Mode" />
                 </LinearLayout>
+
             </LinearLayout>
 
         </LinearLayout>

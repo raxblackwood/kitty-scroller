@@ -18,7 +18,6 @@
     <color name="secondary_tint">#2626A69A</color>
     <color name="background">#121212</color>
     <color name="surface">#1E1E1E</color>
-    <color name="surface_variant">#2D2D2D</color>
     <color name="text_primary">#F5F5F5</color>
     <color name="text_secondary">#B0B0B0</color>
     <color name="accent_green">#00E676</color>
@@ -69,4 +68,8 @@
     <color name="pixel_dark_tally_empty">#2E2A40</color>
     <color name="pixel_dark_accent_mint">#2CE89B</color>
     <color name="pixel_dark_accent_purple">#8B5CF6</color>
+    <!-- Attention text on menu rows (e.g. "1 to fix"); both pass 4.5:1 on their card -->
+    <color name="sticker_warn_text">#B0175A</color>
+    <color name="pixel_dark_warn_text">#FF8FB8</color>
+    <color name="sticker_divider">#EDE4CC</color>
 </resources>

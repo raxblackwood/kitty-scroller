@@ -3,6 +3,7 @@ package com.antiscroller.kitty.overlay
 import android.content.Context
 import android.graphics.PixelFormat
 import android.graphics.Rect
+import android.graphics.drawable.BitmapDrawable
 import android.os.Handler
 import android.os.HandlerThread
 import android.provider.Settings
@@ -10,9 +11,12 @@ import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import android.widget.ImageView
+import com.antiscroller.kitty.R
 import com.antiscroller.kitty.audio.CatPurrSoundManager
 import com.antiscroller.kitty.data.ScrollDataManager
 import com.antiscroller.kitty.ui.KittyCurtainView
+import com.antiscroller.kitty.widget.ClawseWidgetProvider
 
 /**
  * Manages the floating WindowManager overlay that shows the kitty sliding down.
@@ -188,7 +192,20 @@ class KittyOverlayManager(private val context: Context) {
 
     fun isAttached(): Boolean = isOverlayAttached
 
-    private var reelsMaskView: View? = null
+    private var reelsMaskView: ImageView? = null
+    private var reelsMaskTheme: String? = null
+
+    /** Shows the equipped cat's sleeping pixel loaf on the mask, kept crisp (no bitmap smoothing). */
+    private fun ImageView.showEquippedCat(boxHeight: Int) {
+        val pad = boxHeight / 6
+        setPadding(pad, pad, pad, pad)
+        val theme = ScrollDataManager.getInstance(context).kittyTheme
+        if (theme == reelsMaskTheme) return
+        reelsMaskTheme = theme
+        val loaf = context.getDrawable(ClawseWidgetProvider.loafRes(theme))?.mutate()
+        (loaf as? BitmapDrawable)?.isFilterBitmap = false
+        setImageDrawable(loaf)
+    }
     @Volatile
     private var isReelsMaskAttached = false
     private var lastReelsBounds: Rect? = null
@@ -203,6 +220,7 @@ class KittyOverlayManager(private val context: Context) {
         overlayHandler.post {
             if (isReelsMaskAttached && reelsMaskView != null) {
                 reelsMaskView?.setBackgroundColor(targetColor)
+                reelsMaskView?.showEquippedCat(bounds.height())
                 if (lastReelsBounds != bounds) {
                     lastReelsBounds = Rect(bounds)
                     try {
@@ -223,10 +241,14 @@ class KittyOverlayManager(private val context: Context) {
 
             try {
                 lastReelsBounds = Rect(bounds)
-                val mask = View(context).apply {
+                reelsMaskTheme = null
+                val mask = ImageView(context).apply {
                     isClickable = true
                     isFocusable = false
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    contentDescription = "Reels hidden by Clawse"
                     setBackgroundColor(targetColor)
+                    showEquippedCat(bounds.height())
                 }
                 val layoutParams = WindowManager.LayoutParams(
                     bounds.width(),

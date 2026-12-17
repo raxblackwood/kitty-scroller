@@ -1,15 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Settings sheet: the daily limit leads (most-changed setting), then rows grouped by job, each showing its current value. Values are set in MainActivity.showMainMenuSheet. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fillViewport="true"
+    android:background="@drawable/bg_pixel_dark_dialog">
+
+<LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="@drawable/bg_pixel_dark_dialog"
-    android:paddingStart="20dp"
-    android:paddingEnd="20dp"
+    android:paddingStart="18dp"
+    android:paddingEnd="18dp"
     android:paddingTop="12dp"
-    android:paddingBottom="36dp">
+    android:paddingBottom="28dp">
 
-    <!-- Handle indicator -->
     <View
         android:layout_width="38dp"
         android:layout_height="4dp"
@@ -17,369 +22,563 @@
         android:background="@drawable/bg_sheet_handle"
         android:backgroundTint="@color/pixel_dark_ink_muted"
         android:layout_marginTop="6dp"
-        android:layout_marginBottom="22dp" />
+        android:layout_marginBottom="16dp" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="SETTINGS &amp; PREFS ⚙️"
-        android:textColor="@color/pixel_dark_ink_bright"
-        android:textSize="17sp"
-        android:layout_marginBottom="14dp"
-        android:fontFamily="@font/silkscreen_bold" />
+        android:layout_marginStart="4dp"
+        android:layout_marginBottom="12dp"
+        android:text="Settings"
+        android:textColor="@color/pixel_dark_awning_yellow"
+        android:textSize="22sp"
+        android:fontFamily="@font/tiny5"
+        android:accessibilityHeading="true" />
 
-    <!-- Grouped Menu Container in Pixel Dark Card -->
+    <!-- Daily limit: whole card opens the change-limit dialog -->
+    <LinearLayout
+        android:id="@+id/menuItemChangeLimit"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="14dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:background="@drawable/bg_pixel_dark_cat_card_selected">
+
+        <TextView
+            android:id="@+id/tvMenuLimitValue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="25"
+            android:textColor="@color/pixel_dark_ink_bright"
+            android:textSize="40sp"
+            android:textStyle="bold"
+            android:includeFontPadding="false"
+            android:fontFamily="@font/tiny5" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="12dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="reels a day"
+                android:textColor="@color/pixel_dark_ink_bright"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/space_grotesk" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Your daily limit"
+                android:textColor="@color/pixel_dark_ink_muted"
+                android:textSize="13sp"
+                android:fontFamily="@font/space_grotesk" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginStart="10dp"
+            android:gravity="center"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:text="Change"
+            android:textColor="@color/pixel_dark_bg"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:fontFamily="@font/tiny5"
+            android:background="@drawable/bg_pixel_dark_btn_action"
+            android:importantForAccessibility="no" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="6dp"
+        android:text="Limits"
+        android:textColor="@color/pixel_dark_ink_muted"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:fontFamily="@font/space_grotesk"
+        android:accessibilityHeading="true" />
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:background="@drawable/bg_pixel_dark_cat_card_unselected">
-
-        <!-- 1. Change Daily Limit -->
-        <LinearLayout
-            android:id="@+id/menuItemChangeLimit"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="18dp"
-            android:paddingEnd="18dp"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/selectableItemBackground">
-
-            <TextView
-                android:layout_width="wrap_content"
+        android:paddingTop="2dp"
+        android:paddingBottom="4dp"
+        android:background="@drawable/bg_pixel_dark_hero_card">
+            <LinearLayout
+                android:id="@+id/menuItemTargetApps"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="🎯"
-                android:textSize="18sp" />
+                android:minHeight="54dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackground">
 
-            <TextView
-                android:layout_width="0dp"
+                <TextView
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:gravity="center"
+                    android:background="@drawable/bg_pixel_dark_input_box"
+                    android:text="📱"
+                    android:textSize="15sp"
+                    android:importantForAccessibility="no" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="12dp"
+                    android:text="Apps watched"
+                    android:textColor="@color/pixel_dark_ink_bright"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:fontFamily="@font/space_grotesk" />
+                <TextView
+                    android:id="@+id/tvMenuAppsValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:maxLines="1"
+                    android:textColor="@color/pixel_dark_ink_muted"
+                    android:textSize="13sp"
+                    android:fontFamily="@font/space_grotesk" />
+            </LinearLayout>
+            <View android:layout_width="match_parent" android:layout_height="1dp"
+                android:layout_marginStart="58dp" android:layout_marginEnd="14dp" android:background="@color/pixel_dark_stroke" />
+            <LinearLayout
+                android:id="@+id/menuItemDowntime"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="14dp"
-                android:text="CHANGE DAILY LIMIT"
-                android:textColor="@color/pixel_dark_ink_bright"
-                android:textSize="13sp"
-                android:fontFamily="@font/silkscreen_bold" />
+                android:minHeight="54dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackground">
 
-            <TextView
-                android:layout_width="wrap_content"
+                <TextView
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:gravity="center"
+                    android:background="@drawable/bg_pixel_dark_input_box"
+                    android:text="🌙"
+                    android:textSize="15sp"
+                    android:importantForAccessibility="no" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="12dp"
+                    android:text="Downtime"
+                    android:textColor="@color/pixel_dark_ink_bright"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:fontFamily="@font/space_grotesk" />
+                <TextView
+                    android:id="@+id/tvMenuDowntimeValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:maxLines="1"
+                    android:textColor="@color/pixel_dark_ink_muted"
+                    android:textSize="13sp"
+                    android:fontFamily="@font/space_grotesk" />
+            </LinearLayout>
+            <View android:layout_width="match_parent" android:layout_height="1dp"
+                android:layout_marginStart="58dp" android:layout_marginEnd="14dp" android:background="@color/pixel_dark_stroke" />
+            <LinearLayout
+                android:id="@+id/menuItemHideShorts"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="›"
-                android:textColor="@color/pixel_dark_ink_muted"
-                android:textSize="22sp" />
-        </LinearLayout>
+                android:minHeight="54dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackground">
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginStart="18dp"
-            android:layout_marginEnd="18dp"
-            android:background="#262035" />
+                <TextView
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:gravity="center"
+                    android:background="@drawable/bg_pixel_dark_input_box"
+                    android:text="🚫"
+                    android:textSize="15sp"
+                    android:importantForAccessibility="no" />
 
-        <!-- 2. Target Apps & Limits -->
-        <LinearLayout
-            android:id="@+id/menuItemTargetApps"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="18dp"
-            android:paddingEnd="18dp"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/selectableItemBackground">
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="12dp"
+                    android:text="Hide short-form buttons"
+                    android:textColor="@color/pixel_dark_ink_bright"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:fontFamily="@font/space_grotesk" />
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchHideShorts"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:clickable="false"
+                    android:focusable="false" />
+            </LinearLayout>
+    </LinearLayout>
 
-            <TextView
-                android:layout_width="wrap_content"
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="6dp"
+        android:text="Audio"
+        android:textColor="@color/pixel_dark_ink_muted"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:fontFamily="@font/space_grotesk"
+        android:accessibilityHeading="true" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="2dp"
+        android:paddingBottom="4dp"
+        android:background="@drawable/bg_pixel_dark_hero_card">
+            <LinearLayout
+                android:id="@+id/menuItemPurrSound"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="📱"
-                android:textSize="18sp" />
+                android:minHeight="54dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackground">
 
-            <TextView
-                android:layout_width="0dp"
+                <TextView
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:gravity="center"
+                    android:background="@drawable/bg_pixel_dark_input_box"
+                    android:text="🔊"
+                    android:textSize="15sp"
+                    android:importantForAccessibility="no" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="12dp"
+                    android:text="Cat purr sounds"
+                    android:textColor="@color/pixel_dark_ink_bright"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:fontFamily="@font/space_grotesk" />
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchPurrSound"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:clickable="false"
+                    android:focusable="false" />
+            </LinearLayout>
+            <View android:layout_width="match_parent" android:layout_height="1dp"
+                android:layout_marginStart="58dp" android:layout_marginEnd="14dp" android:background="@color/pixel_dark_stroke" />
+            <!-- Preview the three sounds the cat makes: halfway, three quarters, limit reached -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="14dp"
-                android:text="TARGET APPS &amp; LIMITS"
-                android:textColor="@color/pixel_dark_ink_bright"
-                android:textSize="13sp"
-                android:fontFamily="@font/silkscreen_bold" />
+                android:minHeight="54dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="58dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp">
 
-            <TextView
-                android:layout_width="wrap_content"
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Preview"
+                    android:textColor="@color/pixel_dark_ink_muted"
+                    android:textSize="13sp"
+                    android:fontFamily="@font/space_grotesk" />
+                <TextView
+                    android:id="@+id/btnTestNormalPurr"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:minWidth="48dp"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:gravity="center"
+                    android:text="50%"
+                    android:contentDescription="Play the halfway purr"
+                    android:textColor="@color/pixel_dark_ink_bright"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_pixel_dark_input_box"
+                    android:fontFamily="@font/space_grotesk"
+                    android:clickable="true"
+                    android:focusable="true" />
+                <TextView
+                    android:id="@+id/btnTestAngryPurr"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="6dp"
+                    android:minWidth="48dp"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:gravity="center"
+                    android:text="75%"
+                    android:contentDescription="Play the three-quarters growl"
+                    android:textColor="@color/pixel_dark_ink_bright"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_pixel_dark_input_box"
+                    android:fontFamily="@font/space_grotesk"
+                    android:clickable="true"
+                    android:focusable="true" />
+                <TextView
+                    android:id="@+id/btnTestEndSound"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="6dp"
+                    android:minWidth="48dp"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:gravity="center"
+                    android:text="Limit"
+                    android:contentDescription="Play the limit-reached sound"
+                    android:textColor="@color/pixel_dark_ink_bright"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_pixel_dark_input_box"
+                    android:fontFamily="@font/space_grotesk"
+                    android:clickable="true"
+                    android:focusable="true" />
+            </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="6dp"
+        android:text="App"
+        android:textColor="@color/pixel_dark_ink_muted"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:fontFamily="@font/space_grotesk"
+        android:accessibilityHeading="true" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="2dp"
+        android:paddingBottom="4dp"
+        android:background="@drawable/bg_pixel_dark_hero_card">
+            <LinearLayout
+                android:id="@+id/menuItemThemeMode"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="›"
-                android:textColor="@color/pixel_dark_ink_muted"
-                android:textSize="22sp" />
-        </LinearLayout>
+                android:minHeight="54dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackground">
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginStart="18dp"
-            android:layout_marginEnd="18dp"
-            android:background="#262035" />
+                <TextView
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:gravity="center"
+                    android:background="@drawable/bg_pixel_dark_input_box"
+                    android:text="🎨"
+                    android:textSize="15sp"
+                    android:importantForAccessibility="no" />
 
-        <!-- Downtime -->
-        <LinearLayout
-            android:id="@+id/menuItemDowntime"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="18dp"
-            android:paddingEnd="18dp"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/selectableItemBackground">
-
-            <TextView
-                android:layout_width="wrap_content"
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="12dp"
+                    android:text="Theme"
+                    android:textColor="@color/pixel_dark_ink_bright"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:fontFamily="@font/space_grotesk" />
+                <TextView
+                    android:id="@+id/tvCurrentThemeValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:maxLines="1"
+                    android:textColor="@color/pixel_dark_ink_muted"
+                    android:textSize="13sp"
+                    android:fontFamily="@font/space_grotesk" />
+            </LinearLayout>
+            <View android:layout_width="match_parent" android:layout_height="1dp"
+                android:layout_marginStart="58dp" android:layout_marginEnd="14dp" android:background="@color/pixel_dark_stroke" />
+            <LinearLayout
+                android:id="@+id/menuItemPermissions"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="🌙"
-                android:textSize="18sp" />
+                android:minHeight="54dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackground">
 
-            <TextView
-                android:layout_width="0dp"
+                <TextView
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:gravity="center"
+                    android:background="@drawable/bg_pixel_dark_input_box"
+                    android:text="🛡️"
+                    android:textSize="15sp"
+                    android:importantForAccessibility="no" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="12dp"
+                    android:text="Permissions"
+                    android:textColor="@color/pixel_dark_ink_bright"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:fontFamily="@font/space_grotesk" />
+                <TextView
+                    android:id="@+id/tvMenuPermissionsValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:maxLines="1"
+                    android:textColor="@color/pixel_dark_ink_muted"
+                    android:textSize="13sp"
+                    android:fontFamily="@font/space_grotesk" />
+            </LinearLayout>
+            <View android:layout_width="match_parent" android:layout_height="1dp"
+                android:layout_marginStart="58dp" android:layout_marginEnd="14dp" android:background="@color/pixel_dark_stroke" />
+            <LinearLayout
+                android:id="@+id/menuItemAddWidget"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="14dp"
-                android:text="DOWNTIME"
-                android:textColor="@color/pixel_dark_ink_bright"
-                android:textSize="13sp"
-                android:fontFamily="@font/silkscreen_bold" />
+                android:minHeight="54dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackground">
 
-            <TextView
-                android:layout_width="wrap_content"
+                <TextView
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:gravity="center"
+                    android:background="@drawable/bg_pixel_dark_input_box"
+                    android:text="➕"
+                    android:textSize="15sp"
+                    android:importantForAccessibility="no" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="12dp"
+                    android:text="Add home widget"
+                    android:textColor="@color/pixel_dark_ink_bright"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:fontFamily="@font/space_grotesk" />
+            </LinearLayout>
+            <View android:layout_width="match_parent" android:layout_height="1dp"
+                android:layout_marginStart="58dp" android:layout_marginEnd="14dp" android:background="@color/pixel_dark_stroke" />
+            <LinearLayout
+                android:id="@+id/menuItemHowItWorks"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="›"
-                android:textColor="@color/pixel_dark_ink_muted"
-                android:textSize="22sp" />
-        </LinearLayout>
+                android:minHeight="54dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackground">
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginStart="18dp"
-            android:layout_marginEnd="18dp"
-            android:background="#262035" />
+                <TextView
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:gravity="center"
+                    android:background="@drawable/bg_pixel_dark_input_box"
+                    android:text="📖"
+                    android:textSize="15sp"
+                    android:importantForAccessibility="no" />
 
-        <!-- Add widget -->
-        <LinearLayout
-            android:id="@+id/menuItemAddWidget"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="18dp"
-            android:paddingEnd="18dp"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/selectableItemBackground">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="➕"
-                android:textSize="18sp" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="14dp"
-                android:text="ADD HOME WIDGET"
-                android:textColor="@color/pixel_dark_ink_bright"
-                android:textSize="13sp"
-                android:fontFamily="@font/silkscreen_bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="›"
-                android:textColor="@color/pixel_dark_ink_muted"
-                android:textSize="22sp" />
-        </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginStart="18dp"
-            android:layout_marginEnd="18dp"
-            android:background="#262035" />
-
-        <!-- 3. Permissions -->
-        <LinearLayout
-            android:id="@+id/menuItemPermissions"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="18dp"
-            android:paddingEnd="18dp"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/selectableItemBackground">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="🛡️"
-                android:textSize="18sp" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="14dp"
-                android:text="PERMISSIONS"
-                android:textColor="@color/pixel_dark_ink_bright"
-                android:textSize="13sp"
-                android:fontFamily="@font/silkscreen_bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="›"
-                android:textColor="@color/pixel_dark_ink_muted"
-                android:textSize="22sp" />
-        </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginStart="18dp"
-            android:layout_marginEnd="18dp"
-            android:background="#262035" />
-
-        <!-- 3. How It Works -->
-        <LinearLayout
-            android:id="@+id/menuItemHowItWorks"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="18dp"
-            android:paddingEnd="18dp"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/selectableItemBackground">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="📖"
-                android:textSize="18sp" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="14dp"
-                android:text="HOW IT WORKS"
-                android:textColor="@color/pixel_dark_ink_bright"
-                android:textSize="13sp"
-                android:fontFamily="@font/silkscreen_bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="›"
-                android:textColor="@color/pixel_dark_ink_muted"
-                android:textSize="22sp" />
-        </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginStart="18dp"
-            android:layout_marginEnd="18dp"
-            android:background="#262035" />
-
-        <!-- 4. Theme Mode -->
-        <LinearLayout
-            android:id="@+id/menuItemThemeMode"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="18dp"
-            android:paddingEnd="18dp"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/selectableItemBackground">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="🎨"
-                android:textSize="18sp" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="14dp"
-                android:text="APP THEME"
-                android:textColor="@color/pixel_dark_ink_bright"
-                android:textSize="13sp"
-                android:fontFamily="@font/silkscreen_bold" />
-
-            <TextView
-                android:id="@+id/tvCurrentThemeValue"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:text="8-Bit Arcade (Dark)"
-                android:textColor="@color/pixel_dark_ink_muted"
-                android:textSize="12sp"
-                android:fontFamily="@font/bricolage_grotesque" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="›"
-                android:textColor="@color/pixel_dark_ink_muted"
-                android:textSize="22sp" />
-        </LinearLayout>
-        <!-- 6. Hide Short-form Video Buttons -->
-        <LinearLayout
-            android:id="@+id/menuItemHideShorts"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="18dp"
-            android:paddingEnd="18dp"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/selectableItemBackground">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="🚫"
-                android:textSize="18sp" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="14dp"
-                android:text="HIDE SHORT-FORM BUTTONS"
-                android:textColor="@color/pixel_dark_ink_bright"
-                android:textSize="13sp"
-                android:fontFamily="@font/silkscreen_bold" />
-
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchHideShorts"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:clickable="false"
-                android:focusable="false" />
-        </LinearLayout>
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="12dp"
+                    android:text="How it works"
+                    android:textColor="@color/pixel_dark_ink_bright"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:fontFamily="@font/space_grotesk" />
+            </LinearLayout>
     </LinearLayout>
 </LinearLayout>
+</ScrollView>

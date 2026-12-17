@@ -214,4 +214,15 @@ class UninstallProtectionTest {
         )
         assertFalse("Device Admin deactivation for another app must NOT be targeted", isTarget)
     }
+
+    @Test
+    fun strictModeWindowIsFiveFiftyToSixAm() {
+        fun open(minute: Int) = com.antiscroller.kitty.data.ScrollDataManager.isUninstallWindowOpen(minute)
+        assertFalse(open(5 * 60 + 49))  // 5:49 AM still locked
+        assertTrue(open(5 * 60 + 50))   // 5:50 AM opens it
+        assertTrue(open(5 * 60 + 59))   // 5:59 AM
+        assertFalse(open(6 * 60))       // 6:00 AM closes it
+        assertFalse(open(0))            // midnight no longer opens it
+        assertFalse(open(17 * 60 + 50)) // 5:50 PM is not 5:50 AM
+    }
 }

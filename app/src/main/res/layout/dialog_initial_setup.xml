@@ -22,7 +22,7 @@
             android:text="Welcome to Clawse 🐾"
             android:textColor="@color/pixel_dark_ink_bright"
             android:textSize="20sp"
-            android:fontFamily="@font/silkscreen_bold" />
+            android:fontFamily="@font/tiny5" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -32,7 +32,7 @@
             android:textColor="@color/pixel_dark_ink_muted"
             android:textSize="13sp"
             android:lineSpacingExtra="2dp"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/space_grotesk" />
 
         <!-- 1. Limit -->
         <TextView
@@ -43,7 +43,7 @@
             android:textColor="@color/pixel_dark_awning_yellow"
             android:textSize="11.5sp"
             android:letterSpacing="0.06"
-            android:fontFamily="@font/silkscreen_bold" />
+            android:fontFamily="@font/tiny5" />
 
         <FrameLayout
             android:layout_width="match_parent"
@@ -64,7 +64,7 @@
                 android:textColorHint="@color/pixel_dark_ink_muted"
                 android:textColor="@color/pixel_dark_ink_bright"
                 android:textSize="15sp"
-                android:fontFamily="@font/silkscreen_regular" />
+                android:fontFamily="@font/tiny5" />
         </FrameLayout>
 
         <!-- 2. Protected Apps -->
@@ -76,7 +76,7 @@
             android:textColor="@color/pixel_dark_awning_yellow"
             android:textSize="11.5sp"
             android:letterSpacing="0.06"
-            android:fontFamily="@font/silkscreen_bold" />
+            android:fontFamily="@font/tiny5" />
 
         <com.google.android.material.switchmaterial.SwitchMaterial
             android:id="@+id/switchSetupInstagram"
@@ -87,7 +87,7 @@
             android:text="Instagram (Reels &amp; Feed)"
             android:textColor="@color/pixel_dark_ink_bright"
             android:textSize="14sp"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/space_grotesk" />
 
         <com.google.android.material.switchmaterial.SwitchMaterial
             android:id="@+id/switchSetupYouTube"
@@ -97,7 +97,7 @@
             android:text="YouTube (Shorts)"
             android:textColor="@color/pixel_dark_ink_bright"
             android:textSize="14sp"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/space_grotesk" />
 
         <com.google.android.material.switchmaterial.SwitchMaterial
             android:id="@+id/switchSetupSnapchat"
@@ -107,7 +107,7 @@
             android:text="Snapchat (Spotlight)"
             android:textColor="@color/pixel_dark_ink_bright"
             android:textSize="14sp"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/space_grotesk" />
 
         <com.google.android.material.switchmaterial.SwitchMaterial
             android:id="@+id/switchSetupFacebook"
@@ -117,7 +117,7 @@
             android:text="Facebook (Reels)"
             android:textColor="@color/pixel_dark_ink_bright"
             android:textSize="14sp"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/space_grotesk" />
 
         <TextView
             android:layout_width="match_parent"
@@ -126,7 +126,7 @@
             android:text="TikTok, Reddit and X videos, and Shorts or Reels in your browser are covered too. Change any app later in Menu, Target Apps."
             android:textColor="@color/pixel_dark_ink_muted"
             android:textSize="12.5sp"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/space_grotesk" />
 
         <!-- Lock In Button -->
         <TextView
@@ -139,7 +139,7 @@
             android:textColor="@color/pixel_dark_bg"
             android:textSize="13sp"
             android:background="@drawable/bg_pixel_dark_btn_action"
-            android:fontFamily="@font/silkscreen_bold"
+            android:fontFamily="@font/tiny5"
             android:clickable="true"
             android:focusable="true" />
 

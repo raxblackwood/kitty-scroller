@@ -13,7 +13,7 @@
         android:text="APP FOUNDATION &amp; LIMITS"
         android:textColor="@color/pixel_dark_ink_bright"
         android:textSize="15sp"
-        android:fontFamily="@font/silkscreen_bold" />
+        android:fontFamily="@font/tiny5" />
 
     <TextView
         android:id="@+id/tvAppRuleSubtitle"
@@ -24,7 +24,7 @@
         android:textColor="@color/pixel_dark_ink_muted"
         android:textSize="12.5sp"
         android:lineSpacingExtra="1dp"
-        android:fontFamily="@font/bricolage_grotesque" />
+        android:fontFamily="@font/space_grotesk" />
 
     <!-- App Monitored Toggle -->
     <LinearLayout
@@ -41,7 +41,7 @@
             android:text="MONITOR APP"
             android:textColor="@color/pixel_dark_ink_bright"
             android:textSize="12sp"
-            android:fontFamily="@font/silkscreen_bold" />
+            android:fontFamily="@font/tiny5" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/switchAppEnabled"
@@ -73,7 +73,7 @@
                 android:text="HIDE SHORT-FORM BUTTON 🚫"
                 android:textColor="@color/pixel_dark_ink_bright"
                 android:textSize="12sp"
-                android:fontFamily="@font/silkscreen_bold" />
+                android:fontFamily="@font/tiny5" />
 
             <TextView
                 android:id="@+id/tvHideReelsDesc"
@@ -83,7 +83,7 @@
                 android:text="Masks and blocks short-form tab button"
                 android:textColor="@color/pixel_dark_ink_muted"
                 android:textSize="11sp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/space_grotesk" />
         </LinearLayout>
 
         <com.google.android.material.materialswitch.MaterialSwitch
@@ -101,7 +101,7 @@
         android:textColor="@color/pixel_dark_awning_yellow"
         android:textSize="10.5sp"
         android:letterSpacing="0.06"
-        android:fontFamily="@font/silkscreen_bold" />
+        android:fontFamily="@font/tiny5" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -120,7 +120,7 @@
             android:textColor="@color/pixel_dark_bg"
             android:textSize="11sp"
             android:background="@drawable/bg_pixel_dark_btn_action"
-            android:fontFamily="@font/silkscreen_bold"
+            android:fontFamily="@font/tiny5"
             android:clickable="true"
             android:focusable="true" />
 
@@ -135,7 +135,7 @@
             android:textColor="@color/pixel_dark_ink_bright"
             android:textSize="11sp"
             android:background="@drawable/bg_pixel_dark_btn_secondary"
-            android:fontFamily="@font/silkscreen_bold"
+            android:fontFamily="@font/tiny5"
             android:clickable="true"
             android:focusable="true" />
     </LinearLayout>
@@ -150,7 +150,7 @@
         android:textColor="@color/pixel_dark_awning_yellow"
         android:textSize="10.5sp"
         android:letterSpacing="0.06"
-        android:fontFamily="@font/silkscreen_bold" />
+        android:fontFamily="@font/tiny5" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -171,7 +171,7 @@
             android:textColorHint="@color/pixel_dark_ink_muted"
             android:textColor="@color/pixel_dark_ink_bright"
             android:textSize="14sp"
-            android:fontFamily="@font/silkscreen_regular" />
+            android:fontFamily="@font/tiny5" />
     </FrameLayout>
 
     <!-- Scheduled Active Hours -->
@@ -194,7 +194,7 @@
                 android:text="ACTIVE HOURS"
                 android:textColor="@color/pixel_dark_ink_bright"
                 android:textSize="11.5sp"
-                android:fontFamily="@font/silkscreen_bold" />
+                android:fontFamily="@font/tiny5" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -203,7 +203,7 @@
                 android:text="Outside this window, curtain locks at 100%."
                 android:textColor="@color/pixel_dark_ink_muted"
                 android:textSize="11sp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/space_grotesk" />
         </LinearLayout>
 
         <com.google.android.material.materialswitch.MaterialSwitch
@@ -232,7 +232,7 @@
             android:textColor="@color/pixel_dark_ink_bright"
             android:textSize="11sp"
             android:background="@drawable/bg_pixel_dark_btn_secondary"
-            android:fontFamily="@font/silkscreen_bold"
+            android:fontFamily="@font/tiny5"
             android:clickable="true"
             android:focusable="true" />
 
@@ -247,7 +247,7 @@
             android:textColor="@color/pixel_dark_ink_bright"
             android:textSize="11sp"
             android:background="@drawable/bg_pixel_dark_btn_secondary"
-            android:fontFamily="@font/silkscreen_bold"
+            android:fontFamily="@font/tiny5"
             android:clickable="true"
             android:focusable="true" />
     </LinearLayout>
@@ -265,7 +265,7 @@
         android:textSize="12sp"
         android:clickable="true"
         android:focusable="true"
-        android:fontFamily="@font/silkscreen_bold" />
+        android:fontFamily="@font/tiny5" />
 
     <TextView
         android:id="@+id/btnCancelAppRule"
@@ -278,5 +278,5 @@
         android:textSize="11sp"
         android:clickable="true"
         android:focusable="true"
-        android:fontFamily="@font/silkscreen_bold" />
+        android:fontFamily="@font/tiny5" />
 </LinearLayout>

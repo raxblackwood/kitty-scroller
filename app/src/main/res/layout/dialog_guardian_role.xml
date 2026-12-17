@@ -13,7 +13,7 @@
         android:text="WHICH PHONE IS THIS? 🛡️"
         android:textColor="@color/pixel_dark_ink_bright"
         android:textSize="17sp"
-        android:fontFamily="@font/silkscreen_bold" />
+        android:fontFamily="@font/tiny5" />
 
     <TextView
         android:layout_width="wrap_content"
@@ -23,7 +23,7 @@
         android:textColor="@color/pixel_dark_ink_muted"
         android:textSize="13sp"
         android:lineSpacingExtra="2dp"
-        android:fontFamily="@font/bricolage_grotesque" />
+        android:fontFamily="@font/space_grotesk" />
 
     <!-- Role 1: Guardian Phone -->
     <LinearLayout
@@ -57,7 +57,7 @@
                 android:text="GUARDIAN'S PHONE"
                 android:textColor="@color/pixel_dark_ink_bright"
                 android:textSize="14sp"
-                android:fontFamily="@font/silkscreen_bold" />
+                android:fontFamily="@font/tiny5" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -66,7 +66,7 @@
                 android:text="Generates pairing code. Receives notifications when limits are hit or tampering is detected."
                 android:textColor="@color/pixel_dark_ink_muted"
                 android:textSize="11.5sp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/space_grotesk" />
         </LinearLayout>
     </LinearLayout>
 
@@ -102,7 +102,7 @@
                 android:text="PHONE TO PROTECT"
                 android:textColor="@color/pixel_dark_ink_bright"
                 android:textSize="14sp"
-                android:fontFamily="@font/silkscreen_bold" />
+                android:fontFamily="@font/tiny5" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -111,7 +111,7 @@
                 android:text="Enter the pairing code shown on the guardian phone to connect and lock boundaries."
                 android:textColor="@color/pixel_dark_ink_muted"
                 android:textSize="11.5sp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/space_grotesk" />
         </LinearLayout>
     </LinearLayout>
 
@@ -125,5 +125,5 @@
         android:text="CANCEL"
         android:textColor="@color/pixel_dark_ink_muted"
         android:textSize="13sp"
-        android:fontFamily="@font/silkscreen_bold" />
+        android:fontFamily="@font/tiny5" />
 </LinearLayout>

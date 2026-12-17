@@ -24,6 +24,19 @@ class ShortFormAndDowntimeTest {
     }
 
     @Test
+    fun redditAndXSitesMapToTheirApps() {
+        assertEquals(ScrollDataManager.PKG_REDDIT, ShortForm.feedSite("reddit.com"))
+        assertEquals(ScrollDataManager.PKG_REDDIT, ShortForm.feedSite("https://www.reddit.com/r/pics/"))
+        assertEquals(ScrollDataManager.PKG_REDDIT, ShortForm.feedSite("old.reddit.com/r/all"))
+        assertEquals(ScrollDataManager.PKG_X, ShortForm.feedSite("x.com/home"))
+        assertEquals(ScrollDataManager.PKG_X, ShortForm.feedSite("https://mobile.twitter.com/someone/status/1"))
+        assertNull(ShortForm.feedSite("notreddit.com"))
+        assertNull(ShortForm.feedSite("x.company.com"))
+        assertNull(ShortForm.feedSite("google.com/search?q=reddit.com"))
+        assertNull(ShortForm.feedSite(null))
+    }
+
+    @Test
     fun otherUrlsAreNotShortForm() {
         assertNull(ShortForm.shortFormKey("m.youtube.com/watch?v=abc"))
         assertNull(ShortForm.shortFormKey("youtube.com/shortsfan"))

@@ -31,7 +31,7 @@
             android:text="Clawse Premium"
             android:textColor="@color/pixel_dark_ink_bright"
             android:textSize="20sp"
-            android:fontFamily="@font/silkscreen_bold" />
+            android:fontFamily="@font/tiny5" />
 
         <TextView
             android:id="@+id/tvPaywallSubtitle"
@@ -42,7 +42,7 @@
             android:textColor="@color/pixel_dark_ink_muted"
             android:textSize="14sp"
             android:lineSpacingExtra="2dp"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/space_grotesk" />
 
         <LinearLayout
             android:id="@+id/cardCosmetics"
@@ -70,7 +70,7 @@
                     android:textColor="@color/pixel_dark_awning_yellow"
                     android:textSize="12sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
 
                 <TextView
                     android:id="@+id/tvCosmeticsPriceBadge"
@@ -86,7 +86,7 @@
                     android:textSize="11sp"
                     android:textStyle="bold"
                 android:textAllCaps="true"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
             </LinearLayout>
 
             <TextView
@@ -97,7 +97,7 @@
                 android:textColor="@color/pixel_dark_ink_bright"
                 android:textSize="18sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/space_grotesk" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -173,7 +173,7 @@
                     android:paddingStart="4dp"
                     android:paddingEnd="4dp"
                     android:contentDescription="Toni"
-                    android:src="@drawable/kitty_toni_pixel_loaf" />
+                    android:src="@drawable/kitty_toni_loaf" />
                 <ImageView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -182,7 +182,7 @@
                     android:paddingStart="4dp"
                     android:paddingEnd="4dp"
                     android:contentDescription="Cypher"
-                    android:src="@drawable/kitty_cypher_pixel_loaf" />
+                    android:src="@drawable/kitty_cypher_loaf" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -194,7 +194,7 @@
                 android:textColor="@color/pixel_dark_ink_muted"
                 android:textSize="13.5sp"
                 android:lineSpacingExtra="3dp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/space_grotesk" />
 
             <TextView
                 android:id="@+id/btnBuyCosmetics"
@@ -207,7 +207,7 @@
                 android:textSize="12.5sp"
                 android:textStyle="bold"
                 android:background="@drawable/bg_pixel_dark_btn_action"
-                android:fontFamily="@font/silkscreen_bold"
+                android:fontFamily="@font/tiny5"
                 android:clickable="true"
                 android:focusable="true" />
         </LinearLayout>
@@ -238,7 +238,7 @@
                     android:textColor="@color/pixel_dark_accent_mint"
                     android:textSize="12sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
 
                 <TextView
                     android:id="@+id/tvParentalPriceBadge"
@@ -254,7 +254,7 @@
                     android:textSize="11sp"
                     android:textStyle="bold"
                 android:textAllCaps="true"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
             </LinearLayout>
 
             <TextView
@@ -265,7 +265,7 @@
                 android:textColor="@color/pixel_dark_ink_bright"
                 android:textSize="18sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/space_grotesk" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -275,7 +275,7 @@
                 android:textColor="@color/pixel_dark_ink_muted"
                 android:textSize="13.5sp"
                 android:lineSpacingExtra="3dp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/space_grotesk" />
 
             <TextView
                 android:id="@+id/tvParentalTrialBadge"
@@ -286,7 +286,7 @@
                 android:textColor="@color/pixel_dark_accent_mint"
                 android:textSize="13sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/bricolage_grotesque"
+                android:fontFamily="@font/space_grotesk"
                 android:visibility="gone" />
 
             <LinearLayout
@@ -306,7 +306,7 @@
                     android:textSize="13sp"
                     android:textStyle="bold"
                     android:background="@drawable/bg_pixel_dark_plan_toggle"
-                    android:fontFamily="@font/bricolage_grotesque"
+                    android:fontFamily="@font/space_grotesk"
                     android:clickable="true"
                     android:focusable="true" />
                 <TextView
@@ -321,7 +321,7 @@
                     android:textSize="13sp"
                     android:textStyle="bold"
                     android:background="@drawable/bg_pixel_dark_plan_toggle"
-                    android:fontFamily="@font/bricolage_grotesque"
+                    android:fontFamily="@font/space_grotesk"
                     android:clickable="true"
                     android:focusable="true" />
             </LinearLayout>
@@ -337,7 +337,7 @@
                 android:textSize="12.5sp"
                 android:textStyle="bold"
                 android:background="@drawable/bg_pixel_dark_btn_action"
-                android:fontFamily="@font/silkscreen_bold"
+                android:fontFamily="@font/tiny5"
                 android:clickable="true"
                 android:focusable="true" />
         </LinearLayout>
@@ -351,7 +351,7 @@
             android:textColor="@color/pixel_dark_ink_muted"
             android:textSize="12sp"
             android:lineSpacingExtra="2dp"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/space_grotesk" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -368,7 +368,7 @@
                 android:textColor="@color/pixel_dark_awning_yellow"
                 android:textSize="13.5sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/bricolage_grotesque"
+                android:fontFamily="@font/space_grotesk"
                 android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true" />
@@ -382,7 +382,7 @@
                 android:textColor="@color/pixel_dark_awning_yellow"
                 android:textSize="13.5sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/bricolage_grotesque"
+                android:fontFamily="@font/space_grotesk"
                 android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true" />

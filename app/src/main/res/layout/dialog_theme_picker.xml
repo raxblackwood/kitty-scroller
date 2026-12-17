@@ -14,7 +14,7 @@
         android:textColor="@color/pixel_dark_ink_bright"
         android:textSize="18sp"
         android:textStyle="bold"
-        android:fontFamily="@font/silkscreen_bold" />
+        android:fontFamily="@font/tiny5" />
 
     <TextView
         android:layout_width="wrap_content"
@@ -23,7 +23,7 @@
         android:text="The app restarts in the theme you pick."
         android:textColor="@color/pixel_dark_ink_muted"
         android:textSize="13.5sp"
-        android:fontFamily="@font/bricolage_grotesque" />
+        android:fontFamily="@font/space_grotesk" />
 
     <LinearLayout
         android:id="@+id/themeOptionLight"
@@ -65,7 +65,7 @@
                 android:textColor="@color/pixel_dark_ink_bright"
                 android:textSize="16sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/space_grotesk" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -74,7 +74,7 @@
                 android:text="Light, bright and bubbly"
                 android:textColor="@color/pixel_dark_ink_muted"
                 android:textSize="13sp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/space_grotesk" />
         </LinearLayout>
 
         <ImageView
@@ -128,7 +128,7 @@
                 android:textColor="@color/pixel_dark_ink_bright"
                 android:textSize="16sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/space_grotesk" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -137,7 +137,7 @@
                 android:text="Dark, with pixel type"
                 android:textColor="@color/pixel_dark_ink_muted"
                 android:textSize="13sp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/space_grotesk" />
         </LinearLayout>
 
         <ImageView
@@ -161,7 +161,7 @@
         android:textColor="@color/pixel_dark_ink_muted"
         android:textSize="13.5sp"
         android:textStyle="bold"
-        android:fontFamily="@font/bricolage_grotesque"
+        android:fontFamily="@font/space_grotesk"
         android:clickable="true"
         android:focusable="true" />
 </LinearLayout>

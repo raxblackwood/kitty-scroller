@@ -27,6 +27,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:id="@+id/tvFrictionEmoji"
                 android:text="🌿"
                 android:textSize="36sp" />
 
@@ -34,32 +35,35 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
+                android:id="@+id/tvFrictionTitle"
                 android:text="Pause &amp; Breathe"
                 android:textColor="@color/sticker_ink"
                 android:textSize="22sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
+                android:id="@+id/tvFrictionSubtitle"
                 android:text="60-Second Cooling-Off Period"
                 android:textColor="@color/sticker_ink_muted"
                 android:textSize="13sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
+                android:id="@+id/tvFrictionBody"
                 android:text="Your brain is seeking an immediate dopamine fix. This impulsive urge to uninstall almost always subsides within 60 seconds."
                 android:textColor="@color/sticker_ink_soft"
                 android:textSize="13.5sp"
                 android:gravity="center"
                 android:lineSpacingExtra="2dp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
 
             <!-- Reassurance Container -->
             <LinearLayout
@@ -85,11 +89,12 @@
                     android:text="Clawse only limits reels. WhatsApp, Chrome, Notion, Phone, and all other apps are 100% accessible."
                     android:textColor="@color/sticker_ink"
                     android:textSize="12.5sp"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
             </LinearLayout>
 
             <!-- Circular Progress Countdown Section -->
             <FrameLayout
+                android:id="@+id/layoutCountdown"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
@@ -124,7 +129,7 @@
                         android:textColor="@color/sticker_ink"
                         android:textSize="32sp"
                         android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/nunito" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -132,7 +137,7 @@
                         android:text="seconds"
                         android:textColor="@color/sticker_ink_muted"
                         android:textSize="11sp"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/nunito" />
                 </LinearLayout>
             </FrameLayout>
 
@@ -149,7 +154,7 @@
                 android:textStyle="bold"
                 android:clickable="true"
                 android:focusable="true"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
 
             <TextView
                 android:id="@+id/btnProceedDeactivate"
@@ -166,7 +171,7 @@
                 android:alpha="0.5"
                 android:clickable="false"
                 android:focusable="false"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

@@ -36,6 +36,19 @@ object ShortForm {
         return m.groupValues[1].lowercase() + m.groupValues[2].trimEnd('/')
     }
 
+    private val FEED_SITE = Regex(
+        """^(?:https?://)?(?:[a-z0-9-]+\.)*(reddit\.com|x\.com|twitter\.com)(?=[/?#:]|$)""",
+        RegexOption.IGNORE_CASE
+    )
+
+    /** The app whose whole-feed rule covers this site ("com.reddit.frontpage" / "com.twitter.android"), or null. */
+    fun feedSite(url: String?): String? =
+        when (url?.let { FEED_SITE.find(it.trim()) }?.groupValues?.get(1)?.lowercase()) {
+            "reddit.com" -> "com.reddit.frontpage"
+            "x.com", "twitter.com" -> "com.twitter.android"
+            else -> null
+        }
+
     fun isVideoKey(key: String): Boolean =
         SHORT_FORM_URL.find(key)?.let { key.length > it.groupValues[1].length } ?: false
 

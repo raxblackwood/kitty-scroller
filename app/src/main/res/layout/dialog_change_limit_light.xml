@@ -8,15 +8,17 @@
     android:padding="24dp">
 
     <TextView
+        android:id="@+id/tvChangeLimitTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Change Daily Reel Limit 🎯"
         android:textColor="@color/sticker_ink"
         android:textSize="22sp"
         android:textStyle="bold"
-        android:fontFamily="@font/bricolage_grotesque" />
+        android:fontFamily="@font/nunito" />
 
     <TextView
+        android:id="@+id/tvChangeLimitBody"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
@@ -24,7 +26,7 @@
         android:textColor="@color/sticker_ink_soft"
         android:textSize="13.5sp"
         android:lineSpacingExtra="2dp"
-        android:fontFamily="@font/bricolage_grotesque" />
+        android:fontFamily="@font/nunito" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -46,7 +48,7 @@
             android:textColor="@color/sticker_ink"
             android:textSize="16sp"
             android:textStyle="bold"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/nunito" />
     </FrameLayout>
 
     <TextView
@@ -62,7 +64,7 @@
         android:textStyle="bold"
         android:clickable="true"
         android:focusable="true"
-        android:fontFamily="@font/bricolage_grotesque" />
+        android:fontFamily="@font/nunito" />
 
     <TextView
         android:id="@+id/btnCancelChangeLimit"
@@ -76,6 +78,6 @@
         android:textStyle="bold"
         android:clickable="true"
         android:focusable="true"
-        android:fontFamily="@font/bricolage_grotesque" />
+        android:fontFamily="@font/nunito" />
 
 </LinearLayout>

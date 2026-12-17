@@ -22,7 +22,7 @@
             android:textColor="@color/sticker_ink"
             android:textSize="22sp"
             android:textStyle="bold"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/nunito" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -32,7 +32,7 @@
             android:textColor="@color/sticker_ink_soft"
             android:textSize="13.5sp"
             android:lineSpacingExtra="2dp"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/nunito" />
 
         <!-- 1. Limit -->
         <TextView
@@ -44,7 +44,7 @@
             android:textSize="12sp"
             android:letterSpacing="0.08"
             android:textStyle="bold"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/nunito" />
 
         <FrameLayout
             android:layout_width="match_parent"
@@ -66,7 +66,7 @@
                 android:textColor="@color/sticker_ink"
                 android:textSize="16sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
         </FrameLayout>
 
         <!-- 2. Protected Apps -->
@@ -79,7 +79,7 @@
             android:textSize="12sp"
             android:letterSpacing="0.08"
             android:textStyle="bold"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/nunito" />
 
         <com.google.android.material.switchmaterial.SwitchMaterial
             android:id="@+id/switchSetupInstagram"
@@ -90,7 +90,7 @@
             android:text="Instagram (Reels &amp; Feed)"
             android:textColor="@color/sticker_ink"
             android:textSize="14.5sp"
-            android:fontFamily="@font/bricolage_grotesque"
+            android:fontFamily="@font/nunito"
             android:textStyle="bold" />
 
         <com.google.android.material.switchmaterial.SwitchMaterial
@@ -101,7 +101,7 @@
             android:text="YouTube (Shorts)"
             android:textColor="@color/sticker_ink"
             android:textSize="14.5sp"
-            android:fontFamily="@font/bricolage_grotesque"
+            android:fontFamily="@font/nunito"
             android:textStyle="bold" />
 
         <com.google.android.material.switchmaterial.SwitchMaterial
@@ -112,7 +112,7 @@
             android:text="Snapchat (Spotlight)"
             android:textColor="@color/sticker_ink"
             android:textSize="14.5sp"
-            android:fontFamily="@font/bricolage_grotesque"
+            android:fontFamily="@font/nunito"
             android:textStyle="bold" />
 
         <com.google.android.material.switchmaterial.SwitchMaterial
@@ -123,7 +123,7 @@
             android:text="Facebook (Reels)"
             android:textColor="@color/sticker_ink"
             android:textSize="14.5sp"
-            android:fontFamily="@font/bricolage_grotesque"
+            android:fontFamily="@font/nunito"
             android:textStyle="bold" />
 
         <TextView
@@ -133,7 +133,7 @@
             android:text="TikTok, Reddit and X videos, and Shorts or Reels in your browser are covered too. Change any app later in Menu, Target Apps."
             android:textColor="@color/sticker_ink_soft"
             android:textSize="13sp"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/nunito" />
 
         <TextView
             android:id="@+id/btnLockInSetup"
@@ -148,7 +148,7 @@
             android:textStyle="bold"
             android:clickable="true"
             android:focusable="true"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/nunito" />
 
     </LinearLayout>
 </ScrollView>
