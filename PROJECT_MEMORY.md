@@ -65,6 +65,10 @@ Anti-doomscrolling Android app dropping an animated kitten curtain over Instagra
 
 
 ## 3. Milestones & Current Focus
+- Clawse pop-up shape fix (2026-12-17, branch `fm/clawse-v3-theme`, commit f485100, pushed; builds, 54 unit tests pass; the fixed permission pop-up was seen on the phone with all four corners round, the padding balance was NOT re-photographed because the owner was in Android's accessibility prompt):
+  - Every Clawse pop-up had square bottom corners: `bg_calm_dialog_paper` was the top-only sheet shape. It now rounds all corners; `sheet_main_menu_calm` and `sheet_cat_drawer_calm` use the new top-only `bg_calm_sheet_paper`.
+  - Seven pop-ups that end in a plain text button had 9 to 15dp too much space below the last line (centred text in a 38 to 48dp button); their bottom padding is trimmed. Paywall is a bottom sheet and was left alone.
+  - The setup dialog's Granted pill uses `bg_calm_btn_pill_mint` (neutral). `calmSkin()` in `ui/ThemeLayouts.kt` gives the friction screen the same colour mapping as `MainActivity.skin()`.
 - Four themes: Clawse Light and Clawse Dark (2026-12-17, branch `fm/clawse-v3-theme`, commit f29e693, pushed; builds, 54 unit tests pass; Clawse Light checked on the phone: home screen and the permission pop-up; Clawse Dark was checked earlier; Light settings sheet, cat drawer and other pop-ups NOT seen in light):
   - The Theme menu now has Clawse Light, Clawse Dark, Sticker Pop and 8-Bit Arcade. Stored values are `calm_light`, `calm_dark`, `light`, `dark`.
   - An unset choice, or the old `calm` value, follows the phone's dark mode (`ScrollDataManager.resolveUiTheme`, unit tested), so default installs look as before.
