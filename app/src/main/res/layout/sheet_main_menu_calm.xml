@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Settings sheet: the daily limit leads (most-changed setting), then rows grouped by job, each showing its current value. Values are set in MainActivity.showMainMenuSheet. -->
+<!-- Clawse settings sheet: the daily limit leads as the one highlighted card, then three groups (Limits, Preferences, More). Values are set in MainActivity.showMainMenuSheet. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -29,7 +29,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="4dp"
-        android:layout_marginBottom="12dp"
+        android:layout_marginBottom="14dp"
         android:text="Settings"
         android:textColor="@color/calm_ink"
         android:textSize="22sp"
@@ -37,28 +37,28 @@
         android:fontFamily="@font/nunito"
         android:accessibilityHeading="true" />
 
-    <!-- Daily limit: whole card opens the change-limit dialog -->
+    <!-- Daily limit: the highlighted card; the whole card opens the change-limit dialog -->
     <LinearLayout
         android:id="@+id/menuItemChangeLimit"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingEnd="14dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="14dp"
+        android:paddingStart="20dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="16dp"
         android:clickable="true"
         android:focusable="true"
-        android:background="@drawable/bg_calm_card_yellow">
+        android:background="@drawable/bg_calm_card_ink">
 
         <TextView
             android:id="@+id/tvMenuLimitValue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="25"
-            android:textColor="@color/calm_ink"
-            android:textSize="40sp"
+            android:textColor="@color/calm_paper"
+            android:textSize="44sp"
             android:textStyle="bold"
             android:includeFontPadding="false"
             android:fontFamily="@font/nunito" />
@@ -67,40 +67,41 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginStart="12dp"
+            android:layout_marginStart="14dp"
             android:orientation="vertical">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="reels a day"
-                android:textColor="@color/calm_ink"
-                android:textSize="15sp"
+                android:textColor="@color/calm_paper"
+                android:textSize="16sp"
                 android:textStyle="bold"
                 android:fontFamily="@font/nunito" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Your daily limit"
-                android:textColor="@color/calm_ink_soft"
+                android:alpha="0.7"
+                android:text="Daily limit"
+                android:textColor="@color/calm_paper"
                 android:textSize="13sp"
                 android:fontFamily="@font/nunito" />
         </LinearLayout>
 
         <TextView
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
+            android:layout_height="38dp"
             android:layout_marginStart="10dp"
             android:gravity="center"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
             android:text="Change"
-            android:textColor="@color/calm_paper"
+            android:textColor="@color/calm_ink"
             android:textSize="14sp"
             android:textStyle="bold"
             android:fontFamily="@font/nunito"
-            android:background="@drawable/bg_calm_pill_dark"
+            android:background="@drawable/bg_calm_pill_paper"
             android:importantForAccessibility="no" />
     </LinearLayout>
 
@@ -108,8 +109,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="4dp"
-        android:layout_marginTop="16dp"
-        android:layout_marginBottom="6dp"
+        android:layout_marginTop="20dp"
+        android:layout_marginBottom="8dp"
         android:text="Limits"
         android:textColor="@color/calm_ink_soft"
         android:textSize="13sp"
@@ -166,6 +167,13 @@
                     android:textColor="@color/calm_ink_soft"
                     android:textSize="13sp"
                     android:fontFamily="@font/nunito" />
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginStart="6dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_calm_chevron"
+                    app:tint="@color/calm_ink_faint" />
             </LinearLayout>
             <View android:layout_width="match_parent" android:layout_height="1dp"
                 android:layout_marginStart="58dp" android:layout_marginEnd="14dp" android:background="@color/calm_divider" />
@@ -212,6 +220,13 @@
                     android:textColor="@color/calm_ink_soft"
                     android:textSize="13sp"
                     android:fontFamily="@font/nunito" />
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginStart="6dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_calm_chevron"
+                    app:tint="@color/calm_ink_faint" />
             </LinearLayout>
             <View android:layout_width="match_parent" android:layout_height="1dp"
                 android:layout_marginStart="58dp" android:layout_marginEnd="14dp" android:background="@color/calm_divider" />
@@ -258,8 +273,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
-                    android:clickable="false"
-                    android:focusable="false" />
+                    android:contentDescription="Hide short-form buttons" />
             </LinearLayout>
     </LinearLayout>
 
@@ -267,9 +281,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="4dp"
-        android:layout_marginTop="16dp"
-        android:layout_marginBottom="6dp"
-        android:text="Audio"
+        android:layout_marginTop="20dp"
+        android:layout_marginBottom="8dp"
+        android:text="Preferences"
         android:textColor="@color/calm_ink_soft"
         android:textSize="13sp"
         android:textStyle="bold"
@@ -325,106 +339,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
-                    android:clickable="false"
-                    android:focusable="false" />
+                    android:contentDescription="Cat purr sounds" />
             </LinearLayout>
             <View android:layout_width="match_parent" android:layout_height="1dp"
                 android:layout_marginStart="58dp" android:layout_marginEnd="14dp" android:background="@color/calm_divider" />
-            <!-- Preview the three sounds the cat makes: halfway, three quarters, limit reached -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="54dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="58dp"
-                android:paddingEnd="14dp"
-                android:paddingTop="6dp"
-                android:paddingBottom="6dp">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Preview"
-                    android:textColor="@color/calm_ink_soft"
-                    android:textSize="13sp"
-                    android:fontFamily="@font/nunito" />
-                <TextView
-                    android:id="@+id/btnTestNormalPurr"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:minWidth="48dp"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:gravity="center"
-                    android:text="50%"
-                    android:contentDescription="Play the halfway purr"
-                    android:textColor="@color/calm_ink"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:background="@drawable/bg_calm_input_box"
-                    android:fontFamily="@font/nunito"
-                    android:clickable="true"
-                    android:focusable="true" />
-                <TextView
-                    android:id="@+id/btnTestAngryPurr"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:layout_marginStart="6dp"
-                    android:minWidth="48dp"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:gravity="center"
-                    android:text="75%"
-                    android:contentDescription="Play the three-quarters growl"
-                    android:textColor="@color/calm_ink"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:background="@drawable/bg_calm_input_box"
-                    android:fontFamily="@font/nunito"
-                    android:clickable="true"
-                    android:focusable="true" />
-                <TextView
-                    android:id="@+id/btnTestEndSound"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:layout_marginStart="6dp"
-                    android:minWidth="48dp"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:gravity="center"
-                    android:text="Limit"
-                    android:contentDescription="Play the limit-reached sound"
-                    android:textColor="@color/calm_ink"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:background="@drawable/bg_calm_input_box"
-                    android:fontFamily="@font/nunito"
-                    android:clickable="true"
-                    android:focusable="true" />
-            </LinearLayout>
-    </LinearLayout>
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="4dp"
-        android:layout_marginTop="16dp"
-        android:layout_marginBottom="6dp"
-        android:text="App"
-        android:textColor="@color/calm_ink_soft"
-        android:textSize="13sp"
-        android:textStyle="bold"
-        android:fontFamily="@font/nunito"
-        android:accessibilityHeading="true" />
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingTop="2dp"
-        android:paddingBottom="4dp"
-        android:background="@drawable/bg_calm_card_paper">
             <LinearLayout
                 android:id="@+id/menuItemThemeMode"
                 android:layout_width="match_parent"
@@ -468,9 +386,35 @@
                     android:textColor="@color/calm_ink_soft"
                     android:textSize="13sp"
                     android:fontFamily="@font/nunito" />
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginStart="6dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_calm_chevron"
+                    app:tint="@color/calm_ink_faint" />
             </LinearLayout>
-            <View android:layout_width="match_parent" android:layout_height="1dp"
-                android:layout_marginStart="58dp" android:layout_marginEnd="14dp" android:background="@color/calm_divider" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:layout_marginTop="20dp"
+        android:layout_marginBottom="8dp"
+        android:text="More"
+        android:textColor="@color/calm_ink_soft"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:fontFamily="@font/nunito"
+        android:accessibilityHeading="true" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="2dp"
+        android:paddingBottom="4dp"
+        android:background="@drawable/bg_calm_card_paper">
             <LinearLayout
                 android:id="@+id/menuItemPermissions"
                 android:layout_width="match_parent"
@@ -514,6 +458,13 @@
                     android:textColor="@color/calm_ink_soft"
                     android:textSize="13sp"
                     android:fontFamily="@font/nunito" />
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginStart="6dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_calm_chevron"
+                    app:tint="@color/calm_ink_faint" />
             </LinearLayout>
             <View android:layout_width="match_parent" android:layout_height="1dp"
                 android:layout_marginStart="58dp" android:layout_marginEnd="14dp" android:background="@color/calm_divider" />
@@ -551,6 +502,13 @@
                     android:textSize="15sp"
                     android:textStyle="bold"
                     android:fontFamily="@font/nunito" />
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginStart="6dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_calm_chevron"
+                    app:tint="@color/calm_ink_faint" />
             </LinearLayout>
             <View android:layout_width="match_parent" android:layout_height="1dp"
                 android:layout_marginStart="58dp" android:layout_marginEnd="14dp" android:background="@color/calm_divider" />
@@ -588,7 +546,26 @@
                     android:textSize="15sp"
                     android:textStyle="bold"
                     android:fontFamily="@font/nunito" />
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginStart="6dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_calm_chevron"
+                    app:tint="@color/calm_ink_faint" />
             </LinearLayout>
+    </LinearLayout>
+
+    <!-- Purr previews are kept for the existing click handlers but no longer shown -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <TextView android:id="@+id/btnTestNormalPurr" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="50%" />
+        <TextView android:id="@+id/btnTestAngryPurr" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="75%" />
+        <TextView android:id="@+id/btnTestEndSound" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Limit" />
     </LinearLayout>
 </LinearLayout>
 </ScrollView>

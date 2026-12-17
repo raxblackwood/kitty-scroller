@@ -2927,6 +2927,11 @@ class MainActivity : AppCompatActivity() {
             if (isCalm) {
                 setTextColor(getColor(if (missingPermissions == 0) R.color.calm_ok_ink else R.color.calm_warn_ink))
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
+                // A status pill, like the Permissions pop-up, so the state reads without the words
+                setBackgroundResource(if (missingPermissions == 0) R.drawable.bg_calm_status_ok else R.drawable.bg_calm_status_warn)
+                val padH = (10 * resources.displayMetrics.density).toInt()
+                val padV = (4 * resources.displayMetrics.density).toInt()
+                setPadding(padH, padV, padH, padV)
             } else if (missingPermissions > 0) {
                 setTextColor(getColor(if (isLightMode) skin(R.color.sticker_warn_text) else R.color.pixel_dark_warn_text))
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
