@@ -128,11 +128,24 @@ class ScrollDataManager(private val context: Context) {
         const val THEME_CYPHER = "cypher"
 
         // Overall App UI Theme (Light Sticker Pop vs Dark OLED)
+        /** Legacy value from the first Clawse build: follows the phone's dark mode. Also what an unset choice means. */
         const val UI_THEME_CALM = "calm"
+        const val UI_THEME_CALM_LIGHT = "calm_light"
+        const val UI_THEME_CALM_DARK = "calm_dark"
         const val UI_THEME_LIGHT = "light"
         const val UI_THEME_DARK = "dark"
         const val UI_THEME_PIXEL = "pixel"
         private const val KEY_UI_THEME = "key_ui_theme_mode"
+
+        /** Both Clawse themes share the calm layouts and colours; only day or night differs. */
+        fun isCalm(theme: String): Boolean = theme == UI_THEME_CALM_LIGHT || theme == UI_THEME_CALM_DARK
+
+        /** The theme to show for a stored choice. Unset, or the old "calm" value, follows the phone's dark mode; a stored "pixel" is 8-Bit Arcade. */
+        fun resolveUiTheme(stored: String?, systemDark: Boolean): String = when (stored) {
+            null, UI_THEME_CALM -> if (systemDark) UI_THEME_CALM_DARK else UI_THEME_CALM_LIGHT
+            UI_THEME_PIXEL -> UI_THEME_DARK
+            else -> stored
+        }
 
         // Backward compatibility mappings
         const val THEME_ORANGE = "orange"
@@ -1266,9 +1279,8 @@ class ScrollDataManager(private val context: Context) {
     }
 
     fun getUiTheme(): String {
-        val theme = prefs.getString(KEY_UI_THEME, UI_THEME_CALM) ?: UI_THEME_CALM
-        if (theme == UI_THEME_PIXEL) return UI_THEME_DARK
-        return theme
+        val night = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+        return resolveUiTheme(prefs.getString(KEY_UI_THEME, null), night == android.content.res.Configuration.UI_MODE_NIGHT_YES)
     }
 
     fun setUiTheme(theme: String) {

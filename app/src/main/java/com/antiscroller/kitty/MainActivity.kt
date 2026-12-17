@@ -58,6 +58,7 @@ import com.antiscroller.kitty.overlay.KittyOverlayManager
 import com.antiscroller.kitty.audio.CatPurrSoundManager
 import com.antiscroller.kitty.service.KittyAccessibilityService
 import com.antiscroller.kitty.ui.PaywallBottomSheetDialog
+import com.antiscroller.kitty.ui.applyThemeNightMode
 import com.antiscroller.kitty.ui.themedLayout
 import com.antiscroller.kitty.ui.ProgressHistoryBottomSheetDialog
 import com.antiscroller.kitty.ui.KittyCurtainView
@@ -87,12 +88,10 @@ class MainActivity : AppCompatActivity() {
 
     private var bindingLight: ActivityMainLightBinding? = null
     private var bindingDark: ActivityMainPixelBinding? = null
-    val isCalm: Boolean get() = dataManager.getUiTheme() == ScrollDataManager.UI_THEME_CALM
+    val isCalm: Boolean get() = ScrollDataManager.isCalm(dataManager.getUiTheme())
+    private val isCalmDark: Boolean get() = dataManager.getUiTheme() == ScrollDataManager.UI_THEME_CALM_DARK
     // Clawse (calm) is built from the light layouts' views, so everything except 8-Bit Arcade is light-family.
     val isLightMode: Boolean get() = dataManager.getUiTheme() != ScrollDataManager.UI_THEME_DARK
-    private val isNightMode: Boolean
-        get() = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-            android.content.res.Configuration.UI_MODE_NIGHT_YES
     private var catSwayAnimator: ObjectAnimator? = null
     private lateinit var dataManager: ScrollDataManager
     private lateinit var overlayManager: KittyOverlayManager
@@ -133,7 +132,16 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+    /** Pin Clawse's day or night colours before AppCompat builds this activity's resources, so every view and dialog agrees. */
+    override fun attachBaseContext(newBase: Context) {
+        applyThemeNightMode(newBase)
+        super.attachBaseContext(newBase)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (ScrollDataManager.getInstance(this).getUiTheme() == ScrollDataManager.UI_THEME_CALM_LIGHT) {
+            setTheme(R.style.Theme_AntiScrollerKitty_CalmLight)
+        }
         super.onCreate(savedInstanceState)
         dataManager = ScrollDataManager.getInstance(this)
 
@@ -150,7 +158,7 @@ class MainActivity : AppCompatActivity() {
             window.statusBarColor = ContextCompat.getColor(this, barColor)
             window.navigationBarColor = ContextCompat.getColor(this, barColor)
             val insetsController = WindowCompat.getInsetsController(window, window.decorView)
-            val lightBars = !(isCalm && isNightMode)
+            val lightBars = !isCalmDark
             insetsController.isAppearanceLightStatusBars = lightBars
             insetsController.isAppearanceLightNavigationBars = lightBars
 
@@ -1580,7 +1588,8 @@ class MainActivity : AppCompatActivity() {
 
         dialogView.findViewById<View>(
             when (currentTheme) {
-                ScrollDataManager.UI_THEME_CALM -> R.id.ivThemeCheckCalm
+                ScrollDataManager.UI_THEME_CALM_LIGHT -> R.id.ivThemeCheckCalmLight
+                ScrollDataManager.UI_THEME_CALM_DARK -> R.id.ivThemeCheckCalmDark
                 ScrollDataManager.UI_THEME_LIGHT -> R.id.ivThemeCheckLight
                 else -> R.id.ivThemeCheckDark
             }
@@ -1588,12 +1597,11 @@ class MainActivity : AppCompatActivity() {
 
         fun choose(chosenTheme: String) {
             dialog.dismiss()
-            if (chosenTheme != currentTheme) {
-                dataManager.setUiTheme(chosenTheme)
-                recreate()
-            }
+            dataManager.setUiTheme(chosenTheme)
+            if (chosenTheme != currentTheme) recreate()
         }
-        dialogView.findViewById<View>(R.id.themeOptionCalm).setOnClickListener { choose(ScrollDataManager.UI_THEME_CALM) }
+        dialogView.findViewById<View>(R.id.themeOptionCalmLight).setOnClickListener { choose(ScrollDataManager.UI_THEME_CALM_LIGHT) }
+        dialogView.findViewById<View>(R.id.themeOptionCalmDark).setOnClickListener { choose(ScrollDataManager.UI_THEME_CALM_DARK) }
         dialogView.findViewById<View>(R.id.themeOptionLight).setOnClickListener { choose(ScrollDataManager.UI_THEME_LIGHT) }
         dialogView.findViewById<View>(R.id.themeOptionDark).setOnClickListener { choose(ScrollDataManager.UI_THEME_DARK) }
         dialogView.findViewById<View>(R.id.btnThemeCancel).setOnClickListener { dialog.dismiss() }
@@ -2876,7 +2884,8 @@ class MainActivity : AppCompatActivity() {
 
         val currentTheme = dataManager.getUiTheme()
         tvCurrentThemeValue?.text = when (currentTheme) {
-            ScrollDataManager.UI_THEME_CALM -> "Clawse"
+            ScrollDataManager.UI_THEME_CALM_LIGHT -> "Clawse Light"
+            ScrollDataManager.UI_THEME_CALM_DARK -> "Clawse Dark"
             ScrollDataManager.UI_THEME_LIGHT -> "Sticker Pop"
             else -> "8-Bit Arcade"
         }

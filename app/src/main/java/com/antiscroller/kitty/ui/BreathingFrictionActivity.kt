@@ -1,5 +1,6 @@
 package com.antiscroller.kitty.ui
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.CountDownTimer
@@ -46,6 +47,12 @@ class BreathingFrictionActivity : AppCompatActivity() {
     private lateinit var tvCountdownSeconds: TextView
     private var isLightMode = false
     private val isStrictLock get() = intent.getBooleanExtra(EXTRA_STRICT_LOCK, false)
+
+    /** Pin Clawse's day or night colours before AppCompat builds this activity's resources, so every view and dialog agrees. */
+    override fun attachBaseContext(newBase: Context) {
+        applyThemeNightMode(newBase)
+        super.attachBaseContext(newBase)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

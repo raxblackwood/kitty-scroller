@@ -10,6 +10,16 @@
         <item name="android:windowBackground">@color/background</item>
     </style>
 
+    <!-- Clawse Light: a light parent so anything unstyled is dark on paper; colours are the day calm colours. -->
+    <style name="Theme.AntiScrollerKitty.CalmLight" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/calm_ink</item>
+        <item name="colorOnPrimary">@color/calm_paper</item>
+        <item name="colorSecondary">@color/calm_ink_soft</item>
+        <item name="android:statusBarColor">@color/calm_bg</item>
+        <item name="android:navigationBarColor">@color/calm_bg</item>
+        <item name="android:windowBackground">@color/calm_bg</item>
+    </style>
+
     <!-- Rounded corners so themed dialogs match the app's card look. -->
     <style name="ShapeAppearance.Clawse.Dialog" parent="ShapeAppearance.Material3.Corner.ExtraLarge">
         <item name="cornerSize">22dp</item>

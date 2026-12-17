@@ -46,7 +46,7 @@ class ProgressHistoryBottomSheetDialog : BottomSheetDialogFragment() {
         val context = requireContext()
         dataManager = ScrollDataManager.getInstance(context)
         isLightMode = (dataManager.getUiTheme() != ScrollDataManager.UI_THEME_DARK)
-        isCalm = (dataManager.getUiTheme() == ScrollDataManager.UI_THEME_CALM)
+        isCalm = ScrollDataManager.isCalm(dataManager.getUiTheme())
 
         val layoutRes = themedLayout(context, R.layout.dialog_progress_history_light, R.layout.dialog_progress_history)
         val view = inflater.inflate(layoutRes, container, false)
