@@ -30,6 +30,19 @@ class KittyCurtainView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     companion object {
+        // Preview-mode geometry in dp, the same on every skin and for every breed
+        private const val PREVIEW_POLE_DP = 26f
+        private const val PREVIEW_CAT_MAX_H_DP = 150f
+        private const val PREVIEW_CAT_MAX_W_DP = 96f
+        private const val PREVIEW_BASE_PROGRESS = 0.42f
+        private const val PREVIEW_BOUNCE_SPAN_DP = 250f
+
+        /** Width and height in pixels of a preview cat: the largest size with this width / height [aspect] that fits the shared box. */
+        fun previewCatSize(aspect: Float, density: Float): Pair<Float, Float> {
+            val h = minOf(PREVIEW_CAT_MAX_H_DP * density, PREVIEW_CAT_MAX_W_DP * density / aspect)
+            return Pair(h * aspect, h)
+        }
+
         // omega = 12 rad/s: ~88% of a jump covered in 300ms, critically damped (damping = 2 * omega)
         private const val SPRING_K = 144f
         private const val SPRING_DAMPING = 24f
@@ -262,6 +275,18 @@ class KittyCurtainView @JvmOverloads constructor(
             field = value.coerceAtLeast(0f)
             invalidate()
         }
+
+    /**
+     * Preview mode is for the home-screen hero and the cat drawer. It draws every cat in the same bounding box and the
+     * pole at the same height, whatever the skin, the view's height or the breed, so switching skins or cats never
+     * changes the curtain length or the cat's size. The live curtain keeps its progress-based geometry.
+     */
+    var previewMode: Boolean = false
+        set(value) {
+            field = value
+            invalidate()
+        }
+
 
     // Critically damped spring: retargets mid-flight without losing velocity, so bursty coalesced
     // scroll events (Instagram sends ~2500px jumps 100-500ms apart on a hard fling) read as one continuous drop
@@ -531,7 +556,7 @@ class KittyCurtainView @JvmOverloads constructor(
         super.onDraw(canvas)
 
         val progress = animatedProgress
-        if (progress <= 0.0001f) return
+        if (progress <= 0.0001f && !previewMode) return
 
         val totalW = width.toFloat()
         val totalH = height.toFloat()
@@ -540,7 +565,7 @@ class KittyCurtainView @JvmOverloads constructor(
         val centerX = totalW / 2f
 
         // 100% full screen lock: curtain covers entire screen, cat loaf in center
-        if (progress >= 0.96f) {
+        if (!previewMode && progress >= 0.96f) {
             drawCurtainBody(canvas, totalW, totalH)
             drawFullSleepyCat(canvas, totalH, centerX, totalW)
             drawSpeechBubble(canvas, totalH * 0.45f - 40f, centerX, progress)
@@ -563,7 +588,7 @@ class KittyCurtainView @JvmOverloads constructor(
         // Ginger/Tabby is 628x1162 (~0.540)
         // Toni is 850x1482 (~0.574)
         // Cypher is 393x1066 (~0.369)
-        val catH = when {
+        var catH = when {
             isSaturn -> baseCatW * (587f / 588f)
             isRolex -> (baseCatW / 0.589f)
             isSalmon || isKatrina -> (baseCatW / 0.549f)
@@ -572,9 +597,24 @@ class KittyCurtainView @JvmOverloads constructor(
             isCypher -> (baseCatW / 0.540f)
             else -> (baseCatW / 0.540f)
         }
-        val catW = when {
+        var catW = when {
             isCypher -> catH * (393f / 1066f)
             else -> baseCatW
+        }
+        if (previewMode) {
+            // One bounding box for every breed (sprite width / height), fitted without distortion.
+            val density = resources.displayMetrics.density
+            val aspect = when {
+                isSaturn -> 588f / 587f
+                isRolex -> 0.589f
+                isSalmon || isKatrina -> 0.549f
+                isToni -> 0.574f
+                isCypher -> 393f / 1066f
+                else -> 0.540f
+            }
+            val size = previewCatSize(aspect, density)
+            catW = size.first
+            catH = size.second
         }
 
         // Stick offsets within the sprite coordinate space:
@@ -608,7 +648,13 @@ class KittyCurtainView @JvmOverloads constructor(
         // As scroll begins: tail emerges first, followed by legs, body, head, and paws.
         // Once stick reaches y=0, the screen-wide wooden pole and curtain unroll behind it.
         val startStickTop = -catH * (1f - stickTopRatio)
-        val stickTop = startStickTop + progress * (totalH - startStickTop)
+        val stickTop = if (previewMode) {
+            // Fixed pole height; the small tap bounce (0.42 -> 0.48) still moves it a little.
+            val density = resources.displayMetrics.density
+            PREVIEW_POLE_DP * density + (progress - PREVIEW_BASE_PROGRESS) * PREVIEW_BOUNCE_SPAN_DP * density
+        } else {
+            startStickTop + progress * (totalH - startStickTop)
+        }
         val stickBottom = stickTop + (catH * (stickBotRatio - stickTopRatio))
 
         canvas.save()
@@ -628,7 +674,7 @@ class KittyCurtainView @JvmOverloads constructor(
         val catTop = stickTop - (catH * stickTopRatio)
         drawHangingSpriteCat(canvas, catCenterX, catTop, catW, catH, stickTop, stickBottom)
 
-        drawPurrCue(canvas, catCenterX, catTop + catH * 0.55f, catW, progress)
+        if (!previewMode) drawPurrCue(canvas, catCenterX, catTop + catH * 0.55f, catW, progress)
 
         canvas.restore()
     }

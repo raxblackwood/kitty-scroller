@@ -1099,6 +1099,7 @@ class MainActivity : AppCompatActivity() {
         b.switchFacebook.tag = null
 
         // Live authentic Kitty Curtain in hero preview card
+        b.heroCurtainView.previewMode = true
         b.heroCurtainView.catHorizontalBias = 0.80f
         b.heroCurtainView.cornerRadius = resources.displayMetrics.density * 26f
         b.heroCurtainView.applyTheme(previewedTheme)
@@ -1473,7 +1474,7 @@ class MainActivity : AppCompatActivity() {
         b.btnUnlockCosmeticsBanner.visibility = if (isUnlocked) View.GONE else View.VISIBLE
 
         b.heroCurtainView.applyTheme(previewedTheme)
-        b.heroCurtainView.setDropPercentage(if (isCalm) 0.5f else 0.42f, animate = false)
+        b.heroCurtainView.setDropPercentage(0.42f, animate = false)
 
         val equippedTheme = dataManager.kittyTheme
         updateLightCardBadge(b.badgeCatGinger, ScrollDataManager.THEME_GINGER, equippedTheme)
@@ -2700,6 +2701,7 @@ class MainActivity : AppCompatActivity() {
         val tvDesc = sheetView.findViewById<TextView>(R.id.drawerTvCatDesc)
         val tvSpeech = sheetView.findViewById<TextView>(R.id.drawerTvSpeechBubble)
 
+        drawerCurtainView?.previewMode = true
         drawerCurtainView?.catHorizontalBias = 0.80f
         drawerCurtainView?.cornerRadius = resources.displayMetrics.density * 22f
         drawerCurtainView?.applyTheme(previewedTheme)
