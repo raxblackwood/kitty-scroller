@@ -65,6 +65,11 @@ Anti-doomscrolling Android app dropping an animated kitten curtain over Instagra
 
 
 ## 3. Milestones & Current Focus
+- Status colours and less text (2026-12-17, branch `fm/clawse-v3-theme`, commit c3c4055, pushed; builds, 54 unit tests pass; seen on the phone in dark mode: the new Permissions pop-up and the home screen; Settings row, chart and light mode NOT seen):
+  - New semantic colours `calm_ok_*`, `calm_warn_*`, `calm_bad_*` (bg, ink, dot) in `values` and `values-night`, with pill drawables `bg_calm_status_ok/warn/bad`. They are used only where they mean something: granted, needs action, error.
+  - Permissions pop-up is rewritten to the essentials: title, two rows (Display over apps, Accessibility) with a green Granted pill with a check or an amber Enable pill, a green "All set" button only when both are granted, and "Later" only when not. Home banner is amber and short; Active dot is green and the setup dot amber; equipped cat badge is green; streak flame is amber; Settings shows "All set" green and "n to fix" amber; the progress chart uses green, amber and rose.
+  - Explainer paragraphs and repeated per-row subtitles were removed or shortened in the theme picker, Target apps, guardian role, setup, app rule, change limit, promo, history and cat drawer pop-ups. Paywall billing and legal text is untouched.
+  - Every `adb install -r` of this debug build switches Clawse's accessibility service off, so the Permissions pop-up returns after each install until it is re-enabled.
 - Clawse pop-up shape fix (2026-12-17, branch `fm/clawse-v3-theme`, commit f485100, pushed; builds, 54 unit tests pass; the fixed permission pop-up was seen on the phone with all four corners round, the padding balance was NOT re-photographed because the owner was in Android's accessibility prompt):
   - Every Clawse pop-up had square bottom corners: `bg_calm_dialog_paper` was the top-only sheet shape. It now rounds all corners; `sheet_main_menu_calm` and `sheet_cat_drawer_calm` use the new top-only `bg_calm_sheet_paper`.
   - Seven pop-ups that end in a plain text button had 9 to 15dp too much space below the last line (centred text in a 38 to 48dp button); their bottom padding is trimmed. Paywall is a bottom sheet and was left alone.
