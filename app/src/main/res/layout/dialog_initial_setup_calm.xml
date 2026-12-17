@@ -28,7 +28,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="Choose your daily reel boundary before you start. Once locked in, this budget protects your focus."
+            android:text="Pick your daily reel limit."
             android:textColor="@color/calm_ink_soft"
             android:textSize="13.5sp"
             android:lineSpacingExtra="2dp"
@@ -146,7 +146,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="TikTok, Reddit and X videos, and Shorts or Reels in your browser are covered too. Change any app later in Menu, Target Apps."
+            android:text="Also covers TikTok, Reddit, X and browsers."
             android:textColor="@color/calm_ink_soft"
             android:textSize="13sp"
             android:fontFamily="@font/nunito" />

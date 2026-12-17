@@ -22,7 +22,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:text="Tightening your limit takes effect immediately. Increasing your limit takes effect tomorrow at midnight to prevent binge scrolling."
+        android:text="Lower limits apply now, higher ones tomorrow."
         android:textColor="@color/calm_ink_soft"
         android:textSize="13.5sp"
         android:lineSpacingExtra="2dp"

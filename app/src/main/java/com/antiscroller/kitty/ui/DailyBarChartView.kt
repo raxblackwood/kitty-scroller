@@ -60,9 +60,9 @@ class DailyBarChartView @JvmOverloads constructor(
         if (isCalm) {
             colorBarBg = context.getColor(R.color.calm_hairline)
             barBgPaint.color = colorBarBg
-            colorNormal = context.getColor(R.color.calm_ink_faint)
-            colorWarning = context.getColor(R.color.calm_ink_soft)
-            colorLimitExceeded = context.getColor(R.color.calm_ink)
+            colorNormal = context.getColor(R.color.calm_ok_dot)
+            colorWarning = context.getColor(R.color.calm_warn_dot)
+            colorLimitExceeded = context.getColor(R.color.calm_bad_dot)
             colorLimitLine = context.getColor(R.color.calm_ink)
             colorTextPrimary = context.getColor(R.color.calm_ink)
             colorTextSecondary = context.getColor(R.color.calm_ink_soft)

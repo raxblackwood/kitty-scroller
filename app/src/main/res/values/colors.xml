@@ -89,4 +89,13 @@
     <color name="calm_bg_mid">#B3F7F6F3</color>
     <color name="calm_mint_dark">#1C1B1F</color>
     <color name="calm_pink">#1C1B1F</color>
+    <color name="calm_ok_bg">#DDF3E4</color>
+    <color name="calm_ok_ink">#1B6B3A</color>
+    <color name="calm_ok_dot">#2E9E5B</color>
+    <color name="calm_warn_bg">#FFEFC9</color>
+    <color name="calm_warn_ink">#8A5A00</color>
+    <color name="calm_warn_dot">#D99A1E</color>
+    <color name="calm_bad_bg">#FDE2E0</color>
+    <color name="calm_bad_ink">#A3261D</color>
+    <color name="calm_bad_dot">#D9453A</color>
 </resources>

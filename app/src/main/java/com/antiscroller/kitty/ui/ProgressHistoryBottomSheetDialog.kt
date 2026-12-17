@@ -114,8 +114,8 @@ class ProgressHistoryBottomSheetDialog : BottomSheetDialogFragment() {
         tvSelectedDayTitle.text = title
         tvSelectedDaySubtitle.text = "${item.count} of ${item.limit} reels watched (${item.dateString})"
 
-        val greenColor = if (isCalm) context.getColor(R.color.calm_ink) else if (isLightMode) Color.parseColor("#0B6B45") else context.getColor(R.color.accent_green)
-        val alertColor = if (isCalm) context.getColor(R.color.calm_ink) else if (isLightMode) Color.parseColor("#C22215") else context.getColor(R.color.kitty_orange)
+        val greenColor = if (isCalm) context.getColor(R.color.calm_ok_ink) else if (isLightMode) Color.parseColor("#0B6B45") else context.getColor(R.color.accent_green)
+        val alertColor = if (isCalm) context.getColor(R.color.calm_bad_ink) else if (isLightMode) Color.parseColor("#C22215") else context.getColor(R.color.kitty_orange)
 
         when {
             item.count == 0 -> {

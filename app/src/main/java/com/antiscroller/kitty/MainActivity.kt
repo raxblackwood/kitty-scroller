@@ -2540,7 +2540,24 @@ class MainActivity : AppCompatActivity() {
             val isOver = isOverlayPermissionGranted()
             val isAcc = isAccessibilityServiceEnabled(KittyAccessibilityService::class.java)
 
-            if (isLightMode) {
+            if (isCalm) {
+                fun status(v: TextView, granted: Boolean) {
+                    val ink = getColor(if (granted) R.color.calm_ok_ink else R.color.calm_warn_ink)
+                    v.text = if (granted) "Granted" else "Enable"
+                    v.setBackgroundResource(if (granted) R.drawable.bg_calm_status_ok else R.drawable.bg_calm_status_warn)
+                    v.setTextColor(ink)
+                    v.setCompoundDrawablesRelativeWithIntrinsicBounds(if (granted) R.drawable.ic_calm_check else 0, 0, 0, 0)
+                    v.compoundDrawableTintList = ColorStateList.valueOf(ink)
+                    v.compoundDrawablePadding = (4 * resources.displayMetrics.density).toInt()
+                    v.isEnabled = !granted
+                }
+                status(btnSetupOverlay, isOver)
+                status(btnSetupAccessibility, isAcc)
+                // Everything granted: only the green "All set" button; otherwise only "Later".
+                btnDone.text = "All set"
+                btnDone.visibility = if (isOver && isAcc) View.VISIBLE else View.GONE
+                btnSkip.visibility = if (isOver && isAcc) View.GONE else View.VISIBLE
+            } else if (isLightMode) {
                 if (isOver) {
                     btnSetupOverlay.text = "Granted ✓"
                     btnSetupOverlay.setBackgroundResource(skin(R.drawable.bg_sticker_btn_pill_mint))
@@ -2907,7 +2924,10 @@ class MainActivity : AppCompatActivity() {
         ).count { !it }
         sheetView.findViewById<TextView>(R.id.tvMenuPermissionsValue)?.apply {
             text = if (missingPermissions == 0) "All set" else "$missingPermissions to fix"
-            if (missingPermissions > 0) {
+            if (isCalm) {
+                setTextColor(getColor(if (missingPermissions == 0) R.color.calm_ok_ink else R.color.calm_warn_ink))
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+            } else if (missingPermissions > 0) {
                 setTextColor(getColor(if (isLightMode) skin(R.color.sticker_warn_text) else R.color.pixel_dark_warn_text))
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
             }

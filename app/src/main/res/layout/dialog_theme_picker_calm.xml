@@ -15,15 +15,7 @@
         android:textSize="22sp"
         android:textStyle="bold"
         android:fontFamily="@font/nunito" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="The app restarts in the theme you pick."
-        android:textColor="@color/calm_ink_soft"
-        android:textSize="13.5sp"
-        android:fontFamily="@font/nunito" />
+
 
     <LinearLayout
         android:id="@+id/themeOptionCalmLight"
@@ -71,7 +63,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Quiet and bright"
+                android:text=""
                 android:textColor="@color/calm_ink_soft"
                 android:textSize="13sp"
                 android:fontFamily="@font/nunito" />
@@ -134,7 +126,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Quiet and dim"
+                android:text=""
                 android:textColor="@color/calm_ink_soft"
                 android:textSize="13sp"
                 android:fontFamily="@font/nunito" />
@@ -197,7 +189,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Light, bright and bubbly"
+                android:text=""
                 android:textColor="@color/calm_ink_soft"
                 android:textSize="13sp"
                 android:fontFamily="@font/nunito" />
@@ -260,7 +252,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Dark, with pixel type"
+                android:text=""
                 android:textColor="@color/calm_ink_soft"
                 android:textSize="13sp"
                 android:fontFamily="@font/nunito" />

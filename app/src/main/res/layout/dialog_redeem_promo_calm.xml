@@ -19,7 +19,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:text="Keys only work on the phone they were made for. Send this Device ID to whoever is giving you a key."
+        android:text="Send this Device ID to get a key."
         android:textColor="@color/calm_ink_soft"
         android:textSize="13.5sp"
         android:lineSpacingExtra="2dp"

@@ -15,16 +15,7 @@
         android:textSize="22sp"
         android:textStyle="bold"
         android:fontFamily="@font/nunito" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:text="Guardian Alerts pairs two phones: one to watch and one to receive instant alerts."
-        android:textColor="@color/calm_ink_soft"
-        android:textSize="13.5sp"
-        android:lineSpacingExtra="2dp"
-        android:fontFamily="@font/nunito" />
+
 
     <!-- Role 1: Guardian Phone -->
     <LinearLayout
@@ -65,7 +56,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Generates pairing code. Receives notifications when limits are hit or tampering is detected."
+                android:text="Gets alerts"
                 android:textColor="@color/calm_ink"
                 android:textSize="12sp"
                 android:fontFamily="@font/nunito" />
@@ -111,7 +102,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Enter the pairing code shown on the guardian phone to connect and lock boundaries."
+                android:text="Enter the guardian's code"
                 android:textColor="@color/calm_ink"
                 android:textSize="12sp"
                 android:fontFamily="@font/nunito" />

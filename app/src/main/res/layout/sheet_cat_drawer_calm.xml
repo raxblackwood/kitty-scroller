@@ -41,15 +41,7 @@
                 android:textSize="20sp"
                 android:textStyle="bold"
                 android:fontFamily="@font/nunito" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Tap any companion to see their live curtain"
-                android:textColor="@color/calm_ink_muted"
-                android:textSize="12.5sp"
-                android:fontFamily="@font/nunito" />
+
         </LinearLayout>
 
         <ImageView

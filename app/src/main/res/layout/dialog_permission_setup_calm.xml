@@ -12,7 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingStart="24dp" android:paddingTop="24dp" android:paddingEnd="24dp" android:paddingBottom="13dp"
+        android:paddingStart="24dp" android:paddingTop="24dp" android:paddingEnd="24dp" android:paddingBottom="16dp"
         android:background="@drawable/bg_calm_dialog_paper">
 
         <LinearLayout
@@ -25,7 +25,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Enable Kitty Curtain"
+                android:text="Permissions"
                 android:textColor="@color/calm_ink"
                 android:textSize="22sp"
                 android:textStyle="bold"
@@ -42,67 +42,56 @@
                 app:tint="@color/calm_ink" />
         </LinearLayout>
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="To count reels and lower the curtain when your limit is reached, please enable these 2 Android permissions:"
-            android:textColor="@color/calm_ink_soft"
-            android:textSize="13.5sp"
-            android:lineSpacingExtra="2dp"
-            android:fontFamily="@font/nunito" />
-
-        <!-- 1. Display Over Other Apps -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="24dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <LinearLayout
+            <FrameLayout
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_calm_icon_circle">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_calm_widget"
+                    app:tint="@color/calm_ink" />
+            </FrameLayout>
+
+            <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="1. Display Over Other Apps"
-                    android:textColor="@color/calm_ink"
-                    android:textSize="15sp"
-                    android:textStyle="bold"
-                    android:fontFamily="@font/nunito" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Lowers the Kitty Curtain over reels"
-                    android:textColor="@color/calm_ink_soft"
-                    android:textSize="12sp"
-                    android:fontFamily="@font/nunito" />
-            </LinearLayout>
+                android:layout_marginStart="12dp"
+                android:text="Display over apps"
+                android:textColor="@color/calm_ink"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/nunito" />
 
             <TextView
                 android:id="@+id/btnSetupOverlay"
                 android:layout_width="wrap_content"
-                android:layout_height="38dp"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
+                android:layout_height="36dp"
+                android:minWidth="96dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
                 android:gravity="center"
                 android:text="Enable"
                 android:textSize="13sp"
                 android:textStyle="bold"
-                android:textColor="@color/calm_ink"
-                android:background="@drawable/bg_calm_card_yellow"
+                android:textColor="@color/calm_warn_ink"
+                android:background="@drawable/bg_calm_status_warn"
                 android:clickable="true"
                 android:focusable="true"
                 android:fontFamily="@font/nunito" />
         </LinearLayout>
 
-        <!-- 2. Accessibility Service -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -110,60 +99,60 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <LinearLayout
+            <FrameLayout
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_calm_icon_circle">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_calm_shield"
+                    app:tint="@color/calm_ink" />
+            </FrameLayout>
+
+            <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="2. Accessibility Service"
-                    android:textColor="@color/calm_ink"
-                    android:textSize="15sp"
-                    android:textStyle="bold"
-                    android:fontFamily="@font/nunito" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Counts reels (and Shorts in your browser, from the address bar) on this phone, and stops uninstalls"
-                    android:textColor="@color/calm_ink_soft"
-                    android:textSize="12sp"
-                    android:fontFamily="@font/nunito" />
-            </LinearLayout>
+                android:layout_marginStart="12dp"
+                android:text="Accessibility"
+                android:textColor="@color/calm_ink"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/nunito" />
 
             <TextView
                 android:id="@+id/btnSetupAccessibility"
                 android:layout_width="wrap_content"
-                android:layout_height="38dp"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
+                android:layout_height="36dp"
+                android:minWidth="96dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
                 android:gravity="center"
                 android:text="Enable"
                 android:textSize="13sp"
                 android:textStyle="bold"
-                android:textColor="@color/calm_ink"
-                android:background="@drawable/bg_calm_card_yellow"
+                android:textColor="@color/calm_warn_ink"
+                android:background="@drawable/bg_calm_status_warn"
                 android:clickable="true"
                 android:focusable="true"
                 android:fontFamily="@font/nunito" />
         </LinearLayout>
 
-        <!-- Actions -->
         <TextView
             android:id="@+id/btnDonePermissions"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="48dp"
             android:layout_marginTop="24dp"
-            android:background="@drawable/bg_calm_action_dark"
             android:gravity="center"
-            android:text="Done / Go to Dashboard"
-            android:textColor="@color/calm_paper"
+            android:text="All set"
+            android:textColor="@color/calm_ok_ink"
             android:textSize="15.5sp"
             android:textStyle="bold"
+            android:background="@drawable/bg_calm_status_ok"
             android:clickable="true"
             android:focusable="true"
             android:fontFamily="@font/nunito" />
@@ -172,11 +161,11 @@
             android:id="@+id/btnSkipPermissions"
             android:layout_width="match_parent"
             android:layout_height="40dp"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="8dp"
             android:gravity="center"
-            android:text="I'll Enable Later"
-            android:textColor="@color/calm_ink_muted"
-            android:textSize="13.5sp"
+            android:text="Later"
+            android:textColor="@color/calm_ink_soft"
+            android:textSize="14sp"
             android:textStyle="bold"
             android:clickable="true"
             android:focusable="true"

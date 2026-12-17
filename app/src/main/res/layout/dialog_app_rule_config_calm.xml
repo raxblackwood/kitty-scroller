@@ -22,7 +22,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="Choose how this app is measured: by reels scrolled or total screen time, plus scheduled active hours."
+        android:text="Measure by reels or screen time."
         android:textColor="@color/calm_ink_soft"
         android:textSize="13sp"
         android:lineSpacingExtra="1dp"
@@ -88,7 +88,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Masks and blocks short-form tab button"
+                android:text="Hides the short-form button"
                 android:textColor="@color/calm_ink_soft"
                 android:textSize="12sp"
                 android:fontFamily="@font/nunito" />
@@ -216,7 +216,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Outside this window, curtain locks at 100%."
+                android:text="Outside this window the curtain stays closed."
                 android:textColor="@color/calm_ink_soft"
                 android:textSize="11.5sp"
                 android:fontFamily="@font/nunito" />

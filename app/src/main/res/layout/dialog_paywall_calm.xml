@@ -39,7 +39,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="Ginger and Casper are free forever. Premium adds more cats and alerts for a guardian."
+            android:text="Ginger and Casper are free."
             android:textColor="@color/calm_ink_soft"
             android:textSize="14sp"
             android:lineSpacingExtra="2dp"

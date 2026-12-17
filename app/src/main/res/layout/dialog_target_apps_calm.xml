@@ -16,21 +16,12 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Target Apps &amp; Limits"
+            android:text="Target apps"
             android:textColor="@color/calm_ink"
             android:textSize="20sp"
             android:textStyle="bold"
             android:fontFamily="@font/nunito" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="Choose which apps are protected. Turning ON is instant; turning OFF takes effect tomorrow (24h cooling-off)."
-            android:textColor="@color/calm_ink_soft"
-            android:textSize="13sp"
-            android:lineSpacingExtra="1dp"
-            android:fontFamily="@font/nunito" />
+
 
         <!-- Global reel limit: one shared count for every app below. -->
         <LinearLayout
@@ -134,7 +125,8 @@
                         android:text="Reels &amp; Feed"
                         android:textColor="@color/calm_ink_soft"
                         android:textSize="12sp"
-                        android:fontFamily="@font/nunito" />
+                        android:fontFamily="@font/nunito"
+                android:visibility="gone" />
                 </LinearLayout>
 
                 <TextView
@@ -217,7 +209,8 @@
                         android:text="Shorts &amp; Videos"
                         android:textColor="@color/calm_ink_soft"
                         android:textSize="12sp"
-                        android:fontFamily="@font/nunito" />
+                        android:fontFamily="@font/nunito"
+                android:visibility="gone" />
                 </LinearLayout>
 
                 <TextView
@@ -273,7 +266,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Protect entire YouTube app (feeds &amp; long videos)"
+                    android:text="Whole YouTube app"
                     android:textColor="@color/calm_ink_soft"
                     android:textSize="11.5sp"
                     android:fontFamily="@font/nunito" />
@@ -328,7 +321,8 @@
                         android:text="Spotlight Reels"
                         android:textColor="@color/calm_ink_soft"
                         android:textSize="12sp"
-                        android:fontFamily="@font/nunito" />
+                        android:fontFamily="@font/nunito"
+                android:visibility="gone" />
                 </LinearLayout>
 
                 <TextView
@@ -411,7 +405,8 @@
                         android:text="Reels &amp; Feed"
                         android:textColor="@color/calm_ink_soft"
                         android:textSize="12sp"
-                        android:fontFamily="@font/nunito" />
+                        android:fontFamily="@font/nunito"
+                android:visibility="gone" />
                 </LinearLayout>
 
                 <TextView
@@ -494,7 +489,8 @@
                         android:text="For You feed"
                         android:textColor="@color/calm_ink_soft"
                         android:textSize="12sp"
-                        android:fontFamily="@font/nunito" />
+                        android:fontFamily="@font/nunito"
+                android:visibility="gone" />
                 </LinearLayout>
 
                 <TextView
@@ -577,7 +573,8 @@
                         android:text="Video player"
                         android:textColor="@color/calm_ink_soft"
                         android:textSize="12sp"
-                        android:fontFamily="@font/nunito" />
+                        android:fontFamily="@font/nunito"
+                android:visibility="gone" />
                 </LinearLayout>
 
                 <TextView
@@ -633,7 +630,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Count the whole Reddit feed, in the app and in browsers"
+                    android:text="Whole Reddit feed"
                     android:textColor="@color/calm_ink_soft"
                     android:textSize="11.5sp"
                     android:fontFamily="@font/nunito" />
@@ -689,7 +686,8 @@
                         android:text="Video player"
                         android:textColor="@color/calm_ink_soft"
                         android:textSize="12sp"
-                        android:fontFamily="@font/nunito" />
+                        android:fontFamily="@font/nunito"
+                android:visibility="gone" />
                 </LinearLayout>
 
                 <TextView
@@ -745,7 +743,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Count the whole X feed, in the app and in browsers"
+                    android:text="Whole X feed"
                     android:textColor="@color/calm_ink_soft"
                     android:textSize="11.5sp"
                     android:fontFamily="@font/nunito" />
@@ -801,7 +799,8 @@
                         android:text="Shorts &amp; Reels on the web"
                         android:textColor="@color/calm_ink_soft"
                         android:textSize="12sp"
-                        android:fontFamily="@font/nunito" />
+                        android:fontFamily="@font/nunito"
+                android:visibility="gone" />
                 </LinearLayout>
 
                 <TextView

@@ -63,7 +63,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Past 7 days activity vs your daily boundary"
+                    android:text="Last 7 days"
                     android:textColor="@color/calm_ink_soft"
                     android:textSize="12.5sp"
                     android:fontFamily="@font/nunito" />
