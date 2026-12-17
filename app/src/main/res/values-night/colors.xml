@@ -26,4 +26,46 @@
     <color name="calm_bad_bg">#3E2524</color>
     <color name="calm_bad_ink">#F4A6A0</color>
     <color name="calm_bad_dot">#F07A70</color>
+
+    <!-- Pearl UI tokens (Night: Ink and glass) -->
+    <color name="pearl_bg_top">#1B1A20</color>
+    <color name="pearl_bg_bottom">#100F13</color>
+    <color name="pearl_surface">#26252C</color>
+    <color name="pearl_card_top">#2B2A32</color>
+    <color name="pearl_card_bottom">#1F1E24</color>
+    <color name="pearl_card_border">#3E3C47</color>
+    <color name="pearl_ink">#F5F4F0</color>
+    <color name="pearl_ink_soft">#AEABB6</color>
+    <color name="pearl_ink_faint">#7D7A87</color>
+    <color name="pearl_lime">#D9EE7E</color>
+    <color name="pearl_lime_bar">#D9EE7E</color>
+    <color name="pearl_lime_border">#B9D45C</color>
+    <color name="pearl_lime_ink">#1C1B1F</color>
+    <color name="pearl_teal_top">#183638</color>
+    <color name="pearl_teal_bottom">#12282A</color>
+    <color name="pearl_teal_border">#2E9FA2</color>
+    <color name="pearl_teal_ink">#E4F6F7</color>
+    <color name="pearl_ok_bg">#1E3A2A</color>
+    <color name="pearl_ok_ink">#8FE0AE</color>
+    <color name="pearl_ok_dot">#4CD687</color>
+    <color name="pearl_warn_bg">#3D3220</color>
+    <color name="pearl_warn_ink">#F2C46A</color>
+    <color name="pearl_warn_dot">#E5B34C</color>
+    <color name="pearl_sheet_top">#FF24232A</color>
+    <color name="pearl_sheet_bottom">#FF18171D</color>
+    <color name="pearl_popover_bg">#FA27262E</color>
+    <color name="pearl_toggle_track">#34323D</color>
+    <color name="pearl_toggle_thumb_off">#7D7A87</color>
+    <color name="pearl_toggle_thumb_on">#F5F4F0</color>
+    <color name="pearl_icon_circle">#2F2E37</color>
+    <color name="pearl_icon_tint">#F5F4F0</color>
+    <color name="pearl_needle">#E8B100</color>
+    <color name="pearl_bar_idle">#33FFFFFF</color>
+    <color name="pearl_btn_bg">#F5F4F0</color>
+    <color name="pearl_btn_text">#1C1B1F</color>
+    <color name="pearl_divider">#33323B</color>
+    <color name="pearl_gbtn_top">#E62B2A33</color>
+    <color name="pearl_gbtn_bottom">#B31E1D24</color>
+    <color name="pearl_gbtn_border">#4A4856</color>
+    <color name="pearl_seg_track">#2E2D36</color>
 </resources>

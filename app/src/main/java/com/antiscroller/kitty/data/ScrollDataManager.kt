@@ -1278,6 +1278,8 @@ class ScrollDataManager(private val context: Context) {
             .apply()
     }
 
+    fun getStoredUiThemeRaw(): String? = prefs.getString(KEY_UI_THEME, null)
+
     fun getUiTheme(): String {
         val night = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
         return resolveUiTheme(prefs.getString(KEY_UI_THEME, null), night == android.content.res.Configuration.UI_MODE_NIGHT_YES)

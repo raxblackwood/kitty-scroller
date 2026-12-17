@@ -6,6 +6,7 @@ import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import android.view.Gravity
@@ -16,6 +17,7 @@ import com.antiscroller.kitty.R
 import com.antiscroller.kitty.audio.CatPurrSoundManager
 import com.antiscroller.kitty.data.ScrollDataManager
 import com.antiscroller.kitty.ui.KittyCurtainView
+import com.antiscroller.kitty.ui.pearl.GPayEdgeTrayView
 import com.antiscroller.kitty.widget.ClawseWidgetProvider
 
 /**
@@ -44,8 +46,12 @@ class KittyOverlayManager(private val context: Context) {
     // events during a fling (each Instagram check blocks on cross-process node queries), which froze the
     // curtain's animation for 600-800ms at a time. All view work below runs on this thread.
     private val overlayHandler = Handler(HandlerThread("ClawseOverlay").apply { start() }.looper)
+    private val mainHandler = Handler(Looper.getMainLooper())
     private var overlayView: View? = null
     private var kittyCurtainView: KittyCurtainView? = null
+    private var gpayTrayView: GPayEdgeTrayView? = null
+    @Volatile
+    private var isGPayTrayAttached = false
     @Volatile
     private var isOverlayAttached = false
     private var currentDropPercentage: Float = 0f
@@ -288,6 +294,60 @@ class KittyOverlayManager(private val context: Context) {
                 reelsMaskView = null
                 isReelsMaskAttached = false
                 lastReelsBounds = null
+            }
+        }
+    }
+
+    /**
+     * Shows the right-edge concave black notch over Google Pay so the user can turn off
+     * Clawse's Accessibility Service in one tap when UPI payments are blocked.
+     */
+    @Synchronized
+    fun showGPayEdgeTray(onTurnOff: () -> Unit, onKeepOn: () -> Unit) {
+        if (!canDrawOverlay()) return
+        overlayHandler.post {
+            if (isGPayTrayAttached && gpayTrayView != null) return@post
+            try {
+                val tray = GPayEdgeTrayView(context).apply {
+                    this.onTurnOffClick = { mainHandler.post { onTurnOff() } }
+                    this.onKeepOnClick = { mainHandler.post { onKeepOn() } }
+                    translationX = 150f * resources.displayMetrics.density
+                }
+                val params = WindowManager.LayoutParams(
+                    WindowManager.LayoutParams.WRAP_CONTENT,
+                    WindowManager.LayoutParams.WRAP_CONTENT,
+                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                    PixelFormat.TRANSLUCENT
+                ).apply {
+                    gravity = Gravity.END or Gravity.CENTER_VERTICAL
+                    x = 0
+                    y = (-20f * context.resources.displayMetrics.density).toInt()
+                }
+                windowManager.addView(tray, params)
+                gpayTrayView = tray
+                isGPayTrayAttached = true
+                tray.animate().translationX(0f).setDuration(240L).start()
+                Log.i(TAG, "GPay edge tray attached.")
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to attach GPay edge tray: ${e.message}")
+            }
+        }
+    }
+
+    @Synchronized
+    fun hideGPayEdgeTray() {
+        overlayHandler.post {
+            if (isGPayTrayAttached && gpayTrayView != null) {
+                try {
+                    windowManager.removeView(gpayTrayView)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error removing GPay edge tray: ${e.message}")
+                }
+                gpayTrayView = null
+                isGPayTrayAttached = false
             }
         }
     }

@@ -31,7 +31,9 @@ class KittyCurtainView @JvmOverloads constructor(
 
     companion object {
         // Preview-mode geometry in dp, the same on every skin and for every breed
-        private const val PREVIEW_POLE_DP = 26f
+        private const val PREVIEW_POLE_DP = 28f
+        private const val PREVIEW_POLE_THICKNESS_DP = 7f
+        private const val PREVIEW_VISIBLE_CAT_H_DP = 136f
         private const val PREVIEW_CAT_MAX_H_DP = 150f
         private const val PREVIEW_CAT_MAX_W_DP = 96f
         private const val PREVIEW_BASE_PROGRESS = 0.42f
@@ -41,6 +43,12 @@ class KittyCurtainView @JvmOverloads constructor(
         fun previewCatSize(aspect: Float, density: Float): Pair<Float, Float> {
             val h = minOf(PREVIEW_CAT_MAX_H_DP * density, PREVIEW_CAT_MAX_W_DP * density / aspect)
             return Pair(h * aspect, h)
+        }
+
+        /** Normalized preview size so every breed shares the same visible pixel height regardless of transparent padding or aspect ratio. */
+        fun previewNormalizedCatSize(imgAspect: Float, visibleHeightFraction: Float, density: Float): Pair<Float, Float> {
+            val catH = (PREVIEW_VISIBLE_CAT_H_DP * density) / visibleHeightFraction.coerceIn(0.5f, 1.0f)
+            return Pair(catH * imgAspect, catH)
         }
 
         // omega = 12 rad/s: ~88% of a jump covered in 300ms, critically damped (damping = 2 * omega)
@@ -602,17 +610,20 @@ class KittyCurtainView @JvmOverloads constructor(
             else -> baseCatW
         }
         if (previewMode) {
-            // One bounding box for every breed (sprite width / height), fitted without distortion.
+            // Normalize visible cat height across all 9 breeds so transparent padding or aspect ratio never shrinks or enlarges any cat.
             val density = resources.displayMetrics.density
-            val aspect = when {
-                isSaturn -> 588f / 587f
-                isRolex -> 0.589f
-                isSalmon || isKatrina -> 0.549f
-                isToni -> 0.574f
-                isCypher -> 393f / 1066f
-                else -> 0.540f
+            val (imgAspect, visFrac) = when (currentBreed) {
+                CatBreed.GINGER -> (628f / 1162f) to (987f / 1162f)
+                CatBreed.TABBY -> (605f / 1162f) to (987f / 1162f)
+                CatBreed.SATURN -> (588f / 587f) to 1.0f
+                CatBreed.ROLEX -> (280f / 475f) to (441f / 475f)
+                CatBreed.SALMON -> (280f / 510f) to (465f / 510f)
+                CatBreed.KATRINA -> (280f / 510f) to (469f / 510f)
+                CatBreed.CASPER -> (219f / 310f) to (273f / 310f)
+                CatBreed.TONI -> (850f / 1482f) to (1481f / 1482f)
+                CatBreed.CYPHER -> (393f / 1066f) to (1065f / 1066f)
             }
-            val size = previewCatSize(aspect, density)
+            val size = previewNormalizedCatSize(imgAspect, visFrac, density)
             catW = size.first
             catH = size.second
         }
@@ -621,6 +632,7 @@ class KittyCurtainView @JvmOverloads constructor(
         // Saturn (pull-up): stick y=18..58 in 587 height space
         // Rolex: stick y=30..47 in 475 height space
         // Salmon & Katrina: stick y=30..47 in 510 height space
+        // Casper: stick y=18..38 in 310 height space
         // Ginger/Tabby: stick y=28..76 in 1162 height space
         // Toni: stick y=40..110 in 1482 height space
         // Cypher: stick y=28..75 in 1066 height space
@@ -628,7 +640,7 @@ class KittyCurtainView @JvmOverloads constructor(
             isSaturn -> (18f / 587f)
             isRolex -> (30f / 475f)
             isSalmon || isKatrina -> (30f / 510f)
-            isCasper -> (14f / 622f)
+            isCasper -> (18f / 310f)
             isToni -> (40f / 1482f)
             isCypher -> (28f / 1066f)
             else -> (28f / 1162f)
@@ -637,7 +649,7 @@ class KittyCurtainView @JvmOverloads constructor(
             isSaturn -> (58f / 587f)
             isRolex -> (47f / 475f)
             isSalmon || isKatrina -> (47f / 510f)
-            isCasper -> (56f / 622f)
+            isCasper -> (38f / 310f)
             isToni -> (110f / 1482f)
             isCypher -> (75f / 1066f)
             else -> (76f / 1162f)
@@ -655,7 +667,11 @@ class KittyCurtainView @JvmOverloads constructor(
         } else {
             startStickTop + progress * (totalH - startStickTop)
         }
-        val stickBottom = stickTop + (catH * (stickBotRatio - stickTopRatio))
+        val stickBottom = if (previewMode) {
+            stickTop + PREVIEW_POLE_THICKNESS_DP * resources.displayMetrics.density
+        } else {
+            stickTop + (catH * (stickBotRatio - stickTopRatio))
+        }
 
         canvas.save()
         canvas.clipRect(0f, 0f, totalW, totalH)

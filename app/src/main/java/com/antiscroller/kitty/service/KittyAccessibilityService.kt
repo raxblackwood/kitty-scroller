@@ -79,9 +79,35 @@ class KittyAccessibilityService : AccessibilityService() {
         const val ACTION_RESET_REELS = "com.clawse.app.RESET_REELS"
         const val ACTION_PAUSE_FOR_PAYMENT = "com.clawse.app.PAUSE_FOR_PAYMENT"
         private const val PKG_GPAY = "com.google.android.apps.nbu.paisa.user"
+        private val GPAY_PACKAGES = setOf(PKG_GPAY, "com.google.android.apps.walletnfcrel")
         private const val PAYMENT_CHANNEL_ID = "payment_pause"
         private const val NOTIF_PAY_OFFER = 4101
         private const val NOTIF_PAY_RESUME = 4102
+
+        @Volatile
+        private var activeInstance: KittyAccessibilityService? = null
+
+        fun disableFromApp(): Boolean {
+            val svc = activeInstance ?: return false
+            svc.mainHandler.post {
+                svc.overlayManager.hideGPayEdgeTray()
+                svc.overlayManager.hideOverlay()
+                svc.overlayManager.hideReelsMask()
+                svc.disableSelf()
+            }
+            return true
+        }
+
+        fun createAccessibilitySettingsIntent(context: Context): Intent {
+            val componentKey = "${context.packageName}/${KittyAccessibilityService::class.java.name}"
+            val args = android.os.Bundle().apply {
+                putString(":settings:fragment_args_key", componentKey)
+            }
+            return Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                .putExtra(":settings:fragment_args_key", componentKey)
+                .putExtra(":settings:show_fragment_args", args)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
 
 
 
@@ -348,8 +374,13 @@ class KittyAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        activeInstance = this
         dataManager = ScrollDataManager.getInstance(this)
         overlayManager = KittyOverlayManager.getInstance(this)
+        getSystemService(NotificationManager::class.java)?.apply {
+            cancel(NOTIF_PAY_RESUME)
+            cancel(NOTIF_PAY_OFFER)
+        }
         refreshLauncherPackages()
         try {
             childLinkRegistration?.remove()
@@ -385,7 +416,34 @@ class KittyAccessibilityService : AccessibilityService() {
 
         }
 
-        if (eventPkg == PKG_GPAY) checkGPayPaymentBlock()
+        if (eventPkg in GPAY_PACKAGES) {
+            overlayManager.hideOverlay()
+            overlayManager.hideReelsMask()
+            if (!gpayTrayDismissedThisVisit) {
+                overlayManager.showGPayEdgeTray(
+                    onTurnOff = { pauseForPayment() },
+                    onKeepOn = {
+                        gpayTrayDismissedThisVisit = true
+                        overlayManager.hideGPayEdgeTray()
+                        Toast.makeText(applicationContext, "Clawse staying active.", Toast.LENGTH_SHORT).show()
+                    }
+                )
+            }
+            checkGPayPaymentBlock()
+            return
+        }
+
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
+            event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+            val activePkg = getActiveForegroundPackage()
+            if (activePkg != null && activePkg !in GPAY_PACKAGES) {
+                gpayTrayDismissedThisVisit = false
+                overlayManager.hideGPayEdgeTray()
+            } else if (activePkg == null && eventPkg !in GPAY_PACKAGES) {
+                gpayTrayDismissedThisVisit = false
+                overlayManager.hideGPayEdgeTray()
+            }
+        }
 
 
 
@@ -3408,6 +3466,7 @@ class KittyAccessibilityService : AccessibilityService() {
 
     private var lastGPayCheckTs = 0L
     private var lastPayOfferTs = 0L
+    private var gpayTrayDismissedThisVisit = false
 
     /**
      * Google Pay India refuses UPI payments while an accessibility app it has not verified is on.
@@ -3437,22 +3496,32 @@ class KittyAccessibilityService : AccessibilityService() {
     }
 
     private fun pauseForPayment() {
+        gpayTrayDismissedThisVisit = false
+        overlayManager.hideGPayEdgeTray()
         val settings = PendingIntent.getActivity(
-            this, 0, Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            this, 0, createAccessibilitySettingsIntent(this),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         getSystemService(NotificationManager::class.java)?.cancel(NOTIF_PAY_OFFER)
         postPaymentNotification(
             NOTIF_PAY_RESUME,
-            "Clawse is off - turn it back on after paying",
-            "Tap, then open Clawse under Downloaded apps and switch it on.",
+            "Clawse paused for payment",
+            "Done paying? Tap to turn Clawse Accessibility back on.",
             settings,
-            ongoing = true
+            ongoing = true,
+            actionTitle = "Turn back on"
         )
         disableSelf() // onUnbind reports SHIELD_OFF to a linked guardian
     }
 
-    private fun postPaymentNotification(id: Int, title: String, text: String, tap: PendingIntent, ongoing: Boolean = false) {
+    private fun postPaymentNotification(
+        id: Int,
+        title: String,
+        text: String,
+        tap: PendingIntent,
+        ongoing: Boolean = false,
+        actionTitle: String? = null
+    ) {
         val manager = getSystemService(NotificationManager::class.java) ?: return
         if (manager.getNotificationChannel(PAYMENT_CHANNEL_ID) == null) {
             manager.createNotificationChannel(
@@ -3460,7 +3529,7 @@ class KittyAccessibilityService : AccessibilityService() {
                     .apply { description = "Help when a payment app blocks payments because Clawse is on" }
             )
         }
-        val notification = NotificationCompat.Builder(this, PAYMENT_CHANNEL_ID)
+        val builder = NotificationCompat.Builder(this, PAYMENT_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_sec_shield)
             .setContentTitle(title)
             .setContentText(text)
@@ -3468,16 +3537,22 @@ class KittyAccessibilityService : AccessibilityService() {
             .setContentIntent(tap)
             .setAutoCancel(!ongoing)
             .setOngoing(ongoing)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .build()
+        if (actionTitle != null) {
+            builder.addAction(R.drawable.ic_sec_shield, actionTitle, tap)
+        }
         try {
-            manager.notify(id, notification)
+            manager.notify(id, builder.build())
         } catch (e: SecurityException) {
             Log.w(TAG, "Notification permission missing for payment notice", e)
         }
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
+        if (activeInstance === this) activeInstance = null
+        overlayManager.hideGPayEdgeTray()
         // Switched off in Settings (it has already left the enabled list; an app update or kill has not):
         // tell the guardian now instead of at the next 15-minute heartbeat.
         val problem = GuardianHeartbeatWorker.shieldProblem(applicationContext)
@@ -3492,6 +3567,7 @@ class KittyAccessibilityService : AccessibilityService() {
 
         Log.w(TAG, "Kitty Accessibility Service interrupted.")
 
+        overlayManager.hideGPayEdgeTray()
         overlayManager.hideOverlay()
 
     }
@@ -4011,6 +4087,7 @@ class KittyAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        if (activeInstance === this) activeInstance = null
 
         try {
             unregisterReceiver(resetReceiver)

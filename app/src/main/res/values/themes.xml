@@ -20,6 +20,18 @@
         <item name="android:windowBackground">@color/calm_bg</item>
     </style>
 
+    <!-- Pearl UI DayNight theme -->
+    <style name="Theme.AntiScrollerKitty.Pearl" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/pearl_ink</item>
+        <item name="colorOnPrimary">@color/pearl_btn_text</item>
+        <item name="colorSecondary">@color/pearl_ink_soft</item>
+        <item name="android:statusBarColor">@color/pearl_bg_top</item>
+        <item name="android:navigationBarColor">@color/pearl_bg_bottom</item>
+        <item name="android:windowBackground">@color/pearl_bg_top</item>
+        <item name="android:fontFamily">@font/nunito</item>
+        <item name="fontFamily">@font/nunito</item>
+    </style>
+
     <!-- Rounded corners so themed dialogs match the app's card look. -->
     <style name="ShapeAppearance.Clawse.Dialog" parent="ShapeAppearance.Material3.Corner.ExtraLarge">
         <item name="cornerSize">22dp</item>
