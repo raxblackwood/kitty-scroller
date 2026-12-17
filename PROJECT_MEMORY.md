@@ -65,6 +65,10 @@ Anti-doomscrolling Android app dropping an animated kitten curtain over Instagra
 
 
 ## 3. Milestones & Current Focus
+- Curtain preview consistency (2026-12-17, branch `fm/clawse-v3-theme`, pushed; builds, 57 unit tests pass; NOT seen on the phone: the notification shade was open, so skins were not compared on screen):
+  - Cause: `KittyCurtainView` lowers its pole by `progress * (height + catHeightPx)` and sizes the cat from pixel clamps and per-breed aspect, so Sticker Pop (250dp view, drop 0.42) and Clawse (200dp, drop 0.5) showed different valance lengths and cat sizes, and each breed differed again. The drawer was a third combination.
+  - Fix: `previewMode` on the view. The pole is fixed at 26dp (with the 0.42 to 0.48 tap bounce still moving it a little) and every breed is fitted without distortion into a 96 x 150dp box (`previewCatSize`, unit tested). The purr arcs are not drawn. The home hero and the cat drawer turn it on; every skin uses the 0.42 drop. The live overlay curtain is unchanged.
+  - 8-Bit Arcade's home screen uses an awning view, not this curtain, so it was not touched.
 - Settings sheet regrouped (2026-12-17, branch `fm/clawse-v3-theme`, commit 5d3e8e2, pushed; builds, 54 unit tests pass; seen on the phone in Clawse Light: the sheet and the light Permissions pop-up; dark version of the sheet NOT re-seen):
   - `sheet_main_menu_calm.xml` is rewritten with the same 19 ids. Order: Apps watched as the one filled ink card (`bg_calm_card_ink`; it was the daily limit until the owner asked for that to look normal), then Limits (Reels per day, Downtime, Hide short-form buttons), Preferences (Cat purr sounds toggle, Theme), More (Permissions, Add home widget, How it works).
   - The purr preview chips (`btnTestNormalPurr`, `btnTestAngryPurr`, `btnTestEndSound`) stay in a hidden container so the click handlers still bind. Rows that open something show a chevron. The Permissions value is a green "All set" or amber "n to fix" pill set in `showMainMenuSheet`.
