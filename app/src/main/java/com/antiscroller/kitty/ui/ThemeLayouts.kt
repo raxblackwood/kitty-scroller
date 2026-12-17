@@ -34,3 +34,11 @@ fun applyThemeNightMode(context: Context) {
         }
     )
 }
+
+/** The Clawse twin of a Sticker Pop colour or drawable (same name with "sticker" swapped for "calm"); other themes get the id back. */
+fun calmSkin(context: Context, id: Int): Int {
+    if (!ScrollDataManager.isCalm(ScrollDataManager.getInstance(context).getUiTheme())) return id
+    val res = context.resources
+    val twin = res.getIdentifier(res.getResourceEntryName(id).replace("sticker", "calm"), res.getResourceTypeName(id), context.packageName)
+    return if (twin != 0) twin else id
+}

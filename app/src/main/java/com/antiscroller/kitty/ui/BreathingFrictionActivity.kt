@@ -62,12 +62,12 @@ class BreathingFrictionActivity : AppCompatActivity() {
         val layoutRes = themedLayout(this, R.layout.activity_breathing_friction_light, R.layout.activity_breathing_friction)
         setContentView(layoutRes)
 
-        val bgColor = ContextCompat.getColor(this, if (isLightMode) R.color.sticker_bg else R.color.pixel_dark_bg)
+        val bgColor = ContextCompat.getColor(this, if (isLightMode) calmSkin(this, R.color.sticker_bg) else R.color.pixel_dark_bg)
         window.statusBarColor = bgColor
         window.navigationBarColor = bgColor
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
-        insetsController.isAppearanceLightStatusBars = isLightMode
-        insetsController.isAppearanceLightNavigationBars = isLightMode
+        insetsController.isAppearanceLightStatusBars = isLightMode && ScrollDataManager.getInstance(this).getUiTheme() != ScrollDataManager.UI_THEME_CALM_DARK
+        insetsController.isAppearanceLightNavigationBars = isLightMode && ScrollDataManager.getInstance(this).getUiTheme() != ScrollDataManager.UI_THEME_CALM_DARK
 
         rootScrollView = findViewById(R.id.rootScrollView)
         containerLayout = findViewById(R.id.containerLayout)
@@ -205,8 +205,8 @@ class BreathingFrictionActivity : AppCompatActivity() {
         btnProceedDeactivate.text = if (isLightMode) "Wait 60s to Modify Settings" else "WAIT 60S TO MODIFY"
 
         if (isLightMode) {
-            btnProceedDeactivate.setBackgroundResource(R.drawable.bg_sticker_card_paper)
-            btnProceedDeactivate.setTextColor(getColor(R.color.sticker_ink_muted))
+            btnProceedDeactivate.setBackgroundResource(calmSkin(this, R.drawable.bg_sticker_card_paper))
+            btnProceedDeactivate.setTextColor(getColor(calmSkin(this, R.color.sticker_ink_muted)))
         } else {
             btnProceedDeactivate.setBackgroundResource(R.drawable.bg_pixel_dark_btn_secondary)
             btnProceedDeactivate.setTextColor(getColor(R.color.pixel_dark_ink_muted))
@@ -229,8 +229,8 @@ class BreathingFrictionActivity : AppCompatActivity() {
                 btnProceedDeactivate.text = if (isLightMode) "Proceed to Settings (5m Access)" else "PROCEED TO SETTINGS (5M)"
 
                 if (isLightMode) {
-                    btnProceedDeactivate.setBackgroundResource(R.drawable.bg_sticker_card_mint)
-                    btnProceedDeactivate.setTextColor(getColor(R.color.sticker_ink))
+                    btnProceedDeactivate.setBackgroundResource(calmSkin(this@BreathingFrictionActivity, R.drawable.bg_sticker_card_mint))
+                    btnProceedDeactivate.setTextColor(getColor(calmSkin(this@BreathingFrictionActivity, R.color.sticker_ink)))
                 } else {
                     btnProceedDeactivate.setBackgroundResource(R.drawable.bg_pixel_dark_btn_action)
                     btnProceedDeactivate.setTextColor(getColor(R.color.pixel_dark_bg))

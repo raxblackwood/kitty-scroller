@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:fillViewport="true"
-    android:background="@drawable/bg_calm_dialog_paper">
+    android:background="@drawable/bg_calm_sheet_paper">
 
 <LinearLayout
     android:layout_width="match_parent"
