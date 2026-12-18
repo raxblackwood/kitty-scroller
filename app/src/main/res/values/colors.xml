@@ -140,4 +140,40 @@
     <color name="pearl_gbtn_bottom">#80FFFFFF</color>
     <color name="pearl_gbtn_border">#FFFFFF</color>
     <color name="pearl_seg_track">#99FFFFFF</color>
+
+    <!-- Soft Clay White tokens (Light-only theme) -->
+    <color name="clay_bg">#F1F4F8</color>
+    <color name="clay_bg_top">#F5F8FB</color>
+    <color name="clay_bg_bottom">#ECF0F5</color>
+    <color name="clay_card">#F8FAFD</color>
+    <color name="clay_card_top">#FCFDFE</color>
+    <color name="clay_card_bottom">#F2F5FA</color>
+    <color name="clay_recess">#E5EBF1</color>
+    <color name="clay_ink">#1D222B</color>
+    <color name="clay_ink_soft">#5A6676</color>
+    <color name="clay_ink_faint">#8490A1</color>
+    <color name="clay_cyan_accent">#2E9FA2</color>
+    <color name="clay_mint">#D5EFE2</color>
+    <color name="clay_mint_top">#E3F6EC</color>
+    <color name="clay_mint_bottom">#C9E8D8</color>
+    <color name="clay_mint_ink">#184E35</color>
+    <color name="clay_mint_dot">#26A269</color>
+    <color name="clay_cyan">#CBE8EB</color>
+    <color name="clay_cyan_top">#DAF0F2</color>
+    <color name="clay_cyan_bottom">#BFE1E5</color>
+    <color name="clay_cyan_ink">#123638</color>
+    <color name="clay_peach">#F7E3D7</color>
+    <color name="clay_peach_top">#FBECE3</color>
+    <color name="clay_peach_bottom">#F2D9CA</color>
+    <color name="clay_peach_ink">#3A2E26</color>
+    <color name="clay_butter">#F5EED2</color>
+    <color name="clay_butter_top">#FAF4DF</color>
+    <color name="clay_butter_bottom">#EFE6C4</color>
+    <color name="clay_butter_ink">#473B10</color>
+    <color name="clay_lav">#E5E4F8</color>
+    <color name="clay_lav_top">#EEEFF9</color>
+    <color name="clay_lav_bottom">#DCDCF4</color>
+    <color name="clay_lav_ink">#262447</color>
+    <color name="clay_rose">#F7DCE9</color>
+    <color name="clay_btn">#242B35</color>
 </resources>

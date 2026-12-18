@@ -66,6 +66,13 @@ class PearlCircularLimitView @JvmOverloads constructor(
 
     var minValue: Int = PearlCircularLimitMath.MIN_LIMIT
     var maxValue: Int = PearlCircularLimitMath.MAX_LIMIT
+    var softClayMode: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                invalidate()
+            }
+        }
 
     private var currentFraction: Float =
         PearlCircularLimitMath.valueToFraction(25, PearlCircularLimitMath.MIN_LIMIT, PearlCircularLimitMath.MAX_LIMIT)
@@ -76,6 +83,7 @@ class PearlCircularLimitView @JvmOverloads constructor(
     var onValueChangedListener: ((Int) -> Unit)? = null
 
     private val arcRect = RectF()
+    private val discPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -171,20 +179,37 @@ class PearlCircularLimitView @JvmOverloads constructor(
         if (radius <= 0f) return
 
         val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        val accentColor = ContextCompat.getColor(context, R.color.pearl_teal_border)
+        val accentColor = ContextCompat.getColor(
+            context,
+            if (softClayMode) R.color.clay_cyan_accent else R.color.pearl_teal_border
+        )
+
+        if (softClayMode) {
+            discPaint.color = ContextCompat.getColor(context, R.color.clay_card)
+            discPaint.setShadowLayer(8f * d, 0f, 3f * d, Color.argb(26, 24, 39, 58))
+            canvas.drawCircle(cx, cy, radius + strokeW / 2f + 10f * d, discPaint)
+            discPaint.clearShadowLayer()
+        }
 
         arcRect.set(cx - radius, cy - radius, cx + radius, cy + radius)
 
         // Subtle outer track + inner tick ring
-        trackPaint.color = if (isNight) Color.parseColor("#2E2D36") else ContextCompat.getColor(context, R.color.pearl_divider)
+        trackPaint.color = when {
+            softClayMode -> ContextCompat.getColor(context, R.color.clay_recess)
+            isNight -> Color.parseColor("#2E2D36")
+            else -> ContextCompat.getColor(context, R.color.pearl_divider)
+        }
         trackPaint.strokeWidth = strokeW
         canvas.drawCircle(cx, cy, radius, trackPaint)
 
-        borderPaint.color = ContextCompat.getColor(context, R.color.pearl_card_border)
+        borderPaint.color = if (softClayMode) Color.parseColor("#CCFFFFFF") else ContextCompat.getColor(context, R.color.pearl_card_border)
         borderPaint.strokeWidth = 1f * d
         canvas.drawCircle(cx, cy, radius + strokeW / 2f, borderPaint)
 
-        tickPaint.color = ContextCompat.getColor(context, R.color.pearl_ink_faint)
+        tickPaint.color = ContextCompat.getColor(
+            context,
+            if (softClayMode) R.color.clay_ink_faint else R.color.pearl_ink_faint
+        )
         tickPaint.strokeWidth = 1.2f * d
         val innerR = radius - strokeW / 2f - 6f * d
         for (i in 0 until 48) {

@@ -23,6 +23,15 @@ import com.antiscroller.kitty.widget.ClawseWidgetProvider
  */
 class ScrollDataManager(private val context: Context) {
 
+    data class CachedPairedChild(
+        val code: String,
+        val deviceName: String,
+        val todayScrollCount: Int,
+        val dailyLimit: Int,
+        val isReelsAllowed: Boolean,
+        val isOffline: Boolean
+    )
+
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -116,6 +125,11 @@ class ScrollDataManager(private val context: Context) {
         private const val KEY_PENDING_DISABLE_HIDE_REELS = "pending_disable_hide_reels"
         private const val KEY_PENDING_DISABLE_HIDE_REELS_AT = "pending_disable_hide_reels_at"
         private const val KEY_AUTO_SKIP_ADS = "auto_skip_ads_enabled"
+        private const val KEY_GUARDIAN_HOLIDAY_PASS = "guardian_holiday_pass_active"
+        private const val KEY_JSON_HOLIDAY_PASS = "_holidayPass"
+        private const val KEY_JSON_GUARDIAN_PIN_HASH = "_guardianPinHash"
+        private const val KEY_JSON_GUARDIAN_PIN_SALT = "_guardianPinSalt"
+        private const val KEY_CACHED_PAIRED_CHILD = "cached_paired_child_json"
 
         const val THEME_GINGER = "ginger"
         const val THEME_TABBY = "tabby"
@@ -127,8 +141,9 @@ class ScrollDataManager(private val context: Context) {
         const val THEME_TONI = "toni"
         const val THEME_CYPHER = "cypher"
 
-        // Overall App UI Theme (Light Sticker Pop vs Dark OLED)
-        /** Legacy value from the first Clawse build: follows the phone's dark mode. Also what an unset choice means. */
+        // Overall App UI Theme (Soft Clay White default vs Pearl Light/Dark & legacy themes)
+        const val UI_THEME_SOFT_CLAY = "soft_clay"
+        /** Legacy value from the first Clawse build: follows the phone's dark mode. */
         const val UI_THEME_CALM = "calm"
         const val UI_THEME_CALM_LIGHT = "calm_light"
         const val UI_THEME_CALM_DARK = "calm_dark"
@@ -137,12 +152,16 @@ class ScrollDataManager(private val context: Context) {
         const val UI_THEME_PIXEL = "pixel"
         private const val KEY_UI_THEME = "key_ui_theme_mode"
 
-        /** Both Clawse themes share the calm layouts and colours; only day or night differs. */
+        /** True when Soft Clay White (Light-only) theme is active. */
+        fun isSoftClay(theme: String): Boolean = theme == UI_THEME_SOFT_CLAY
+
+        /** Both Pearl themes share the calm layouts and colours; only day or night differs. */
         fun isCalm(theme: String): Boolean = theme == UI_THEME_CALM_LIGHT || theme == UI_THEME_CALM_DARK
 
-        /** The theme to show for a stored choice. Unset, or the old "calm" value, follows the phone's dark mode; a stored "pixel" is 8-Bit Arcade. */
+        /** The theme to show for a stored choice. Unset defaults to Soft Clay (Light-only); "calm" follows the phone; "pixel" is 8-Bit Arcade. */
         fun resolveUiTheme(stored: String?, systemDark: Boolean): String = when (stored) {
-            null, UI_THEME_CALM -> if (systemDark) UI_THEME_CALM_DARK else UI_THEME_CALM_LIGHT
+            null, UI_THEME_SOFT_CLAY -> UI_THEME_SOFT_CLAY
+            UI_THEME_CALM -> if (systemDark) UI_THEME_CALM_DARK else UI_THEME_CALM_LIGHT
             UI_THEME_PIXEL -> UI_THEME_DARK
             else -> stored
         }
@@ -216,6 +235,99 @@ class ScrollDataManager(private val context: Context) {
         /** Streak after midnight closes [lastDay]: gap days with no data count as clean. */
         fun nextStreak(current: Int, lastDayHitLimit: Boolean, gapDays: Int): Int =
             (if (lastDayHitLimit) 0 else current + 1) + gapDays.coerceAtLeast(0)
+
+        fun parseGuardianHolidayPass(appLimitsJson: String?): Boolean {
+            if (appLimitsJson.isNullOrBlank()) return false
+            return try {
+                JSONObject(appLimitsJson).optBoolean(KEY_JSON_HOLIDAY_PASS, false)
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        fun parseGuardianPinSync(appLimitsJson: String?): Pair<String, String>? {
+            if (appLimitsJson.isNullOrBlank()) return null
+            return try {
+                val obj = JSONObject(appLimitsJson)
+                val hash = obj.optString(KEY_JSON_GUARDIAN_PIN_HASH, "").trim()
+                val salt = obj.optString(KEY_JSON_GUARDIAN_PIN_SALT, "").trim()
+                if (hash.isNotEmpty() && salt.isNotEmpty()) hash to salt else null
+            } catch (_: Exception) {
+                null
+            }
+        }
+
+        fun mergeGuardianMeta(
+            baseRulesJson: String,
+            existingRemoteJson: String? = null,
+            holidayPass: Boolean? = null,
+            pinHash: String? = null,
+            pinSalt: String? = null
+        ): String {
+            val seed = when {
+                baseRulesJson.isNotBlank() -> baseRulesJson
+                !existingRemoteJson.isNullOrBlank() -> existingRemoteJson
+                else -> "{}"
+            }
+            val obj = try { JSONObject(seed) } catch (_: Exception) { JSONObject() }
+            val existingObj = try {
+                if (!existingRemoteJson.isNullOrBlank()) JSONObject(existingRemoteJson) else null
+            } catch (_: Exception) { null }
+
+            val resolvedHoliday = holidayPass
+                ?: if (obj.has(KEY_JSON_HOLIDAY_PASS)) obj.optBoolean(KEY_JSON_HOLIDAY_PASS, false)
+                else existingObj?.optBoolean(KEY_JSON_HOLIDAY_PASS, false) ?: false
+            if (resolvedHoliday || obj.has(KEY_JSON_HOLIDAY_PASS) || existingObj?.has(KEY_JSON_HOLIDAY_PASS) == true) {
+                obj.put(KEY_JSON_HOLIDAY_PASS, resolvedHoliday)
+            }
+
+            val resolvedHash = pinHash ?: obj.optString(KEY_JSON_GUARDIAN_PIN_HASH, "").ifBlank {
+                existingObj?.optString(KEY_JSON_GUARDIAN_PIN_HASH, "").orEmpty()
+            }
+            val resolvedSalt = pinSalt ?: obj.optString(KEY_JSON_GUARDIAN_PIN_SALT, "").ifBlank {
+                existingObj?.optString(KEY_JSON_GUARDIAN_PIN_SALT, "").orEmpty()
+            }
+            if (resolvedHash.isNotEmpty() && resolvedSalt.isNotEmpty()) {
+                obj.put(KEY_JSON_GUARDIAN_PIN_HASH, resolvedHash)
+                obj.put(KEY_JSON_GUARDIAN_PIN_SALT, resolvedSalt)
+            }
+            return obj.toString()
+        }
+
+        fun withGuardianHolidayPass(appLimitsJson: String?, fallbackJson: String, allowed: Boolean): String =
+            mergeGuardianMeta(
+                baseRulesJson = if (!appLimitsJson.isNullOrBlank()) appLimitsJson else fallbackJson,
+                existingRemoteJson = appLimitsJson ?: fallbackJson,
+                holidayPass = allowed
+            )
+
+        fun parseCachedPairedChild(raw: String?): CachedPairedChild? {
+            if (raw.isNullOrBlank()) return null
+            return try {
+                val obj = JSONObject(raw)
+                val code = obj.optString("code", "").trim()
+                if (code.isEmpty()) return null
+                CachedPairedChild(
+                    code = code,
+                    deviceName = obj.optString("deviceName", ""),
+                    todayScrollCount = obj.optInt("todayScrollCount", 0),
+                    dailyLimit = obj.optInt("dailyLimit", 0),
+                    isReelsAllowed = obj.optBoolean("isReelsAllowed", false),
+                    isOffline = obj.optBoolean("isOffline", false)
+                )
+            } catch (_: Exception) {
+                null
+            }
+        }
+
+        fun encodeCachedPairedChild(cached: CachedPairedChild): String = JSONObject().apply {
+            put("code", cached.code)
+            put("deviceName", cached.deviceName)
+            put("todayScrollCount", cached.todayScrollCount)
+            put("dailyLimit", cached.dailyLimit)
+            put("isReelsAllowed", cached.isReelsAllowed)
+            put("isOffline", cached.isOffline)
+        }.toString()
 
         @Volatile
         private var instance: ScrollDataManager? = null
@@ -592,6 +704,12 @@ class ScrollDataManager(private val context: Context) {
             prefs.edit().putBoolean(KEY_CHILD_MODE_ENABLED, value).apply()
         }
 
+    var isGuardianHolidayPassActive: Boolean
+        get() = prefs.getBoolean(KEY_GUARDIAN_HOLIDAY_PASS, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_GUARDIAN_HOLIDAY_PASS, value).apply()
+        }
+
     var guardianAlertEndpoint: String
         get() = prefs.getString(KEY_GUARDIAN_ENDPOINT, "") ?: ""
         set(value) {
@@ -631,6 +749,29 @@ class ScrollDataManager(private val context: Context) {
             prefs.edit().putStringSet(KEY_GUARDIAN_MODE_CODES, value).apply()
         }
 
+    fun saveCachedPairedChild(
+        code: String,
+        deviceName: String,
+        todayScrollCount: Int,
+        dailyLimit: Int,
+        isReelsAllowed: Boolean,
+        isOffline: Boolean
+    ) {
+        val encoded = encodeCachedPairedChild(
+            CachedPairedChild(code, deviceName, todayScrollCount, dailyLimit, isReelsAllowed, isOffline)
+        )
+        prefs.edit().putString(KEY_CACHED_PAIRED_CHILD, encoded).apply()
+        notifyWidget()
+    }
+
+    fun loadCachedPairedChild(): CachedPairedChild? =
+        parseCachedPairedChild(prefs.getString(KEY_CACHED_PAIRED_CHILD, null))
+
+    fun clearCachedPairedChild() {
+        prefs.edit().remove(KEY_CACHED_PAIRED_CHILD).apply()
+        notifyWidget()
+    }
+
     // ==========================================
     // PARENT / ACCOUNTABILITY PARTNER PIN GUARD
     // ==========================================
@@ -640,6 +781,27 @@ class ScrollDataManager(private val context: Context) {
             migrateLegacyPlaintextPin()
             return prefs.getString(KEY_GUARDIAN_PIN_HASH, "")?.isNotEmpty() == true
         }
+
+    val guardianPinHash: String
+        get() {
+            migrateLegacyPlaintextPin()
+            return prefs.getString(KEY_GUARDIAN_PIN_HASH, "") ?: ""
+        }
+
+    val guardianPinSalt: String
+        get() {
+            migrateLegacyPlaintextPin()
+            return prefs.getString(KEY_GUARDIAN_PIN_SALT, "") ?: ""
+        }
+
+    fun importGuardianPinHash(hash: String, salt: String) {
+        if (hash.isBlank() || salt.isBlank()) return
+        prefs.edit()
+            .putString(KEY_GUARDIAN_PIN_SALT, salt)
+            .putString(KEY_GUARDIAN_PIN_HASH, hash)
+            .remove(KEY_GUARDIAN_PIN)
+            .apply()
+    }
 
     /** One-time upgrade path: hashes any PIN set before this version stored it in plaintext. */
     private fun migrateLegacyPlaintextPin() {
@@ -832,6 +994,7 @@ class ScrollDataManager(private val context: Context) {
     }
 
     fun getDropPercentage(screenHeightPx: Int = 0, packageName: String? = null): Float {
+        if (isChildModeEnabled && isGuardianHolidayPassActive) return 0f
         if (packageName != null) {
             val canonicalPkg = canonicalPackage(packageName)
             if (!isPackageMonitored(canonicalPkg)) {
@@ -881,6 +1044,7 @@ class ScrollDataManager(private val context: Context) {
     }
 
     fun checkAndDispatchLimitAlert() {
+        if (isChildModeEnabled && isGuardianHolidayPassActive) return
         if (guardianLinkCode.isEmpty() && guardianAlertEndpoint.isEmpty()) return
         // Reel count against the global cap, or any app's curtain closing from use (time mode, per-app limits).
         if (inMemoryScrollCount >= inMemoryMaxScrolls || isLimitHitToday) {
@@ -1287,6 +1451,7 @@ class ScrollDataManager(private val context: Context) {
 
     fun setUiTheme(theme: String) {
         prefs.edit().putString(KEY_UI_THEME, theme).apply()
+        notifyWidget()
     }
 
     // Last in the class on purpose: the midnight reset can lend a cat, which reads lazy properties

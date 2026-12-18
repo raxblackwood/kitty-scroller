@@ -74,15 +74,40 @@
             android:padding="14dp"
             android:visibility="gone">
 
-            <TextView
-                android:id="@+id/tvSheetChildName"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/nunito"
-                android:text="Child phone"
-                android:textColor="@color/pearl_teal_ink"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvSheetChildName"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/nunito"
+                    android:text="Child phone"
+                    android:textColor="@color/pearl_teal_ink"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnSheetChildUnlink"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_calm_status_bad"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/nunito"
+                    android:paddingStart="10dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="10dp"
+                    android:paddingBottom="4dp"
+                    android:text="Remove"
+                    android:textColor="@color/calm_bad_ink"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/tvSheetChildSummary"
@@ -329,6 +354,23 @@
             android:text="Reset today's count to 0"
             android:textColor="@color/pearl_ink"
             android:textSize="13.5sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <!-- Debug-only single-phone Guardian Home preview toggle (never shown in release) -->
+        <TextView
+            android:id="@+id/btnSheetDebugGuardianPreview"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_pearl_tile"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/nunito"
+            android:gravity="center"
+            android:text="Preview Guardian Home (Debug)"
+            android:textColor="@color/pearl_teal_ink"
+            android:textSize="13sp"
             android:textStyle="bold"
             android:visibility="gone" />
 

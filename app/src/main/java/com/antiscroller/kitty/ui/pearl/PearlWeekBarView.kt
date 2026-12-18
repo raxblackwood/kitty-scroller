@@ -98,6 +98,13 @@ class PearlWeekBarView @JvmOverloads constructor(
 
     private var slots: List<PearlBarSlot> = emptyList()
     private var selectedIndex: Int = -1
+    var softClayMode: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                invalidate()
+            }
+        }
     var interactiveSelection: Boolean = false
     var onBarSelectedListener: ((PearlBarSlot) -> Unit)? = null
 
@@ -107,6 +114,16 @@ class PearlWeekBarView @JvmOverloads constructor(
 
     private val nunitoFont: Typeface? = try {
         ResourcesCompat.getFont(context, R.font.nunito)
+    } catch (_: Exception) {
+        null
+    }
+    private val figtreeRegular: Typeface? = try {
+        ResourcesCompat.getFont(context, R.font.figtree_regular)
+    } catch (_: Exception) {
+        null
+    }
+    private val figtreeSemibold: Typeface? = try {
+        ResourcesCompat.getFont(context, R.font.figtree_semibold)
     } catch (_: Exception) {
         null
     }
@@ -151,6 +168,46 @@ class PearlWeekBarView @JvmOverloads constructor(
         val corner = if (n > 10) 4f * d else 7f * d
 
         val maxScale = slots.maxOf { maxOf(it.count, it.limit) }.coerceAtLeast(1)
+
+        if (softClayMode) {
+            val cyanColor = ContextCompat.getColor(context, R.color.clay_cyan_accent)
+            val idleBarColor = 0xFFD5DDE7.toInt()
+            val clayInk = ContextCompat.getColor(context, R.color.clay_ink)
+            val clayFaint = ContextCompat.getColor(context, R.color.clay_ink_faint)
+
+            labelPaint.textSize = if (n > 10) 9.5f * d else 11f * d
+
+            slots.forEachIndexed { index, slot ->
+                val left = index * (barW + gap)
+                val right = left + barW
+                val fraction = (slot.count.toFloat() / maxScale.toFloat()).coerceIn(0f, 1f)
+                val barH = maxOf(4f * d, maxBarH * fraction * 0.90f)
+                val top = baselineY - barH
+
+                val isHighlighted = slot.isToday || index == selectedIndex
+                barPaint.color = if (slot.isToday) cyanColor else idleBarColor
+                canvas.drawRoundRect(left, top, right, baselineY, corner, corner, barPaint)
+
+                if (index == selectedIndex && !slot.isToday) {
+                    strokePaint.color = cyanColor
+                    strokePaint.strokeWidth = 1.8f * d
+                    val half = strokePaint.strokeWidth / 2f
+                    canvas.drawRoundRect(left + half, top + half, right - half, baselineY - half, corner, corner, strokePaint)
+                }
+
+                if (slot.label.isNotEmpty()) {
+                    labelPaint.color = if (isHighlighted) clayInk else clayFaint
+                    labelPaint.typeface = if (isHighlighted) {
+                        figtreeSemibold ?: Typeface.DEFAULT_BOLD
+                    } else {
+                        figtreeRegular ?: Typeface.DEFAULT
+                    }
+                    canvas.drawText(slot.label, (left + right) / 2f, h - 4f * d, labelPaint)
+                }
+            }
+            return
+        }
+
         val idleColor = ContextCompat.getColor(context, R.color.pearl_bar_idle)
         val limeColor = ContextCompat.getColor(context, R.color.pearl_lime_bar)
         val inkColor = ContextCompat.getColor(context, R.color.pearl_ink)

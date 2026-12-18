@@ -16,8 +16,8 @@ android {
         manifestPlaceholders["appName"] = targetAppName
         minSdk = 26
         targetSdk = 36
-        versionCode = 90
-        versionName = "1.0.90"
+        versionCode = 91
+        versionName = "1.0.91"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -71,6 +71,17 @@ android {
     packaging {
         jniLibs {
             excludes += "**/libdatastore_shared_counter.so"
+        }
+    }
+}
+
+tasks.matching { it.name == "bundleRelease" }.configureEach {
+    doLast {
+        val outName = "${android.defaultConfig.manifestPlaceholders["appName"] ?: "Clawse"}-v${android.defaultConfig.versionName}-release.aab"
+        copy {
+            from(layout.buildDirectory.file("outputs/bundle/release/app-release.aab"))
+            into(rootProject.layout.projectDirectory.dir("dist"))
+            rename { outName }
         }
     }
 }

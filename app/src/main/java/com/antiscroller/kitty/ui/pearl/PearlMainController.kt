@@ -1,5 +1,7 @@
 package com.antiscroller.kitty.ui.pearl
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.app.TimePickerDialog
 import android.graphics.Color
@@ -7,12 +9,18 @@ import android.graphics.Rect
 import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.text.format.DateFormat
+import android.util.TypedValue
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewAnimationUtils
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
+import android.view.animation.LinearInterpolator
 import android.view.animation.PathInterpolator
 import android.widget.EditText
 import android.widget.GridLayout
@@ -26,6 +34,7 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
+import com.antiscroller.kitty.BuildConfig
 import com.antiscroller.kitty.R
 import com.antiscroller.kitty.billing.BillingManager
 import com.antiscroller.kitty.data.Downtime
@@ -34,6 +43,8 @@ import com.antiscroller.kitty.databinding.ActivityMainPearlBinding
 import com.antiscroller.kitty.guardian.GuardianLinkManager
 import com.antiscroller.kitty.ui.themedDialog
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.hypot
 
 interface PearlHostCallbacks {
     val dataManager: ScrollDataManager
@@ -56,12 +67,14 @@ interface PearlHostCallbacks {
     fun showUnlockPinDialog()
     fun showGuardianRoleChooserDialog()
     fun showPairChildPhoneDialog()
+    fun cancelPendingGuardianInvite(onDone: () -> Unit)
     fun showConfigureGuardianEndpointDialog(onSaved: (() -> Unit)? = null)
     fun sendTestGuardianAlert()
     fun showUnlinkFromGuardianDialog()
+    fun confirmUnlinkChildPhone(paired: GuardianLinkManager.LinkStatus)
     fun showChangeLimitDialog(onSave: ((Int) -> Unit)? = null)
     fun confirmResetChildToday(paired: GuardianLinkManager.LinkStatus)
-    fun showGuardianChildAppChooserDialog(paired: GuardianLinkManager.LinkStatus)
+    fun showChildDowntimeDialog(paired: GuardianLinkManager.LinkStatus)
     fun resetTodayCount()
     fun showPaywallDialog(targetProduct: String? = null)
     fun showStreakDialog()
@@ -80,9 +93,12 @@ class PearlMainController(
     private enum class SheetType { STRICT, GUARDIAN, DOWNTIME, PERMISSIONS }
 
     private val dm: ScrollDataManager get() = host.dataManager
+    private val isSoftClay: Boolean get() = ScrollDataManager.isSoftClay(dm.getUiTheme())
     private val inflater: LayoutInflater get() = activity.layoutInflater
     private val ease = PathInterpolator(0.32f, 0.72f, 0f, 1f)
     private val soothingEase = PathInterpolator(0.22f, 1f, 0.36f, 1f)
+    private val permissionsOpenEase = PathInterpolator(0.20f, 0.90f, 0.25f, 1f)
+    private val permissionsCloseEase = PathInterpolator(0.42f, 0f, 0.85f, 0.25f)
 
     private var isModesOpen = false
     private var isPopoverOpen = false
@@ -96,9 +112,11 @@ class PearlMainController(
 
     private var selectedSkinIndex = 0
     private var currentGlowColor: Int = PearlSkinsCatalog.ALL_SKINS.first().glowColor
+    private var currentClayColor: Int = PearlSkinsCatalog.ALL_SKINS.first().clayStageColor
     private var glowAnimator: ValueAnimator? = null
     private var skinBounceRunnable: Runnable? = null
     private var editingLimitValue = 25
+    private var swipeRippleAnimator: ValueAnimator? = null
 
     // Unified swipe tracking in Activity.dispatchTouchEvent so child views never swallow swipes
     private var swipeStartX = 0f
@@ -112,12 +130,32 @@ class PearlMainController(
     private var draftToMinute = 7 * 60
     private var draftDayMask = Downtime.WEEKDAYS
 
+    // Guardian Home morph + holiday optimistic toggle state
+    private var debugGuardianPreview = false
+    private var debugHolidayPreview = false
+    private var pendingHolidayOverride: Boolean? = null
+    private var guardianToggleInFlight = false
+    private var appsWatchedForChild = false
+    private var pendingChildRulesOverride: MutableMap<String, ScrollDataManager.AppRule>? = null
+    private val isViewingKidContext: Boolean
+        get() = binding.homeMorphContainer.guardianModeEnabled && binding.homeMorphContainer.showingGuardianHome
+
+    // Permissions shield-circle genie / maximize-minimize animation state
+    private var permissionsAnchorX = 0
+    private var permissionsAnchorY = 0
+    private var permissionsStartRadius = 0f
+    private val activePermissionAnimators = mutableListOf<Animator>()
+    private var permissionsBlurAnimator: ValueAnimator? = null
+
     fun init() {
         setupHomeInteractions()
         setupModesLayer()
         setupSkinsLayer()
         setupSubPageChrome()
         setupSheetScrim()
+        if (isSoftClay) {
+            PearlSoftClayStyler.styleRootChrome(activity, binding)
+        }
         refreshAll()
     }
 
@@ -168,11 +206,69 @@ class PearlMainController(
 
     fun isPermissionsPopupShowing(): Boolean = activeSheetType == SheetType.PERMISSIONS
 
+    fun setSwipeCueActive(active: Boolean) {
+        swipeRippleAnimator?.cancel()
+        swipeRippleAnimator = null
+        resetAllSwipeCues()
+        if (!active) return
+        val d = activity.resources.displayMetrics.density
+        swipeRippleAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 2100L
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = LinearInterpolator()
+            addUpdateListener { anim ->
+                if (currentSubPage != null || activeSheetType != null || isSkinsOpen || isPopoverOpen) return@addUpdateListener
+                val t = anim.animatedValue as Float
+                val wave = (0.5f - 0.5f * cos(t * 2.0 * Math.PI)).toFloat()
+                val alphaBreath = 0.54f + 0.46f * wave
+                if (!isModesOpen) {
+                    val ty = -wave * 5.5f * d
+                    binding.btnSwipeUpModesHint.translationY = ty
+                    binding.btnSwipeUpModesHint.alpha = alphaBreath
+                    binding.btnGuardianSwipeUpModesHint.translationY = ty
+                    binding.btnGuardianSwipeUpModesHint.alpha = alphaBreath
+                    resetSwipeCueView(binding.btnSwipeDownHomeHint)
+                } else {
+                    val ty = wave * 5.5f * d
+                    binding.btnSwipeDownHomeHint.translationY = ty
+                    binding.btnSwipeDownHomeHint.alpha = alphaBreath
+                    resetSwipeCueView(binding.btnSwipeUpModesHint)
+                    resetSwipeCueView(binding.btnGuardianSwipeUpModesHint)
+                }
+            }
+            start()
+        }
+    }
+
+    private fun resetAllSwipeCues() {
+        resetSwipeCueView(binding.btnSwipeUpModesHint)
+        resetSwipeCueView(binding.btnGuardianSwipeUpModesHint)
+        resetSwipeCueView(binding.btnSwipeDownHomeHint)
+        resetSwipeCueView(binding.ivSwipeUpChevronTop)
+        resetSwipeCueView(binding.ivSwipeUpChevronBottom)
+        resetSwipeCueView(binding.ivGuardianSwipeUpChevronTop)
+        resetSwipeCueView(binding.ivGuardianSwipeUpChevronBottom)
+        resetSwipeCueView(binding.ivSwipeDownChevronTop)
+        resetSwipeCueView(binding.ivSwipeDownChevronBottom)
+    }
+
+    private fun resetSwipeCueView(view: View) {
+        view.alpha = 1f
+        view.translationY = 0f
+    }
+
     /**
-     * Tracks full-screen vertical swipes (Home <-> Modes) and Skins horizontal swipes before child views
-     * consume touches. Returns true when a swipe fires so the child under the finger doesn't also click.
+     * Tracks full-screen vertical swipes (Home <-> Modes <-> Skins), Modes horizontal Settings swipes
+     * (left or right), and Skins horizontal swipes before child views consume touches. Returns true when
+     * a swipe fires so the child under the finger doesn't also click.
      */
     fun onDispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (!isModesOpen && !isSkinsOpen && currentSubPage == null && activeSheetType == null &&
+            binding.homeMorphContainer.isHandlingEdgeGesture()
+        ) {
+            swipeTracking = false
+            return false
+        }
         val density = activity.resources.displayMetrics.density
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -231,12 +327,18 @@ class PearlMainController(
                         setModesOpen(false)
                         return true
                     }
-                    if (dx > threshold && abs(dx) > abs(dy) * 1.3f) {
-                        setPopoverOpen(true)
-                        return true
+                    if (!isViewingKidContext) {
+                        if (dy < -threshold && abs(dy) > abs(dx) * 1.3f) {
+                            setSkinsOpen(true)
+                            return true
+                        }
+                        if (abs(dx) > threshold && abs(dx) > abs(dy) * 1.3f) {
+                            setPopoverOpen(true)
+                            return true
+                        }
                     }
                 } else if (isModesOpen && isPopoverOpen && !isSkinsOpen && currentSubPage == null && activeSheetType == null) {
-                    if (dx < -threshold && abs(dx) > abs(dy) * 1.3f) {
+                    if (abs(dx) > threshold && abs(dx) > abs(dy) * 1.3f) {
                         setPopoverOpen(false)
                         return true
                     }
@@ -281,12 +383,81 @@ class PearlMainController(
 
     private fun setupHomeInteractions() {
         binding.badgeHeaderStatus.setOnClickListener { openPermissionsPopup() }
+        binding.pillHomeCatCompanion.setOnClickListener {
+            setModesOpen(true)
+            setSkinsOpen(true)
+        }
         binding.pillGuardianLive.setOnClickListener {
             setModesOpen(true)
             openSheet(SheetType.GUARDIAN)
         }
         binding.homeBarsContainer.setOnClickListener { openSubPage(SubPage.HISTORY) }
         binding.btnSwipeUpModesHint.setOnClickListener { setModesOpen(true) }
+
+        binding.btnGuardianSwipeUpModesHint.setOnClickListener { setModesOpen(true) }
+        binding.pillGuardianChildName.setOnClickListener {
+            setModesOpen(true)
+            openSheet(SheetType.GUARDIAN)
+        }
+        binding.guardianBarsContainer.setOnClickListener {
+            setModesOpen(true)
+            openSheet(SheetType.GUARDIAN)
+        }
+        binding.badgeGuardianHeaderStatus.setOnClickListener { view ->
+            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            val currentGuarding = !(pendingHolidayOverride ?: host.getLastGuardianLinks().firstOrNull { it.isPaired }?.isReelsAllowed ?: debugHolidayPreview)
+            setChildGuardingEnabled(!currentGuarding)
+        }
+        binding.pillGuardianGuardToggle.setOnClickListener { view ->
+            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            val currentGuarding = !(pendingHolidayOverride ?: host.getLastGuardianLinks().firstOrNull { it.isPaired }?.isReelsAllowed ?: debugHolidayPreview)
+            setChildGuardingEnabled(!currentGuarding)
+        }
+        binding.toggleGuardianGuard.onCheckedChangeListener = { checked ->
+            binding.toggleGuardianGuard.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            setChildGuardingEnabled(checked)
+        }
+    }
+
+    private fun setChildGuardingEnabled(guardingEnabled: Boolean) {
+        val nextAllowed = !guardingEnabled
+        val paired = host.getLastGuardianLinks().firstOrNull { it.isPaired }
+        if (paired == null) {
+            if (BuildConfig.DEBUG && debugGuardianPreview) {
+                debugHolidayPreview = nextAllowed
+                refreshHome()
+            }
+            return
+        }
+        val currentAllowed = pendingHolidayOverride ?: paired.isReelsAllowed
+        if (currentAllowed == nextAllowed) return
+        if (guardianToggleInFlight) return
+        pendingHolidayOverride = nextAllowed
+        guardianToggleInFlight = true
+        refreshHome()
+        GuardianLinkManager.setChildReelsAllowed(
+            activity,
+            paired.code,
+            paired.appLimits,
+            nextAllowed,
+            onSuccess = {
+                guardianToggleInFlight = false
+                pendingHolidayOverride = null
+                refreshHome()
+                val name = paired.childDeviceName.ifEmpty { "child phone" }
+                Toast.makeText(
+                    activity,
+                    if (nextAllowed) "Guarding paused on $name" else "Guarding resumed on $name",
+                    Toast.LENGTH_SHORT
+                ).show()
+            },
+            onError = { msg ->
+                guardianToggleInFlight = false
+                pendingHolidayOverride = null
+                refreshHome()
+                Toast.makeText(activity, msg, Toast.LENGTH_LONG).show()
+            }
+        )
     }
 
     fun refreshHome() {
@@ -300,36 +471,141 @@ class PearlMainController(
             "reels today, limit $cap"
         }
 
+        val activeSkin = PearlSkinsCatalog.byTheme(dm.kittyTheme)
+        val loafDrawable = ContextCompat.getDrawable(activity, activeSkin.loafRes)?.mutate()
+        (loafDrawable as? BitmapDrawable)?.isFilterBitmap = false
+        binding.ivHomeCatLoaf.setImageDrawable(loafDrawable)
+        binding.tvHomeCatStatus.text = "${activeSkin.displayName} on duty"
+
         val streak = dm.currentStreak
         binding.tvHomeStreakMini.text = if (streak == 1) "1d streak" else "${streak}d streak"
 
         val history = dm.getDailyHistory(7)
         binding.homeWeekBars.setSlots(PearlChartHelper.buildWeekSlots(history, cap))
 
-        // Guardian live pill on Home when supervising a child phone
+        // Guardian side-edge liquid morph: Guardian Home is primary when paired (or in debug preview)
         val paired = host.getLastGuardianLinks().firstOrNull { it.isPaired }
-        if (dm.guardianModeLinkCodes.isNotEmpty() && paired != null) {
-            val childCap = if (paired.dailyLimit > 0) paired.dailyLimit else 100
-            val name = paired.childDeviceName.ifEmpty { "Child" }.split(" ").firstOrNull() ?: "Child"
-            binding.tvGuardianLiveChip.text = "$name ${paired.todayScrollCount}/$childCap"
-            binding.pillGuardianLive.visibility = View.VISIBLE
+        val showGuardianExperience = (dm.guardianModeLinkCodes.isNotEmpty() && paired != null) ||
+            (BuildConfig.DEBUG && debugGuardianPreview)
+
+        binding.pillGuardianLive.visibility = View.GONE
+        if (showGuardianExperience) {
+            val childCount = paired?.todayScrollCount ?: 18
+            val childCap = if ((paired?.dailyLimit ?: 0) > 0) paired!!.dailyLimit else 25
+            val childName = paired?.childDeviceName?.ifEmpty { "Child" } ?: "Child (Preview)"
+            val shortName = childName.split(" ").firstOrNull()?.ifEmpty { "Child" } ?: "Child"
+            val childHoliday = pendingHolidayOverride ?: paired?.isReelsAllowed ?: debugHolidayPreview
+            val childOffline = paired?.isOffline == true
+
+            val childLoaf = ContextCompat.getDrawable(activity, R.drawable.kitty_saturn_loaf)?.mutate()
+            (childLoaf as? BitmapDrawable)?.isFilterBitmap = false
+            binding.ivGuardianChildLoaf.setImageDrawable(childLoaf)
+
+            binding.homeMorphContainer.meLoafDrawable = ContextCompat.getDrawable(activity, activeSkin.loafRes)
+            binding.homeMorphContainer.meCountText = "$count/$cap"
+            binding.homeMorphContainer.childLoafDrawable = ContextCompat.getDrawable(activity, R.drawable.kitty_saturn_loaf)
+            binding.homeMorphContainer.childCountText = "$childCount/$childCap"
+            binding.homeMorphContainer.childHolidayActive = childHoliday
+            binding.homeMorphContainer.guardianModeEnabled = true
+
+            binding.tvGuardianChildCount.text = childCount.toString()
+            val guardingOn = !childHoliday
+            binding.tvGuardianChildSub.text = if (guardingOn) {
+                "reels today, limit $childCap"
+            } else {
+                "reels today · guarding off (limit $childCap)"
+            }
+            binding.toggleGuardianGuard.setChecked(guardingOn, animate = false)
+            binding.tvGuardianGuardToggleLabel.text = if (guardingOn) "Guarding" else "Guarding paused"
+            if (isSoftClay) {
+                binding.pillGuardianGuardToggle.setBackgroundResource(
+                    if (guardingOn) R.drawable.bg_clay_card else R.drawable.bg_clay_pill_warn
+                )
+                binding.tvGuardianGuardToggleLabel.setTextColor(
+                    ContextCompat.getColor(activity, if (guardingOn) R.color.clay_ink else R.color.clay_butter_ink)
+                )
+            } else {
+                binding.pillGuardianGuardToggle.setBackgroundResource(
+                    if (guardingOn) R.drawable.bg_pearl_tile else R.drawable.bg_pearl_pill_warn
+                )
+                binding.tvGuardianGuardToggleLabel.setTextColor(
+                    ContextCompat.getColor(activity, if (guardingOn) R.color.pearl_ink else R.color.pearl_warn_ink)
+                )
+            }
+            binding.tvGuardianChildPill.text = if (childHoliday) "$shortName - Reels Open" else "$shortName - Shielded"
+            if (isSoftClay) {
+                binding.pillGuardianChildName.setBackgroundResource(
+                    if (childHoliday) R.drawable.bg_clay_pill_warn else R.drawable.bg_clay_pill_mint
+                )
+                binding.tvGuardianChildPill.setTextColor(
+                    ContextCompat.getColor(activity, if (childHoliday) R.color.clay_butter_ink else R.color.clay_mint_ink)
+                )
+            } else {
+                binding.pillGuardianChildName.setBackgroundResource(
+                    if (childHoliday) R.drawable.bg_pearl_pill_warn else R.drawable.bg_pearl_tile_teal
+                )
+                binding.tvGuardianChildPill.setTextColor(
+                    ContextCompat.getColor(activity, if (childHoliday) R.color.pearl_warn_ink else R.color.pearl_teal_ink)
+                )
+            }
+
+            val shieldDown = childHoliday || childOffline
+            val guardianBadgeBg = if (shieldDown) {
+                if (isSoftClay) R.drawable.bg_clay_pill_bad else R.drawable.bg_calm_status_bad
+            } else {
+                if (isSoftClay) R.drawable.bg_clay_pill_mint else R.drawable.bg_pearl_pill_ok
+            }
+            val guardianShieldIcon = if (shieldDown) R.drawable.ic_pearl_shield_alert else R.drawable.ic_pearl_shield
+            val guardianShieldTint = if (shieldDown) {
+                R.color.calm_bad_dot
+            } else {
+                if (isSoftClay) R.color.clay_mint_ink else R.color.pearl_ok_ink
+            }
+            binding.badgeGuardianHeaderStatus.setBackgroundResource(guardianBadgeBg)
+            binding.ivGuardianHeaderStatusShield.setImageResource(guardianShieldIcon)
+            binding.ivGuardianHeaderStatusShield.imageTintList = ContextCompat.getColorStateList(activity, guardianShieldTint)
+            binding.badgeGuardianHeaderStatus.contentDescription = when {
+                childOffline -> "Child phone offline. Tap to toggle shield."
+                childHoliday -> "Reels allowed. Tap shield to lock."
+                else -> "Shield active. Tap to allow reels."
+            }
+            binding.tvGuardianLastSeen.text = if (childOffline) "Offline" else "Active"
+
+            val todayDateStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+            val childTodayItem = ScrollDataManager.DailyHistoryItem(
+                dateString = todayDateStr,
+                displayDate = "Today",
+                dayOfWeek = "Today",
+                count = childCount,
+                limit = childCap,
+                isToday = true
+            )
+            binding.guardianWeekBars.setSlots(PearlChartHelper.buildWeekSlots(listOf(childTodayItem), childCap))
         } else {
-            binding.pillGuardianLive.visibility = View.GONE
+            binding.homeMorphContainer.guardianModeEnabled = false
         }
+        binding.homeMorphContainer.resetIdleIfNeeded()
     }
 
     fun refreshPermissionsUi() {
         val ok = host.isOverlayGranted() && host.isAccessibilityGranted()
         if (ok) {
-            binding.badgeHeaderStatus.setBackgroundResource(R.drawable.bg_pearl_pill_ok)
-            binding.dotHeaderStatus.backgroundTintList = ContextCompat.getColorStateList(activity, R.color.pearl_ok_dot)
-            binding.tvHeaderStatus.text = "Active"
-            binding.tvHeaderStatus.setTextColor(ContextCompat.getColor(activity, R.color.pearl_ok_ink))
+            binding.badgeHeaderStatus.setBackgroundResource(
+                if (isSoftClay) R.drawable.bg_clay_pill_mint else R.drawable.bg_pearl_pill_ok
+            )
+            binding.ivHeaderStatusShield.setImageResource(R.drawable.ic_pearl_shield)
+            binding.ivHeaderStatusShield.imageTintList = ContextCompat.getColorStateList(
+                activity,
+                if (isSoftClay) R.color.clay_mint_ink else R.color.pearl_ok_ink
+            )
+            binding.badgeHeaderStatus.contentDescription = "Protection active. Tap to view permissions."
         } else {
-            binding.badgeHeaderStatus.setBackgroundResource(R.drawable.bg_pearl_pill_warn)
-            binding.dotHeaderStatus.backgroundTintList = ContextCompat.getColorStateList(activity, R.color.pearl_warn_dot)
-            binding.tvHeaderStatus.text = "Setup"
-            binding.tvHeaderStatus.setTextColor(ContextCompat.getColor(activity, R.color.pearl_warn_ink))
+            binding.badgeHeaderStatus.setBackgroundResource(
+                if (isSoftClay) R.drawable.bg_clay_pill_bad else R.drawable.bg_calm_status_bad
+            )
+            binding.ivHeaderStatusShield.setImageResource(R.drawable.ic_pearl_shield_alert)
+            binding.ivHeaderStatusShield.imageTintList = ContextCompat.getColorStateList(activity, R.color.calm_bad_dot)
+            binding.badgeHeaderStatus.contentDescription = "Permissions needed. Tap to fix."
         }
         if (activeSheetType == SheetType.PERMISSIONS) refreshPermissionsPopupContent()
     }
@@ -351,6 +627,7 @@ class PearlMainController(
 
         binding.menuOptAppsWatched.setOnClickListener {
             setPopoverOpen(false)
+            appsWatchedForChild = false
             openSubPage(SubPage.APPS_WATCHED)
         }
         binding.menuOptHistory.setOnClickListener {
@@ -426,12 +703,16 @@ class PearlMainController(
                 .start()
         } else {
             setPopoverOpen(false)
+            binding.homeMorphContainer.resetIdleIfNeeded()
             binding.layerModes.animate()
                 .translationY(h)
                 .setDuration(380L)
                 .setInterpolator(ease)
                 .withEndAction {
-                    if (!isModesOpen) binding.layerModes.visibility = View.GONE
+                    if (!isModesOpen) {
+                        binding.layerModes.visibility = View.GONE
+                        binding.homeMorphContainer.resetIdleIfNeeded()
+                    }
                 }.start()
         }
     }
@@ -439,6 +720,12 @@ class PearlMainController(
     private fun setPopoverOpen(open: Boolean) {
         isPopoverOpen = open
         binding.tvMenuReelLimitValue.text = dm.effectiveDailyLimit.toString()
+        binding.tvMenuThemeValue.text = when (dm.getStoredUiThemeRaw()) {
+            null, ScrollDataManager.UI_THEME_SOFT_CLAY -> "Soft Clay"
+            ScrollDataManager.UI_THEME_CALM_LIGHT, ScrollDataManager.UI_THEME_LIGHT -> "Pearl Light"
+            ScrollDataManager.UI_THEME_CALM_DARK, ScrollDataManager.UI_THEME_DARK, ScrollDataManager.UI_THEME_PIXEL -> "Pearl Dark"
+            else -> "Auto"
+        }
         binding.tvMenuPurrValue.text = if (dm.isPurrSoundEnabled) "On" else "Off"
         if (open) {
             binding.popoverScrim.visibility = View.VISIBLE
@@ -459,28 +746,143 @@ class PearlMainController(
     }
 
     fun refreshModesTiles() {
+        val paired = host.getLastGuardianLinks().firstOrNull { it.isPaired }
+        if (isViewingKidContext) {
+            refreshKidControlTiles(paired)
+            return
+        }
+        binding.tvModesTitle.text = "Modes"
+        binding.btnModesSettingsGear.visibility = View.VISIBLE
+        val d = activity.resources.displayMetrics.density
+        val normPad = (9f * d).toInt()
+        val iconTint = ContextCompat.getColorStateList(activity, if (isSoftClay) R.color.clay_ink else R.color.pearl_icon_tint)
+
+        binding.ivTileStrictIcon.setImageResource(R.drawable.ic_pearl_lock)
+        binding.ivTileStrictIcon.imageTintList = iconTint
+        binding.toggleTileStrict.visibility = View.VISIBLE
+
+        binding.ivTileGuardianIcon.setImageResource(R.drawable.ic_pearl_shield)
+        binding.ivTileGuardianIcon.imageTintList = iconTint
+
+        binding.ivTileDowntimeIcon.setImageResource(R.drawable.ic_pearl_moon)
+        binding.ivTileDowntimeIcon.imageTintList = iconTint
+        binding.toggleTileDowntime.visibility = View.VISIBLE
+
+        binding.tvTileStrictTitle.text = "Strict mode"
+        binding.tvTileGuardianTitle.text = "Guardian"
+        binding.tvTileSkinsTitle.text = "Skins"
+        binding.tvTileDowntimeTitle.text = "Downtime"
+
+        binding.tileStrictMode.setOnClickListener { openSheet(SheetType.STRICT) }
+        binding.tileGuardian.setOnClickListener { openSheet(SheetType.GUARDIAN) }
+        binding.tileSkins.setOnClickListener { setSkinsOpen(true) }
+        binding.tileDowntime.setOnClickListener { openSheet(SheetType.DOWNTIME) }
+
+        val strictOn = dm.isStrictModeEnabled
+        val guardianOwned = dm.isParentalSubscribed || dm.guardianModeLinkCodes.isNotEmpty() || dm.guardianLinkCode.isNotEmpty() || dm.isGuardianLockEnabled
+        val guardianActive = dm.guardianModeLinkCodes.isNotEmpty() || dm.guardianLinkCode.isNotEmpty() || dm.isGuardianLockEnabled
+        val skin = PearlSkinsCatalog.byTheme(dm.kittyTheme)
+        val downtimes = dm.downtimes
+        val hasDowntime = downtimes.isNotEmpty()
+
+        val strictSubText = when {
+            strictOn && dm.isGuardianLockEnabled -> "PIN priority"
+            strictOn -> "No pause, 5:50 AM lock"
+            else -> "Off · tap to configure"
+        }
+        val guardianSubText = when {
+            !guardianOwned -> "PIN & family alerts"
+            paired != null -> "${paired.childDeviceName.ifEmpty { "Child" }} linked"
+            dm.guardianModeLinkCodes.isNotEmpty() -> "Invite ready"
+            dm.guardianLinkCode.isNotEmpty() -> "Guarded phone"
+            dm.isGuardianLockEnabled -> "PIN active"
+            else -> "Unlocked · tap to link"
+        }
+        val downtimeSubText = when (downtimes.size) {
+            0 -> "Off · tap to set"
+            1 -> "${format24h(downtimes[0].startMinute)} - ${format24h(downtimes[0].endMinute)}"
+            else -> "${downtimes.size} windows active"
+        }
+
+        if (isSoftClay) {
+            val mintInk = ContextCompat.getColor(activity, R.color.clay_mint_ink)
+            val cyanInk = ContextCompat.getColor(activity, R.color.clay_cyan_ink)
+            val peachInk = ContextCompat.getColor(activity, R.color.clay_peach_ink)
+            val butterInk = ContextCompat.getColor(activity, R.color.clay_butter_ink)
+
+            // 1. Strict mode (Mint clay cushion)
+            binding.tileStrictMode.setBackgroundResource(R.drawable.bg_clay_tile_mint)
+            PearlSoftClayStyler.applySoftShadow(binding.tileStrictMode, 6f)
+            PearlSoftClayStyler.styleModesIconBubble(activity, binding.ivTileStrictIcon)
+            binding.toggleTileStrict.onClaySurface = true
+            binding.toggleTileStrict.setChecked(strictOn, animate = false)
+            binding.tvTileStrictTitle.setTextColor(mintInk)
+            binding.tvTileStrictSub.setTextColor(mintInk)
+            binding.tvTileStrictSub.alpha = 0.74f
+            binding.tvTileStrictSub.text = strictSubText
+
+            // 2. Guardian (Clawse Cyan clay cushion)
+            binding.tileGuardian.setBackgroundResource(R.drawable.bg_clay_tile_cyan)
+            PearlSoftClayStyler.applySoftShadow(binding.tileGuardian, 6f)
+            PearlSoftClayStyler.styleModesIconBubble(activity, binding.ivTileGuardianIcon)
+            binding.toggleTileGuardian.onClaySurface = true
+            if (guardianOwned) {
+                binding.ivTileGuardianLock.visibility = View.GONE
+                binding.toggleTileGuardian.visibility = View.VISIBLE
+                binding.toggleTileGuardian.setChecked(guardianActive, animate = false)
+            } else {
+                binding.ivTileGuardianLock.visibility = View.VISIBLE
+                binding.ivTileGuardianLock.setBackgroundResource(R.drawable.bg_clay_icon_bubble)
+                binding.toggleTileGuardian.visibility = View.GONE
+            }
+            binding.tvTileGuardianTitle.setTextColor(cyanInk)
+            binding.tvTileGuardianSub.setTextColor(cyanInk)
+            binding.tvTileGuardianSub.alpha = 0.76f
+            binding.tvTileGuardianSub.text = guardianSubText
+
+            // 3. Skins (Peach clay cushion + active cat loaf sprite inside icon bubble)
+            binding.tileSkins.setBackgroundResource(R.drawable.bg_clay_tile_peach)
+            PearlSoftClayStyler.applySoftShadow(binding.tileSkins, 6f)
+            PearlSoftClayStyler.styleModesIconBubble(activity, binding.ivTileSkinsIcon)
+            val catPad = (6f * d).toInt()
+            binding.ivTileSkinsIcon.setPadding(catPad, catPad, catPad, catPad)
+            binding.ivTileSkinsIcon.imageTintList = null
+            val skinLoaf = ContextCompat.getDrawable(activity, skin.loafRes)?.mutate()
+            (skinLoaf as? BitmapDrawable)?.isFilterBitmap = false
+            binding.ivTileSkinsIcon.setImageDrawable(skinLoaf)
+            binding.tvTileSkinsTitle.setTextColor(peachInk)
+            binding.tvTileSkinsSub.setTextColor(peachInk)
+            binding.tvTileSkinsSub.alpha = 0.74f
+            binding.tvTileSkinsSub.text = skin.displayName
+
+            // 4. Downtime (Butter clay cushion)
+            binding.tileDowntime.setBackgroundResource(R.drawable.bg_clay_tile_butter)
+            PearlSoftClayStyler.applySoftShadow(binding.tileDowntime, 6f)
+            PearlSoftClayStyler.styleModesIconBubble(activity, binding.ivTileDowntimeIcon)
+            binding.toggleTileDowntime.onClaySurface = true
+            binding.toggleTileDowntime.setChecked(hasDowntime, animate = false)
+            binding.tvTileDowntimeTitle.setTextColor(butterInk)
+            binding.tvTileDowntimeSub.setTextColor(butterInk)
+            binding.tvTileDowntimeSub.alpha = 0.74f
+            binding.tvTileDowntimeSub.text = downtimeSubText
+            return
+        }
+
         val ink = ContextCompat.getColor(activity, R.color.pearl_ink)
         val faint = ContextCompat.getColor(activity, R.color.pearl_ink_faint)
         val limeInk = ContextCompat.getColor(activity, R.color.pearl_lime_ink)
         val tealInk = ContextCompat.getColor(activity, R.color.pearl_teal_ink)
 
         // 1. Strict mode
-        val strictOn = dm.isStrictModeEnabled
         binding.tileStrictMode.setBackgroundResource(if (strictOn) R.drawable.bg_pearl_tile_lime else R.drawable.bg_pearl_tile)
         binding.toggleTileStrict.onLimeSurface = strictOn
         binding.toggleTileStrict.setChecked(strictOn, animate = false)
         binding.tvTileStrictTitle.setTextColor(if (strictOn) limeInk else ink)
         binding.tvTileStrictSub.setTextColor(if (strictOn) limeInk else faint)
         binding.tvTileStrictSub.alpha = if (strictOn) 0.72f else 1f
-        binding.tvTileStrictSub.text = when {
-            strictOn && dm.isGuardianLockEnabled -> "PIN priority"
-            strictOn -> "No pause, 5:50 AM lock"
-            else -> "Off · tap to configure"
-        }
+        binding.tvTileStrictSub.text = strictSubText
 
         // 2. Guardian (teal border when bought OR linked/PIN active; lock badge before buying)
-        val guardianOwned = dm.isParentalSubscribed || dm.guardianModeLinkCodes.isNotEmpty() || dm.guardianLinkCode.isNotEmpty() || dm.isGuardianLockEnabled
-        val guardianActive = dm.guardianModeLinkCodes.isNotEmpty() || dm.guardianLinkCode.isNotEmpty() || dm.isGuardianLockEnabled
         if (guardianOwned) {
             binding.tileGuardian.setBackgroundResource(R.drawable.bg_pearl_tile_teal)
             binding.ivTileGuardianLock.visibility = View.GONE
@@ -489,14 +891,7 @@ class PearlMainController(
             binding.tvTileGuardianTitle.setTextColor(tealInk)
             binding.tvTileGuardianSub.setTextColor(tealInk)
             binding.tvTileGuardianSub.alpha = 0.78f
-            val paired = host.getLastGuardianLinks().firstOrNull { it.isPaired }
-            binding.tvTileGuardianSub.text = when {
-                paired != null -> "${paired.childDeviceName.ifEmpty { "Child" }} linked"
-                dm.guardianModeLinkCodes.isNotEmpty() -> "Invite ready"
-                dm.guardianLinkCode.isNotEmpty() -> "Guarded phone"
-                dm.isGuardianLockEnabled -> "PIN active"
-                else -> "Unlocked · tap to link"
-            }
+            binding.tvTileGuardianSub.text = guardianSubText
         } else {
             binding.tileGuardian.setBackgroundResource(R.drawable.bg_pearl_tile)
             binding.ivTileGuardianLock.visibility = View.VISIBLE
@@ -504,26 +899,157 @@ class PearlMainController(
             binding.tvTileGuardianTitle.setTextColor(ink)
             binding.tvTileGuardianSub.setTextColor(faint)
             binding.tvTileGuardianSub.alpha = 1f
-            binding.tvTileGuardianSub.text = "PIN & family alerts"
+            binding.tvTileGuardianSub.text = guardianSubText
         }
 
         // 3. Skins
-        val skin = PearlSkinsCatalog.byTheme(dm.kittyTheme)
+        binding.ivTileSkinsIcon.setPadding(normPad, normPad, normPad, normPad)
+        binding.ivTileSkinsIcon.setImageResource(R.drawable.ic_pearl_paw)
+        binding.ivTileSkinsIcon.imageTintList = iconTint
         binding.tvTileSkinsSub.text = skin.displayName
 
         // 4. Downtime
-        val downtimes = dm.downtimes
-        val hasDowntime = downtimes.isNotEmpty()
         binding.tileDowntime.setBackgroundResource(if (hasDowntime) R.drawable.bg_pearl_tile_lime else R.drawable.bg_pearl_tile)
         binding.toggleTileDowntime.onLimeSurface = hasDowntime
         binding.toggleTileDowntime.setChecked(hasDowntime, animate = false)
         binding.tvTileDowntimeTitle.setTextColor(if (hasDowntime) limeInk else ink)
         binding.tvTileDowntimeSub.setTextColor(if (hasDowntime) limeInk else faint)
         binding.tvTileDowntimeSub.alpha = if (hasDowntime) 0.72f else 1f
-        binding.tvTileDowntimeSub.text = when (downtimes.size) {
+        binding.tvTileDowntimeSub.text = downtimeSubText
+    }
+
+    private fun refreshKidControlTiles(paired: GuardianLinkManager.LinkStatus?) {
+        val childCap = if ((paired?.dailyLimit ?: 0) > 0) paired!!.dailyLimit else 25
+        val childName = paired?.childDeviceName?.ifEmpty { "Child" } ?: "Child"
+        val shortName = childName.split(" ").firstOrNull()?.ifEmpty { "Child" } ?: "Child"
+        val childRules = pendingChildRulesOverride ?: dm.parseAppRules(paired?.appLimits ?: "")
+        val watchedCount = ScrollDataManager.MONITORED_APPS.count { childRules[it]?.isEnabled != false }
+        val childDowntimes = dm.parseDowntimes(paired?.downtimes ?: "[]")
+        val downtimeSubText = when (childDowntimes.size) {
             0 -> "Off · tap to set"
-            1 -> "${format24h(downtimes[0].startMinute)} - ${format24h(downtimes[0].endMinute)}"
-            else -> "${downtimes.size} windows active"
+            1 -> "${format24h(childDowntimes[0].startMinute)} - ${format24h(childDowntimes[0].endMinute)}"
+            else -> "${childDowntimes.size} windows active"
+        }
+
+        setPopoverOpen(false)
+        binding.tvModesTitle.text = "$shortName controls"
+        binding.btnModesSettingsGear.visibility = View.GONE
+
+        val d = activity.resources.displayMetrics.density
+        val iconPad = (9f * d).toInt()
+        val iconTint = ContextCompat.getColorStateList(activity, if (isSoftClay) R.color.clay_ink else R.color.pearl_icon_tint)
+
+        // 1. Daily limit
+        binding.ivTileStrictIcon.setImageResource(R.drawable.ic_pearl_shield)
+        binding.ivTileStrictIcon.imageTintList = iconTint
+        binding.toggleTileStrict.visibility = View.GONE
+        binding.tvTileStrictTitle.text = "Daily limit"
+        binding.tvTileStrictSub.text = "$childCap reels / day"
+        binding.tileStrictMode.setOnClickListener {
+            if (paired == null) {
+                Toast.makeText(activity, "Pair a child phone first to set their limit.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            host.showChangeLimitDialog { newLimit ->
+                GuardianLinkManager.pushChildAppLimits(
+                    paired.code, dailyLimit = newLimit,
+                    onSuccess = { Toast.makeText(activity, "Limit set to $newLimit reels.", Toast.LENGTH_SHORT).show() },
+                    onError = { msg -> Toast.makeText(activity, msg, Toast.LENGTH_LONG).show() }
+                )
+            }
+        }
+
+        // 2. Apps watched
+        binding.ivTileGuardianIcon.setImageResource(R.drawable.ic_pearl_layers)
+        binding.ivTileGuardianIcon.imageTintList = iconTint
+        binding.ivTileGuardianLock.visibility = View.GONE
+        binding.toggleTileGuardian.visibility = View.GONE
+        binding.tvTileGuardianTitle.text = "Apps watched"
+        binding.tvTileGuardianSub.text = "$watchedCount of ${ScrollDataManager.MONITORED_APPS.size} apps"
+        binding.tileGuardian.setOnClickListener {
+            appsWatchedForChild = true
+            openSubPage(SubPage.APPS_WATCHED)
+        }
+
+        // 3. Downtime
+        binding.ivTileSkinsIcon.setPadding(iconPad, iconPad, iconPad, iconPad)
+        binding.ivTileSkinsIcon.setImageResource(R.drawable.ic_pearl_moon)
+        binding.ivTileSkinsIcon.imageTintList = iconTint
+        binding.tvTileSkinsTitle.text = "Downtime"
+        binding.tvTileSkinsSub.text = downtimeSubText
+        binding.tileSkins.setOnClickListener {
+            if (paired == null) {
+                Toast.makeText(activity, "Pair a child phone first to manage downtime.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            host.showChildDowntimeDialog(paired)
+        }
+
+        // 4. Child phone (PIN / Reset / Remove)
+        binding.ivTileDowntimeIcon.setImageResource(R.drawable.ic_pearl_lock)
+        binding.ivTileDowntimeIcon.imageTintList = iconTint
+        binding.toggleTileDowntime.visibility = View.GONE
+        binding.tvTileDowntimeTitle.text = "Child phone"
+        binding.tvTileDowntimeSub.text = if (dm.isGuardianLockEnabled) "PIN active · Reset · Remove" else "Set PIN · Reset · Remove"
+        binding.tileDowntime.setOnClickListener { openSheet(SheetType.GUARDIAN) }
+
+        if (isSoftClay) {
+            val mintInk = ContextCompat.getColor(activity, R.color.clay_mint_ink)
+            val cyanInk = ContextCompat.getColor(activity, R.color.clay_cyan_ink)
+            val peachInk = ContextCompat.getColor(activity, R.color.clay_peach_ink)
+            val butterInk = ContextCompat.getColor(activity, R.color.clay_butter_ink)
+
+            binding.tileStrictMode.setBackgroundResource(R.drawable.bg_clay_tile_mint)
+            PearlSoftClayStyler.applySoftShadow(binding.tileStrictMode, 6f)
+            PearlSoftClayStyler.styleModesIconBubble(activity, binding.ivTileStrictIcon)
+            binding.tvTileStrictTitle.setTextColor(mintInk)
+            binding.tvTileStrictSub.setTextColor(mintInk)
+            binding.tvTileStrictSub.alpha = 0.74f
+
+            binding.tileGuardian.setBackgroundResource(R.drawable.bg_clay_tile_cyan)
+            PearlSoftClayStyler.applySoftShadow(binding.tileGuardian, 6f)
+            PearlSoftClayStyler.styleModesIconBubble(activity, binding.ivTileGuardianIcon)
+            binding.tvTileGuardianTitle.setTextColor(cyanInk)
+            binding.tvTileGuardianSub.setTextColor(cyanInk)
+            binding.tvTileGuardianSub.alpha = 0.76f
+
+            binding.tileSkins.setBackgroundResource(R.drawable.bg_clay_tile_peach)
+            PearlSoftClayStyler.applySoftShadow(binding.tileSkins, 6f)
+            PearlSoftClayStyler.styleModesIconBubble(activity, binding.ivTileSkinsIcon)
+            binding.tvTileSkinsTitle.setTextColor(peachInk)
+            binding.tvTileSkinsSub.setTextColor(peachInk)
+            binding.tvTileSkinsSub.alpha = 0.74f
+
+            binding.tileDowntime.setBackgroundResource(R.drawable.bg_clay_tile_butter)
+            PearlSoftClayStyler.applySoftShadow(binding.tileDowntime, 6f)
+            PearlSoftClayStyler.styleModesIconBubble(activity, binding.ivTileDowntimeIcon)
+            binding.tvTileDowntimeTitle.setTextColor(butterInk)
+            binding.tvTileDowntimeSub.setTextColor(butterInk)
+            binding.tvTileDowntimeSub.alpha = 0.74f
+        } else {
+            val ink = ContextCompat.getColor(activity, R.color.pearl_ink)
+            val faint = ContextCompat.getColor(activity, R.color.pearl_ink_faint)
+            val tealInk = ContextCompat.getColor(activity, R.color.pearl_teal_ink)
+
+            binding.tileStrictMode.setBackgroundResource(R.drawable.bg_pearl_tile_teal)
+            binding.tvTileStrictTitle.setTextColor(tealInk)
+            binding.tvTileStrictSub.setTextColor(tealInk)
+            binding.tvTileStrictSub.alpha = 0.78f
+
+            binding.tileGuardian.setBackgroundResource(R.drawable.bg_pearl_tile)
+            binding.tvTileGuardianTitle.setTextColor(ink)
+            binding.tvTileGuardianSub.setTextColor(faint)
+            binding.tvTileGuardianSub.alpha = 1f
+
+            binding.tileSkins.setBackgroundResource(R.drawable.bg_pearl_tile)
+            binding.tvTileSkinsTitle.setTextColor(ink)
+            binding.tvTileSkinsSub.setTextColor(faint)
+            binding.tvTileSkinsSub.alpha = 1f
+
+            binding.tileDowntime.setBackgroundResource(R.drawable.bg_pearl_tile)
+            binding.tvTileDowntimeTitle.setTextColor(ink)
+            binding.tvTileDowntimeSub.setTextColor(faint)
+            binding.tvTileDowntimeSub.alpha = 1f
         }
     }
 
@@ -632,19 +1158,25 @@ class PearlMainController(
         if (clamped == selectedSkinIndex) return
 
         skinBounceRunnable?.let { binding.skinCurtainPreview.removeCallbacks(it) }
-        val fromGlow = currentGlowColor
+        val fromColor = if (isSoftClay) currentClayColor else currentGlowColor
         val targetSkin = PearlSkinsCatalog.ALL_SKINS[clamped]
+        val toColor = if (isSoftClay) targetSkin.clayStageColor else targetSkin.glowColor
         selectedSkinIndex = clamped
 
-        // Smoothly cross-fade card aura
+        // Smoothly cross-fade card aura or pastel clay stage
         glowAnimator?.cancel()
         glowAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 380L
             interpolator = soothingEase
             addUpdateListener { anim ->
-                val blended = ColorUtils.blendARGB(fromGlow, targetSkin.glowColor, anim.animatedValue as Float)
-                currentGlowColor = blended
-                binding.skinGlowCard.background = PearlSkinsCatalog.createGlowCardDrawable(activity, blended)
+                val blended = ColorUtils.blendARGB(fromColor, toColor, anim.animatedValue as Float)
+                if (isSoftClay) {
+                    currentClayColor = blended
+                    binding.skinGlowCard.background = PearlSkinsCatalog.createClayStageDrawable(activity, blended)
+                } else {
+                    currentGlowColor = blended
+                    binding.skinGlowCard.background = PearlSkinsCatalog.createGlowCardDrawable(activity, blended)
+                }
             }
             start()
         }
@@ -694,7 +1226,7 @@ class PearlMainController(
             .setDuration(100L)
             .withEndAction {
                 if (selectedSkinIndex != clamped) return@withEndAction
-                binding.tvSkinNameMonospace.text = targetSkin.displayName.uppercase()
+                binding.tvSkinNameMonospace.text = if (isSoftClay) targetSkin.displayName else targetSkin.displayName.uppercase()
                 binding.tvSkinNameMonospace.translationX = dirSign * 18f * d
                 binding.tvSkinNameMonospace.animate()
                     .translationX(0f)
@@ -734,23 +1266,43 @@ class PearlMainController(
         when {
             equipped -> {
                 binding.tvSkinBadge.text = "Equipped"
-                binding.tvSkinBadge.setBackgroundResource(R.drawable.bg_pearl_pill_ok)
-                binding.tvSkinBadge.setTextColor(ContextCompat.getColor(activity, R.color.pearl_ok_ink))
+                if (isSoftClay) {
+                    binding.tvSkinBadge.setBackgroundResource(R.drawable.bg_clay_pill_mint)
+                    binding.tvSkinBadge.setTextColor(ContextCompat.getColor(activity, R.color.clay_mint_ink))
+                } else {
+                    binding.tvSkinBadge.setBackgroundResource(R.drawable.bg_pearl_pill_ok)
+                    binding.tvSkinBadge.setTextColor(ContextCompat.getColor(activity, R.color.pearl_ok_ink))
+                }
             }
             onLoan -> {
                 binding.tvSkinBadge.text = "Streak loan"
-                binding.tvSkinBadge.setBackgroundResource(R.drawable.bg_pearl_pill_ok)
-                binding.tvSkinBadge.setTextColor(ContextCompat.getColor(activity, R.color.pearl_ok_ink))
+                if (isSoftClay) {
+                    binding.tvSkinBadge.setBackgroundResource(R.drawable.bg_clay_pill_mint)
+                    binding.tvSkinBadge.setTextColor(ContextCompat.getColor(activity, R.color.clay_mint_ink))
+                } else {
+                    binding.tvSkinBadge.setBackgroundResource(R.drawable.bg_pearl_pill_ok)
+                    binding.tvSkinBadge.setTextColor(ContextCompat.getColor(activity, R.color.pearl_ok_ink))
+                }
             }
             unlocked -> {
                 binding.tvSkinBadge.text = "Free"
-                binding.tvSkinBadge.setBackgroundResource(R.drawable.bg_pearl_pill_ok)
-                binding.tvSkinBadge.setTextColor(ContextCompat.getColor(activity, R.color.pearl_ok_ink))
+                if (isSoftClay) {
+                    binding.tvSkinBadge.setBackgroundResource(R.drawable.bg_clay_pill_mint)
+                    binding.tvSkinBadge.setTextColor(ContextCompat.getColor(activity, R.color.clay_mint_ink))
+                } else {
+                    binding.tvSkinBadge.setBackgroundResource(R.drawable.bg_pearl_pill_ok)
+                    binding.tvSkinBadge.setTextColor(ContextCompat.getColor(activity, R.color.pearl_ok_ink))
+                }
             }
             else -> {
                 binding.tvSkinBadge.text = "Locked"
-                binding.tvSkinBadge.setBackgroundResource(R.drawable.bg_pearl_pill_warn)
-                binding.tvSkinBadge.setTextColor(ContextCompat.getColor(activity, R.color.pearl_warn_ink))
+                if (isSoftClay) {
+                    binding.tvSkinBadge.setBackgroundResource(R.drawable.bg_clay_pill_warn)
+                    binding.tvSkinBadge.setTextColor(ContextCompat.getColor(activity, R.color.clay_butter_ink))
+                } else {
+                    binding.tvSkinBadge.setBackgroundResource(R.drawable.bg_pearl_pill_warn)
+                    binding.tvSkinBadge.setTextColor(ContextCompat.getColor(activity, R.color.pearl_warn_ink))
+                }
             }
         }
 
@@ -769,11 +1321,17 @@ class PearlMainController(
     fun refreshSkinsView(updateWheel: Boolean = true) {
         val skin = PearlSkinsCatalog.ALL_SKINS[selectedSkinIndex]
         glowAnimator?.cancel()
-        currentGlowColor = skin.glowColor
-        binding.skinGlowCard.background = PearlSkinsCatalog.createGlowCardDrawable(activity, skin.glowColor)
+        if (isSoftClay) {
+            currentClayColor = skin.clayStageColor
+            binding.skinGlowCard.background = PearlSkinsCatalog.createClayStageDrawable(activity, skin.clayStageColor)
+            PearlSoftClayStyler.applySoftShadow(binding.skinGlowCard, 6f)
+        } else {
+            currentGlowColor = skin.glowColor
+            binding.skinGlowCard.background = PearlSkinsCatalog.createGlowCardDrawable(activity, skin.glowColor)
+        }
         binding.skinCurtainPreview.applyTheme(skin.themeKey)
         binding.skinCurtainPreview.setDropPercentage(0.42f, animate = false)
-        binding.tvSkinNameMonospace.text = skin.displayName.uppercase()
+        binding.tvSkinNameMonospace.text = if (isSoftClay) skin.displayName else skin.displayName.uppercase()
         binding.tvSkinTagline.text = skin.tagline
         refreshSkinsMetaOnly(updateWheel = updateWheel)
     }
@@ -783,8 +1341,8 @@ class PearlMainController(
         val grid = binding.gridAllSkins
         grid.removeAllViews()
         val equippedTheme = dm.kittyTheme
-        val ink = ContextCompat.getColor(activity, R.color.pearl_ink)
-        val faint = ContextCompat.getColor(activity, R.color.pearl_ink_faint)
+        val ink = ContextCompat.getColor(activity, if (isSoftClay) R.color.clay_ink else R.color.pearl_ink)
+        val faint = ContextCompat.getColor(activity, if (isSoftClay) R.color.clay_ink_soft else R.color.pearl_ink_faint)
 
         PearlSkinsCatalog.ALL_SKINS.forEachIndexed { idx, skin ->
             val isSelected = idx == selectedSkinIndex
@@ -794,7 +1352,12 @@ class PearlMainController(
             val tile = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = android.view.Gravity.CENTER_HORIZONTAL
-                setBackgroundResource(if (isSelected) R.drawable.bg_pearl_skin_tile_sel else R.drawable.bg_pearl_skin_tile)
+                if (isSoftClay) {
+                    background = PearlSkinsCatalog.createClaySkinTileDrawable(activity, skin.clayTileColor, isSelected)
+                    PearlSoftClayStyler.applySoftShadow(this, 2f)
+                } else {
+                    setBackgroundResource(if (isSelected) R.drawable.bg_pearl_skin_tile_sel else R.drawable.bg_pearl_skin_tile)
+                }
                 val pad = (10f * d).toInt()
                 setPadding(pad, pad, pad, pad)
                 alpha = if (isUnlocked) 1f else 0.72f
@@ -834,11 +1397,11 @@ class PearlMainController(
                 val badge = ImageView(activity).apply {
                     val bSize = (16f * d).toInt()
                     layoutParams = android.widget.FrameLayout.LayoutParams(bSize, bSize, android.view.Gravity.TOP or android.view.Gravity.END)
-                    setBackgroundResource(R.drawable.bg_pearl_icon_circle)
+                    setBackgroundResource(if (isSoftClay) R.drawable.bg_clay_circle_btn else R.drawable.bg_pearl_icon_circle)
                     val p = (3f * d).toInt()
                     setPadding(p, p, p, p)
                     setImageResource(if (isEquipped) R.drawable.ic_pearl_check else R.drawable.ic_pearl_lock)
-                    imageTintList = ContextCompat.getColorStateList(activity, R.color.pearl_ink)
+                    imageTintList = ContextCompat.getColorStateList(activity, if (isSoftClay) R.color.clay_ink else R.color.pearl_ink)
                 }
                 frame.addView(badge)
             }
@@ -850,8 +1413,8 @@ class PearlMainController(
                 text = skin.displayName
                 textSize = 12f
                 setTextColor(ink)
-                typeface = ResourcesCompat.getFont(activity, R.font.nunito)
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                typeface = ResourcesCompat.getFont(activity, if (isSoftClay) R.font.figtree_semibold else R.font.nunito)
+                if (!isSoftClay) setTypeface(typeface, android.graphics.Typeface.BOLD)
                 maxLines = 1
             }
 
@@ -866,7 +1429,7 @@ class PearlMainController(
                 }
                 textSize = 10.5f
                 setTextColor(faint)
-                typeface = ResourcesCompat.getFont(activity, R.font.nunito)
+                typeface = ResourcesCompat.getFont(activity, if (isSoftClay) R.font.figtree_regular else R.font.nunito)
             }
 
             tile.addView(frame)
@@ -905,11 +1468,13 @@ class PearlMainController(
         val content = inflater.inflate(layoutRes, binding.subPageContent, false)
         binding.subPageContent.addView(content)
 
+        val childShort = host.getLastGuardianLinks().firstOrNull { it.isPaired }
+            ?.childDeviceName?.split(" ")?.firstOrNull()?.ifEmpty { "Child" } ?: "Child"
         binding.tvSubPageTitle.text = when (page) {
             SubPage.REEL_LIMIT -> "Reel limit"
-            SubPage.APPS_WATCHED -> "Apps watched"
+            SubPage.APPS_WATCHED -> if (appsWatchedForChild) "$childShort apps" else "Apps watched"
             SubPage.APP_DETAIL -> ScrollDataManager.APP_NAMES[appPkg] ?: "App settings"
-            SubPage.THEME -> "Theme"
+            SubPage.THEME -> "Themes"
             SubPage.HISTORY -> "History"
             SubPage.HOW_IT_WORKS -> "How it works"
         }
@@ -921,6 +1486,14 @@ class PearlMainController(
             SubPage.THEME -> bindThemePage(content)
             SubPage.HISTORY -> bindHistoryPage(content)
             SubPage.HOW_IT_WORKS -> bindHowItWorksPage(content)
+        }
+        if (isSoftClay) {
+            if (page == SubPage.APPS_WATCHED) {
+                binding.layerSubPage.setBackgroundColor(0xFFE8EEF4.toInt())
+            } else {
+                binding.layerSubPage.setBackgroundResource(R.drawable.bg_clay_page)
+            }
+            PearlSoftClayStyler.styleInflatedSubPage(activity, content)
         }
 
         if (binding.layerSubPage.visibility != View.VISIBLE) {
@@ -940,6 +1513,8 @@ class PearlMainController(
         }
         currentSubPage = null
         currentAppPkg = null
+        appsWatchedForChild = false
+        pendingChildRulesOverride = null
         val w = binding.pearlRoot.width.toFloat().takeIf { it > 0 } ?: 1080f
         binding.layerSubPage.animate().translationX(w).setDuration(300L).setInterpolator(ease)
             .withEndAction {
@@ -1033,13 +1608,69 @@ class PearlMainController(
             ScrollDataManager.PKG_BROWSERS to "Short-video URLs"
         )
 
-        for (pkg in ScrollDataManager.MONITORED_APPS) {
-            val row = inflater.inflate(R.layout.pearl_item_app_row, list, false)
+        val paired = if (appsWatchedForChild) host.getLastGuardianLinks().firstOrNull { it.isPaired } else null
+        val childRules = if (appsWatchedForChild) {
+            pendingChildRulesOverride ?: dm.parseAppRules(paired?.appLimits ?: "")
+        } else null
+
+        fun isRowMonitored(pkg: String): Boolean =
+            if (childRules != null) childRules[pkg]?.isEnabled != false else dm.isPackageMonitored(pkg)
+
+        fun toggleChildApp(pkg: String, appName: String, turnOn: Boolean) {
+            val rules = (childRules ?: dm.parseAppRules("")).toMutableMap()
+            val current = rules[pkg] ?: dm.getDefaultAppRule(pkg)
+            // Keep child enforcement strictly under the single shared daily reel limit (no per-app limit modes).
+            rules[pkg] = current.copy(isEnabled = turnOn, mode = ScrollDataManager.AppRule.MODE_REELS)
+            pendingChildRulesOverride = rules
+            bindAppsWatchedPage(root)
+            refreshModesTiles()
+            if (paired == null) {
+                Toast.makeText(activity, "$appName ${if (turnOn) "watched" else "paused"} (preview).", Toast.LENGTH_SHORT).show()
+                return
+            }
+            val merged = ScrollDataManager.mergeGuardianMeta(
+                baseRulesJson = dm.serializeAppRules(rules),
+                existingRemoteJson = paired.appLimits,
+                holidayPass = pendingHolidayOverride ?: paired.isReelsAllowed,
+                pinHash = dm.guardianPinHash.ifEmpty { null },
+                pinSalt = dm.guardianPinSalt.ifEmpty { null }
+            )
+            GuardianLinkManager.pushChildAppLimits(
+                code = paired.code,
+                appLimitsJson = merged,
+                onSuccess = {
+                    pendingChildRulesOverride = null
+                    Toast.makeText(
+                        activity,
+                        "$appName ${if (turnOn) "watched" else "off"} on ${paired.childDeviceName.ifEmpty { "child phone" }}.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                },
+                onError = { msg ->
+                    pendingChildRulesOverride = null
+                    bindAppsWatchedPage(root)
+                    refreshModesTiles()
+                    Toast.makeText(activity, msg, Toast.LENGTH_LONG).show()
+                }
+            )
+        }
+
+        fun bindRow(row: View, pkg: String) {
             val appName = ScrollDataManager.APP_NAMES.getValue(pkg)
-            val rule = dm.getAppRule(pkg)
+            val monitored = isRowMonitored(pkg)
             row.findViewById<TextView>(R.id.tvAppBadge).text = badges[pkg] ?: appName.take(2).uppercase()
             row.findViewById<TextView>(R.id.tvAppRowTitle).text = appName
 
+            if (appsWatchedForChild) {
+                row.findViewById<TextView>(R.id.tvAppRowSub).text = if (monitored) "Counts toward daily limit" else "Not watched"
+                val toggle = row.findViewById<PearlToggleView>(R.id.toggleAppRow)
+                toggle.setChecked(monitored, animate = false)
+                toggle.onCheckedChangeListener = { checked -> toggleChildApp(pkg, appName, checked) }
+                row.setOnClickListener { toggleChildApp(pkg, appName, !monitored) }
+                return
+            }
+
+            val rule = dm.getAppRule(pkg)
             val modeText = if (rule.mode == ScrollDataManager.AppRule.MODE_TIME) {
                 "${rule.timeLimitMinutes} min/day"
             } else {
@@ -1052,7 +1683,7 @@ class PearlMainController(
             row.findViewById<TextView>(R.id.tvAppRowSub).text = "$modeText$schedText$pendingText"
 
             val toggle = row.findViewById<PearlToggleView>(R.id.toggleAppRow)
-            toggle.setChecked(dm.isPackageMonitored(pkg), animate = false)
+            toggle.setChecked(monitored, animate = false)
             toggle.onCheckedChangeListener = { checked ->
                 host.toggleAppMonitored(pkg, appName, checked) {
                     bindAppsWatchedPage(root)
@@ -1061,6 +1692,74 @@ class PearlMainController(
             row.setOnClickListener {
                 openSubPage(SubPage.APP_DETAIL, pkg)
             }
+        }
+
+        if (isSoftClay) {
+            val d = activity.resources.displayMetrics.density
+            val (watching, paused) = ScrollDataManager.MONITORED_APPS.partition { isRowMonitored(it) }
+            val rippleRes = TypedValue().also {
+                activity.theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true)
+            }.resourceId
+
+            val groups = listOf(
+                "WATCHING (${watching.size})" to watching,
+                "PAUSED (${paused.size})" to paused
+            ).filter { it.second.isNotEmpty() }
+
+            groups.forEachIndexed { groupIdx, (headerText, pkgs) ->
+                val header = TextView(activity).apply {
+                    text = headerText
+                    textSize = 11f
+                    letterSpacing = 0.06f
+                    setTextColor(0xFF8490A1.toInt())
+                    typeface = ResourcesCompat.getFont(activity, R.font.figtree_semibold)
+                    setPadding((6f * d).toInt(), if (groupIdx == 0) 0 else (14f * d).toInt(), 0, (6f * d).toInt())
+                }
+                list.addView(header)
+
+                val cardGroup = LinearLayout(activity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setBackgroundResource(R.drawable.bg_clay_white_group)
+                    clipToOutline = true
+                    PearlSoftClayStyler.applySoftShadow(this, 3f)
+                }
+
+                pkgs.forEachIndexed { rowIdx, pkg ->
+                    val row = inflater.inflate(R.layout.pearl_item_app_row, cardGroup, false)
+                    (row.layoutParams as? LinearLayout.LayoutParams)?.bottomMargin = 0
+                    if (rippleRes != 0) row.setBackgroundResource(rippleRes) else row.background = null
+                    bindRow(row, pkg)
+
+                    val watched = groupIdx == 0 && watching.isNotEmpty() && pkg in watching
+                    row.findViewById<TextView>(R.id.tvAppBadge).apply {
+                        setBackgroundResource(if (watched) R.drawable.bg_clay_app_badge_on else R.drawable.bg_clay_app_badge_off)
+                        setTextColor(if (watched) 0xFF1D222B.toInt() else 0xFF8490A1.toInt())
+                    }
+                    row.findViewById<TextView>(R.id.tvAppRowTitle)
+                        .setTextColor(if (watched) 0xFF1D222B.toInt() else 0xFF5A6676.toInt())
+                    row.findViewById<TextView>(R.id.tvAppRowSub).setTextColor(0xFF7C8899.toInt())
+                    PearlSoftClayStyler.applyTypography(activity, row)
+                    cardGroup.addView(row)
+
+                    if (rowIdx < pkgs.size - 1) {
+                        val divider = View(activity).apply {
+                            setBackgroundColor(0xFFEDF1F6.toInt())
+                            layoutParams = LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                (1f * d).toInt().coerceAtLeast(1)
+                            ).apply { marginStart = (62f * d).toInt() }
+                        }
+                        cardGroup.addView(divider)
+                    }
+                }
+                list.addView(cardGroup)
+            }
+            return
+        }
+
+        for (pkg in ScrollDataManager.MONITORED_APPS) {
+            val row = inflater.inflate(R.layout.pearl_item_app_row, list, false)
+            bindRow(row, pkg)
             list.addView(row)
         }
     }
@@ -1234,35 +1933,93 @@ class PearlMainController(
     private fun bindThemePage(root: View) {
         val raw = dm.getStoredUiThemeRaw()
         val selected = when (raw) {
+            null, ScrollDataManager.UI_THEME_SOFT_CLAY -> "soft_clay"
             ScrollDataManager.UI_THEME_CALM_LIGHT, ScrollDataManager.UI_THEME_LIGHT -> "light"
             ScrollDataManager.UI_THEME_CALM_DARK, ScrollDataManager.UI_THEME_DARK, ScrollDataManager.UI_THEME_PIXEL -> "dark"
             else -> "system"
         }
 
+        val optSoftClay = root.findViewById<View>(R.id.themeOptSoftClay)
         val optLight = root.findViewById<View>(R.id.themeOptLight)
         val optDark = root.findViewById<View>(R.id.themeOptDark)
         val optSys = root.findViewById<View>(R.id.themeOptSystem)
-        val chkLight = root.findViewById<View>(R.id.ivThemeCheckLight)
-        val chkDark = root.findViewById<View>(R.id.ivThemeCheckDark)
-        val chkSys = root.findViewById<View>(R.id.ivThemeCheckSystem)
+        val chkSoftClay = root.findViewById<ImageView>(R.id.ivThemeCheckSoftClay)
+        val chkLight = root.findViewById<ImageView>(R.id.ivThemeCheckLight)
+        val chkDark = root.findViewById<ImageView>(R.id.ivThemeCheckDark)
+        val chkSys = root.findViewById<ImageView>(R.id.ivThemeCheckSystem)
 
-        val ink = ContextCompat.getColor(activity, R.color.pearl_ink)
-        val faint = ContextCompat.getColor(activity, R.color.pearl_ink_faint)
-        val limeInk = ContextCompat.getColor(activity, R.color.pearl_lime_ink)
+        if (isSoftClay) {
+            val cyanInk = ContextCompat.getColor(activity, R.color.clay_cyan_ink)
+            val ink = ContextCompat.getColor(activity, R.color.clay_ink)
+            val faint = ContextCompat.getColor(activity, R.color.clay_ink_faint)
+            val lavInk = ContextCompat.getColor(activity, R.color.clay_lav_ink)
+            val d = activity.resources.displayMetrics.density
 
-        fun styleRow(row: View, check: View, titleId: Int, subId: Int, active: Boolean) {
-            row.setBackgroundResource(if (active) R.drawable.bg_pearl_tile_lime else R.drawable.bg_pearl_tile)
-            check.visibility = if (active) View.VISIBLE else View.GONE
-            row.findViewById<TextView>(titleId).setTextColor(if (active) limeInk else ink)
-            val sub = row.findViewById<TextView>(subId)
-            sub.setTextColor(if (active) limeInk else faint)
-            sub.alpha = if (active) 0.72f else 1f
+            // 1. Soft Clay (Cyan preview pillow)
+            optSoftClay.setBackgroundResource(R.drawable.bg_clay_tile_cyan)
+            PearlSoftClayStyler.applySoftShadow(optSoftClay, 5f)
+            PearlSoftClayStyler.styleModesIconBubble(activity, root.findViewById(R.id.ivThemeIconSoftClay))
+            root.findViewById<TextView>(R.id.tvThemeSoftClayTitle).setTextColor(cyanInk)
+            root.findViewById<TextView>(R.id.tvThemeSoftClaySub).apply { setTextColor(cyanInk); alpha = 0.76f }
+            chkSoftClay.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(ContextCompat.getColor(activity, R.color.clay_cyan_accent))
+            }
+            chkSoftClay.visibility = if (selected == "soft_clay") View.VISIBLE else View.GONE
+
+            // 2. Pearl Light (Porcelain preview)
+            optLight.setBackgroundResource(R.drawable.bg_clay_card)
+            PearlSoftClayStyler.applySoftShadow(optLight, 4f)
+            PearlSoftClayStyler.styleModesIconBubble(activity, root.findViewById(R.id.ivThemeIconLight))
+            root.findViewById<TextView>(R.id.tvThemeLightTitle).setTextColor(ink)
+            root.findViewById<TextView>(R.id.tvThemeLightSub).setTextColor(faint)
+            chkLight.visibility = if (selected == "light") View.VISIBLE else View.GONE
+
+            // 3. Pearl Dark (Dark charcoal preview)
+            optDark.background = GradientDrawable().apply {
+                setColor(Color.parseColor("#26252C"))
+                cornerRadius = 24f * d
+            }
+            PearlSoftClayStyler.applySoftShadow(optDark, 4f)
+            root.findViewById<ImageView>(R.id.ivThemeIconDark).apply {
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor("#35343D"))
+                    cornerRadius = 12f * d
+                }
+                imageTintList = ContextCompat.getColorStateList(activity, android.R.color.white)
+            }
+            root.findViewById<TextView>(R.id.tvThemeDarkTitle).setTextColor(Color.parseColor("#F5F4F0"))
+            root.findViewById<TextView>(R.id.tvThemeDarkSub).setTextColor(Color.parseColor("#ABA9B6"))
+            chkDark.visibility = if (selected == "dark") View.VISIBLE else View.GONE
+
+            // 4. Match phone (Lavender clay pillow)
+            optSys.setBackgroundResource(R.drawable.bg_clay_tile_lav)
+            PearlSoftClayStyler.applySoftShadow(optSys, 4f)
+            PearlSoftClayStyler.styleModesIconBubble(activity, root.findViewById(R.id.ivThemeIconSystem))
+            root.findViewById<TextView>(R.id.tvThemeSystemTitle).setTextColor(lavInk)
+            root.findViewById<TextView>(R.id.tvThemeSystemSub).apply { setTextColor(lavInk); alpha = 0.74f }
+            chkSys.visibility = if (selected == "system") View.VISIBLE else View.GONE
+        } else {
+            val ink = ContextCompat.getColor(activity, R.color.pearl_ink)
+            val faint = ContextCompat.getColor(activity, R.color.pearl_ink_faint)
+            val limeInk = ContextCompat.getColor(activity, R.color.pearl_lime_ink)
+
+            fun styleRow(row: View, check: View, titleId: Int, subId: Int, active: Boolean) {
+                row.setBackgroundResource(if (active) R.drawable.bg_pearl_tile_lime else R.drawable.bg_pearl_tile)
+                check.visibility = if (active) View.VISIBLE else View.GONE
+                row.findViewById<TextView>(titleId).setTextColor(if (active) limeInk else ink)
+                val sub = row.findViewById<TextView>(subId)
+                sub.setTextColor(if (active) limeInk else faint)
+                sub.alpha = if (active) 0.72f else 1f
+            }
+
+            styleRow(optSoftClay, chkSoftClay, R.id.tvThemeSoftClayTitle, R.id.tvThemeSoftClaySub, selected == "soft_clay")
+            styleRow(optLight, chkLight, R.id.tvThemeLightTitle, R.id.tvThemeLightSub, selected == "light")
+            styleRow(optDark, chkDark, R.id.tvThemeDarkTitle, R.id.tvThemeDarkSub, selected == "dark")
+            styleRow(optSys, chkSys, R.id.tvThemeSystemTitle, R.id.tvThemeSystemSub, selected == "system")
         }
 
-        styleRow(optLight, chkLight, R.id.tvThemeLightTitle, R.id.tvThemeLightSub, selected == "light")
-        styleRow(optDark, chkDark, R.id.tvThemeDarkTitle, R.id.tvThemeDarkSub, selected == "dark")
-        styleRow(optSys, chkSys, R.id.tvThemeSystemTitle, R.id.tvThemeSystemSub, selected == "system")
-
+        optSoftClay.setOnClickListener { host.applyThemeChange(ScrollDataManager.UI_THEME_SOFT_CLAY) }
         optLight.setOnClickListener { host.applyThemeChange(ScrollDataManager.UI_THEME_CALM_LIGHT) }
         optDark.setOnClickListener { host.applyThemeChange(ScrollDataManager.UI_THEME_CALM_DARK) }
         optSys.setOnClickListener { host.applyThemeChange(ScrollDataManager.UI_THEME_CALM) }
@@ -1279,6 +2036,9 @@ class PearlMainController(
 
         val days = dm.currentStreak
         tvStreak.text = if (days == 1) "1 day" else "$days days"
+        if (isSoftClay) {
+            tvStreak.setTextColor(ContextCompat.getColor(activity, R.color.clay_mint_ink))
+        }
         cardStreak.setOnClickListener { host.showStreakDialog() }
 
         val allHistory = dm.getDailyHistory(30)
@@ -1297,17 +2057,18 @@ class PearlMainController(
         }
 
         fun showRange(month: Boolean) {
-            val activeText = ContextCompat.getColor(activity, R.color.pearl_btn_text)
-            val idleText = ContextCompat.getColor(activity, R.color.pearl_ink)
+            val activeBg = if (isSoftClay) R.drawable.bg_clay_btn_primary else R.drawable.bg_pearl_seg_active
+            val activeText = if (isSoftClay) Color.WHITE else ContextCompat.getColor(activity, R.color.pearl_btn_text)
+            val idleText = ContextCompat.getColor(activity, if (isSoftClay) R.color.clay_ink else R.color.pearl_ink)
             if (!month) {
-                tabWeek.setBackgroundResource(R.drawable.bg_pearl_seg_active)
+                tabWeek.setBackgroundResource(activeBg)
                 tabWeek.setTextColor(activeText)
                 tabMonth.background = null
                 tabMonth.setTextColor(idleText)
                 val week = PearlChartHelper.buildWeekSlots(dm.getDailyHistory(7), dm.effectiveDailyLimit)
                 chart.setSlots(week, selectToday = true)
             } else {
-                tabMonth.setBackgroundResource(R.drawable.bg_pearl_seg_active)
+                tabMonth.setBackgroundResource(activeBg)
                 tabMonth.setTextColor(activeText)
                 tabWeek.background = null
                 tabWeek.setTextColor(idleText)
@@ -1393,7 +2154,73 @@ class PearlMainController(
         binding.layerSheetScrim.setOnClickListener { closeSheet() }
     }
 
+    private fun cancelPermissionsAnimators() {
+        permissionsBlurAnimator?.cancel()
+        permissionsBlurAnimator = null
+        activePermissionAnimators.toList().forEach { it.cancel() }
+        activePermissionAnimators.clear()
+    }
+
+    private fun computePermissionsShieldAnchor(): Triple<Int, Int, Float> {
+        val d = activity.resources.displayMetrics.density
+        val container = binding.layerSheetContainer
+        val cw = container.width.takeIf { it > 0 } ?: binding.pearlRoot.width.takeIf { it > 0 } ?: 1080
+        val shield = binding.badgeHeaderStatus
+        val shieldVisible = !isModesOpen &&
+            binding.homeMorphContainer.let { !it.guardianModeEnabled || !it.showingGuardianHome } &&
+            shield.width > 0 && shield.height > 0 && container.width > 0
+        if (shieldVisible) {
+            val containerLoc = IntArray(2)
+            val shieldLoc = IntArray(2)
+            container.getLocationInWindow(containerLoc)
+            shield.getLocationInWindow(shieldLoc)
+            val cx = (shieldLoc[0] - containerLoc[0] + shield.width / 2).coerceIn(0, cw)
+            val ch = container.height.takeIf { it > 0 } ?: cw
+            val cy = (shieldLoc[1] - containerLoc[1] + shield.height / 2).coerceIn(0, ch)
+            return Triple(cx, cy, shield.width * 0.5f)
+        }
+        val fallbackX = (cw - 39f * d).toInt().coerceAtLeast(0)
+        val fallbackY = (31f * d).toInt()
+        return Triple(fallbackX, fallbackY, 17f * d)
+    }
+
+    private fun animateBackdropBlur(fromRadius: Float, toRadius: Float, durationMs: Long, clearAtEnd: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        permissionsBlurAnimator?.cancel()
+        var lastQuantized = -1f
+        permissionsBlurAnimator = ValueAnimator.ofFloat(fromRadius, toRadius).apply {
+            duration = durationMs
+            interpolator = if (toRadius > fromRadius) permissionsOpenEase else permissionsCloseEase
+            addUpdateListener { anim ->
+                val radius = anim.animatedValue as Float
+                val q = (radius.toInt() / 2) * 2f
+                if (q != lastQuantized) {
+                    lastQuantized = q
+                    if (q <= 0.5f) {
+                        binding.pearlContentBackdrop.setRenderEffect(null)
+                    } else {
+                        binding.pearlContentBackdrop.setRenderEffect(
+                            RenderEffect.createBlurEffect(q, q, Shader.TileMode.CLAMP)
+                        )
+                    }
+                }
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    if (clearAtEnd && activeSheetType == null) {
+                        binding.pearlContentBackdrop.setRenderEffect(null)
+                    }
+                }
+            })
+            start()
+        }
+    }
+
     private fun openSheet(type: SheetType) {
+        cancelPermissionsAnimators()
+        binding.layerSheetScrim.animate().cancel()
+        activeSheetView?.animate()?.cancel()
+
         activeSheetType = type
         binding.layerSheetContainer.removeAllViews()
         val layoutRes = when (type) {
@@ -1413,30 +2240,84 @@ class PearlMainController(
             SheetType.DOWNTIME -> bindDowntimeSheet(view)
             SheetType.PERMISSIONS -> bindPermissionsPopup(view)
         }
+        if (isSoftClay) {
+            PearlSoftClayStyler.styleInflatedSheet(activity, view)
+        }
 
-        binding.layerSheetScrim.setBackgroundColor(
-            if (type == SheetType.PERMISSIONS) Color.parseColor("#4D000000") else Color.parseColor("#6B000000")
-        )
+        if (type == SheetType.PERMISSIONS) {
+            binding.layerSheetScrim.setBackgroundColor(Color.parseColor("#4D000000"))
+            binding.layerSheetScrim.visibility = View.VISIBLE
+            binding.layerSheetScrim.alpha = 1f
+            binding.layerSheetContainer.visibility = View.VISIBLE
+            view.alpha = 0f
+
+            view.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    if (view.viewTreeObserver.isAlive) {
+                        view.viewTreeObserver.removeOnPreDrawListener(this)
+                    }
+                    if (activeSheetType != SheetType.PERMISSIONS || activeSheetView !== view) {
+                        return true
+                    }
+                    val cw = binding.layerSheetContainer.width.coerceAtLeast(1)
+                    val ch = binding.layerSheetContainer.height.coerceAtLeast(1)
+                    val (ax, ay, startR) = computePermissionsShieldAnchor()
+                    permissionsAnchorX = ax
+                    permissionsAnchorY = ay
+                    permissionsStartRadius = startR
+
+                    val maxR = hypot(
+                        maxOf(ax, cw - ax).toDouble(),
+                        maxOf(ay, ch - ay).toDouble()
+                    ).toFloat().coerceAtLeast(startR + 1f)
+
+                    if (binding.layerSheetScrim.isAttachedToWindow &&
+                        binding.layerSheetScrim.width > 0 && binding.layerSheetScrim.height > 0
+                    ) {
+                        val scrimReveal = ViewAnimationUtils.createCircularReveal(
+                            binding.layerSheetScrim, ax, ay, startR, maxR
+                        ).apply {
+                            duration = 420L
+                            interpolator = permissionsOpenEase
+                        }
+                        activePermissionAnimators.add(scrimReveal)
+                        scrimReveal.start()
+                    }
+
+                    view.pivotX = ax.toFloat()
+                    view.pivotY = ay.toFloat()
+                    view.scaleX = 0.06f
+                    view.scaleY = 0.10f
+                    view.alpha = 0f
+                    view.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .alpha(1f)
+                        .setDuration(440L)
+                        .setInterpolator(permissionsOpenEase)
+                        .start()
+
+                    animateBackdropBlur(0f, 28f, 360L, clearAtEnd = false)
+                    return true
+                }
+            })
+            return
+        }
+
+        binding.layerSheetScrim.setBackgroundColor(Color.parseColor("#6B000000"))
         binding.layerSheetScrim.visibility = View.VISIBLE
         binding.layerSheetScrim.alpha = 0f
         binding.layerSheetScrim.animate().alpha(1f).setDuration(240L).start()
 
-        if (type == SheetType.PERMISSIONS && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (type == SheetType.GUARDIAN && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             binding.pearlContentBackdrop.setRenderEffect(
-                RenderEffect.createBlurEffect(28f, 28f, Shader.TileMode.CLAMP)
+                RenderEffect.createBlurEffect(22f, 22f, Shader.TileMode.CLAMP)
             )
         }
 
         binding.layerSheetContainer.visibility = View.VISIBLE
-        if (type == SheetType.PERMISSIONS) {
-            view.alpha = 0f
-            view.scaleX = 0.94f
-            view.scaleY = 0.94f
-            view.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(260L).setInterpolator(ease).start()
-        } else {
-            view.translationY = 1200f
-            view.animate().translationY(0f).setDuration(340L).setInterpolator(ease).start()
-        }
+        view.translationY = 1200f
+        view.animate().translationY(0f).setDuration(340L).setInterpolator(ease).start()
     }
 
     private fun closeSheet() {
@@ -1444,6 +2325,62 @@ class PearlMainController(
         val view = activeSheetView
         activeSheetType = null
         activeSheetView = null
+        cancelPermissionsAnimators()
+        binding.layerSheetScrim.animate().cancel()
+        view?.animate()?.cancel()
+
+        if (type == SheetType.PERMISSIONS) {
+            animateBackdropBlur(28f, 0f, 260L, clearAtEnd = true)
+            if (view != null) {
+                val cw = binding.layerSheetContainer.width.coerceAtLeast(1)
+                val ch = binding.layerSheetContainer.height.coerceAtLeast(1)
+                val ax = permissionsAnchorX.coerceIn(0, cw)
+                val ay = permissionsAnchorY.coerceIn(0, ch)
+                val startR = permissionsStartRadius.coerceAtLeast(1f)
+                val maxR = hypot(
+                    maxOf(ax, cw - ax).toDouble(),
+                    maxOf(ay, ch - ay).toDouble()
+                ).toFloat().coerceAtLeast(startR + 1f)
+
+                if (binding.layerSheetScrim.isAttachedToWindow &&
+                    binding.layerSheetScrim.width > 0 && binding.layerSheetScrim.height > 0
+                ) {
+                    val scrimCollapse = ViewAnimationUtils.createCircularReveal(
+                        binding.layerSheetScrim, ax, ay, maxR, startR
+                    ).apply {
+                        duration = 300L
+                        interpolator = permissionsCloseEase
+                    }
+                    activePermissionAnimators.add(scrimCollapse)
+                    scrimCollapse.start()
+                }
+
+                view.pivotX = ax.toFloat()
+                view.pivotY = ay.toFloat()
+                view.animate()
+                    .scaleX(0.06f)
+                    .scaleY(0.10f)
+                    .alpha(0f)
+                    .setDuration(300L)
+                    .setInterpolator(permissionsCloseEase)
+                    .withEndAction {
+                        if (activeSheetType == null) {
+                            binding.layerSheetScrim.visibility = View.GONE
+                            binding.layerSheetContainer.visibility = View.GONE
+                            binding.layerSheetContainer.removeAllViews()
+                        }
+                    }.start()
+            } else {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    binding.pearlContentBackdrop.setRenderEffect(null)
+                }
+                binding.layerSheetScrim.visibility = View.GONE
+                binding.layerSheetContainer.visibility = View.GONE
+                binding.layerSheetContainer.removeAllViews()
+            }
+            return
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             binding.pearlContentBackdrop.setRenderEffect(null)
         }
@@ -1451,17 +2388,13 @@ class PearlMainController(
             if (activeSheetType == null) binding.layerSheetScrim.visibility = View.GONE
         }.start()
         if (view != null) {
-            val anim = if (type == SheetType.PERMISSIONS) {
-                view.animate().alpha(0f).scaleX(0.94f).scaleY(0.94f).setDuration(180L)
-            } else {
-                view.animate().translationY(1200f).setDuration(240L).setInterpolator(ease)
-            }
-            anim.withEndAction {
-                if (activeSheetType == null) {
-                    binding.layerSheetContainer.visibility = View.GONE
-                    binding.layerSheetContainer.removeAllViews()
-                }
-            }.start()
+            view.animate().translationY(1200f).setDuration(240L).setInterpolator(ease)
+                .withEndAction {
+                    if (activeSheetType == null) {
+                        binding.layerSheetContainer.visibility = View.GONE
+                        binding.layerSheetContainer.removeAllViews()
+                    }
+                }.start()
         } else {
             binding.layerSheetContainer.visibility = View.GONE
             binding.layerSheetContainer.removeAllViews()
@@ -1528,6 +2461,7 @@ class PearlMainController(
         val btnUpgrade = root.findViewById<View>(R.id.btnGuardianUpgradeChip)
         val cardChild = root.findViewById<View>(R.id.cardSheetGuardianChild)
         val tvChildName = root.findViewById<TextView>(R.id.tvSheetChildName)
+        val btnChildUnlink = root.findViewById<View>(R.id.btnSheetChildUnlink)
         val tvChildSummary = root.findViewById<TextView>(R.id.tvSheetChildSummary)
         val btnChildLimit = root.findViewById<View>(R.id.btnSheetChildLimit)
         val btnChildManage = root.findViewById<View>(R.id.btnSheetChildManage)
@@ -1543,8 +2477,9 @@ class PearlMainController(
 
         val rowChildActions = root.findViewById<View>(R.id.rowSheetChildActions)
         val btnTestAlert = root.findViewById<View>(R.id.btnSheetTestAlert)
-        val btnUnlinkChild = root.findViewById<View>(R.id.btnSheetUnlinkChild)
+        val btnUnlinkChild = root.findViewById<TextView>(R.id.btnSheetUnlinkChild)
         val btnResetToday = root.findViewById<View>(R.id.btnSheetResetToday)
+        val btnDebugPreview = root.findViewById<TextView>(R.id.btnSheetDebugGuardianPreview)
 
         val btnPrimary = root.findViewById<View>(R.id.btnSheetGuardianPrimary)
         val tvPrimary = root.findViewById<TextView>(R.id.tvSheetGuardianPrimary)
@@ -1600,12 +2535,30 @@ class PearlMainController(
 
         cardChild.visibility = View.GONE
         rowChildActions.visibility = View.GONE
+        btnTestAlert.visibility = View.VISIBLE
+        btnUnlinkChild.text = "Unlink"
+        btnDebugPreview.visibility = if (BuildConfig.DEBUG && !(isGuardian && paired != null)) View.VISIBLE else View.GONE
+        if (BuildConfig.DEBUG) {
+            btnDebugPreview.text = if (debugGuardianPreview) "Exit Guardian Home preview" else "Preview Guardian Home (Debug)"
+            btnDebugPreview.setOnClickListener {
+                debugGuardianPreview = !debugGuardianPreview
+                closeSheet()
+                if (debugGuardianPreview) {
+                    setModesOpen(false)
+                }
+                refreshHome()
+                if (debugGuardianPreview) {
+                    binding.homeMorphContainer.showGuardian(true, animate = false)
+                }
+            }
+        }
 
         when {
             isGuardian && paired != null -> {
                 cardChild.visibility = View.VISIBLE
                 val childCap = if (paired.dailyLimit > 0) paired.dailyLimit else 100
                 tvChildName.text = paired.childDeviceName.ifEmpty { "Child phone" }
+                btnChildUnlink.setOnClickListener { host.confirmUnlinkChildPhone(paired) }
                 tvChildSummary.text = "${paired.todayScrollCount} of $childCap reels today · ${if (paired.isOffline) "Offline" else "Active"}"
                 btnChildLimit.setOnClickListener {
                     host.showChangeLimitDialog { newLimit ->
@@ -1616,17 +2569,34 @@ class PearlMainController(
                         )
                     }
                 }
-                btnChildManage.setOnClickListener { host.showGuardianChildAppChooserDialog(paired) }
+                btnChildManage.setOnClickListener {
+                    closeSheet()
+                    appsWatchedForChild = true
+                    openSubPage(SubPage.APPS_WATCHED)
+                }
                 btnChildReset.setOnClickListener { host.confirmResetChildToday(paired) }
 
                 tvLinkTitle.text = "Pair another phone"
                 tvLinkSub.text = "Generate a new pairing code"
                 rowLink.setOnClickListener { host.showPairChildPhoneDialog() }
                 tvPrimary.text = "Manage child apps"
-                btnPrimary.setOnClickListener { host.showGuardianChildAppChooserDialog(paired) }
+                btnPrimary.setOnClickListener {
+                    closeSheet()
+                    appsWatchedForChild = true
+                    openSubPage(SubPage.APPS_WATCHED)
+                }
             }
             isGuardian -> {
                 val code = dm.guardianModeLinkCodes.firstOrNull().orEmpty()
+                rowChildActions.visibility = View.VISIBLE
+                btnTestAlert.visibility = View.GONE
+                btnUnlinkChild.text = "Cancel & switch role"
+                btnUnlinkChild.setOnClickListener {
+                    host.cancelPendingGuardianInvite {
+                        closeSheet()
+                        host.showGuardianRoleChooserDialog()
+                    }
+                }
                 tvLinkTitle.text = "Waiting for phone"
                 tvLinkSub.text = if (code.isNotEmpty()) "Code ${GuardianLinkManager.formatCode(code)}" else "Tap to show pairing code"
                 rowLink.setOnClickListener { host.showPairChildPhoneDialog() }
@@ -1647,8 +2617,8 @@ class PearlMainController(
                 tvLinkTitle.text = "Link a phone"
                 tvLinkSub.text = "Choose Guardian phone or Phone to protect"
                 rowLink.setOnClickListener { host.showGuardianRoleChooserDialog() }
-                tvPrimary.text = "Send invite"
-                btnPrimary.setOnClickListener { host.showPairChildPhoneDialog() }
+                tvPrimary.text = "Link a phone"
+                btnPrimary.setOnClickListener { host.showGuardianRoleChooserDialog() }
             }
         }
     }
@@ -1844,14 +2814,47 @@ class PearlMainController(
 
         val over = host.isOverlayGranted()
         val acc = host.isAccessibilityGranted()
-        val ink = ContextCompat.getColor(activity, R.color.pearl_ink)
-        val faint = ContextCompat.getColor(activity, R.color.pearl_ink_faint)
-        val limeInk = ContextCompat.getColor(activity, R.color.pearl_lime_ink)
 
         val tileOver = root.findViewById<View>(R.id.tilePermOverlay)
         val togOver = root.findViewById<PearlToggleView>(R.id.togglePermOverlay)
         val titleOver = root.findViewById<TextView>(R.id.tvPermOverlayTitle)
         val subOver = root.findViewById<TextView>(R.id.tvPermOverlaySub)
+
+        val tileAcc = root.findViewById<View>(R.id.tilePermAccessibility)
+        val togAcc = root.findViewById<PearlToggleView>(R.id.togglePermAccessibility)
+        val titleAcc = root.findViewById<TextView>(R.id.tvPermAccessibilityTitle)
+        val subAcc = root.findViewById<TextView>(R.id.tvPermAccessibilitySub)
+
+        if (isSoftClay) {
+            val clayInk = ContextCompat.getColor(activity, R.color.clay_ink)
+            val clayFaint = ContextCompat.getColor(activity, R.color.clay_ink_faint)
+            val mintInk = ContextCompat.getColor(activity, R.color.clay_mint_ink)
+            val butterInk = ContextCompat.getColor(activity, R.color.clay_butter_ink)
+
+            tileOver.setBackgroundResource(if (over) R.drawable.bg_clay_tile_mint else R.drawable.bg_clay_tile_off)
+            PearlSoftClayStyler.applySoftShadow(tileOver, 6f)
+            togOver.onClaySurface = true
+            togOver.setChecked(over, animate = false)
+            titleOver.setTextColor(if (over) mintInk else clayInk)
+            subOver.setTextColor(if (over) mintInk else clayFaint)
+            subOver.alpha = if (over) 0.74f else 1f
+            subOver.text = if (over) "On · tap to turn off" else "Tap to enable"
+
+            tileAcc.setBackgroundResource(if (acc) R.drawable.bg_clay_tile_butter else R.drawable.bg_clay_tile_off)
+            PearlSoftClayStyler.applySoftShadow(tileAcc, 6f)
+            togAcc.onClaySurface = true
+            togAcc.setChecked(acc, animate = false)
+            titleAcc.setTextColor(if (acc) butterInk else clayInk)
+            subAcc.setTextColor(if (acc) butterInk else clayFaint)
+            subAcc.alpha = if (acc) 0.74f else 1f
+            subAcc.text = if (acc) "On · tap to turn off" else "Tap to enable"
+            return
+        }
+
+        val ink = ContextCompat.getColor(activity, R.color.pearl_ink)
+        val faint = ContextCompat.getColor(activity, R.color.pearl_ink_faint)
+        val limeInk = ContextCompat.getColor(activity, R.color.pearl_lime_ink)
+
         tileOver.setBackgroundResource(if (over) R.drawable.bg_pearl_tile_lime else R.drawable.bg_pearl_tile)
         togOver.onLimeSurface = over
         togOver.setChecked(over, animate = false)
@@ -1860,10 +2863,6 @@ class PearlMainController(
         subOver.alpha = if (over) 0.72f else 1f
         subOver.text = if (over) "On · tap to turn off" else "Tap to enable"
 
-        val tileAcc = root.findViewById<View>(R.id.tilePermAccessibility)
-        val togAcc = root.findViewById<PearlToggleView>(R.id.togglePermAccessibility)
-        val titleAcc = root.findViewById<TextView>(R.id.tvPermAccessibilityTitle)
-        val subAcc = root.findViewById<TextView>(R.id.tvPermAccessibilitySub)
         tileAcc.setBackgroundResource(if (acc) R.drawable.bg_pearl_tile_lime else R.drawable.bg_pearl_tile)
         togAcc.onLimeSurface = acc
         togAcc.setChecked(acc, animate = false)

@@ -30,12 +30,19 @@ class PearlToggleView @JvmOverloads constructor(
             invalidate()
         }
 
+    var onClaySurface: Boolean = false
+        set(value) {
+            field = value
+            invalidate()
+        }
+
     var onCheckedChangeListener: ((Boolean) -> Unit)? = null
 
     private var thumbFraction: Float = 0f
     private var animator: ValueAnimator? = null
 
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val thumbPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
 
     private val ease = PathInterpolator(0.32f, 0.72f, 0f, 1f)
@@ -85,9 +92,32 @@ class PearlToggleView @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        val d = resources.displayMetrics.density
         val w = width.toFloat()
         val h = height.toFloat()
         val radius = h / 2f
+
+        if (onClaySurface) {
+            trackPaint.color = blendColor(0xFFDCE4EE.toInt(), 0xFF2E9FA2.toInt(), thumbFraction)
+            canvas.drawRoundRect(0f, 0f, w, h, radius, radius, trackPaint)
+
+            val strokeW = 1f * d
+            val halfStroke = strokeW / 2f
+            borderPaint.strokeWidth = strokeW
+            borderPaint.color = blendColor(0xFFC9D4E2.toInt(), 0xFF25878A.toInt(), thumbFraction)
+            canvas.drawRoundRect(halfStroke, halfStroke, w - halfStroke, h - halfStroke, radius - halfStroke, radius - halfStroke, borderPaint)
+
+            thumbPaint.color = Color.WHITE
+            thumbPaint.setShadowLayer(2.5f * d, 0f, 1f * d, 0x2E18273A)
+            val inset = h * (4f / 30f)
+            val thumbRadius = (h - 2f * inset) / 2f
+            val startCx = inset + thumbRadius
+            val endCx = w - inset - thumbRadius
+            val cx = startCx + (endCx - startCx) * thumbFraction
+            canvas.drawCircle(cx, h / 2f, thumbRadius, thumbPaint)
+            thumbPaint.clearShadowLayer()
+            return
+        }
 
         trackPaint.color = if (onLimeSurface) {
             Color.WHITE

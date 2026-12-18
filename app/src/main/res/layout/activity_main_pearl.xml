@@ -13,12 +13,18 @@
         android:layout_height="match_parent">
 
     <!-- ================================================================ -->
-    <!-- LAYER 0: HOME                                                    -->
+    <!-- LAYER 0: HOME + GUARDIAN SIDE-EDGE LIQUID MORPH CONTAINER        -->
     <!-- ================================================================ -->
+    <com.antiscroller.kitty.ui.pearl.GuardianEdgeMorphLayout
+        android:id="@+id/homeMorphContainer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
     <LinearLayout
         android:id="@+id/layerHome"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:background="@drawable/bg_pearl_page"
         android:orientation="vertical"
         android:paddingStart="22dp"
         android:paddingEnd="22dp"
@@ -32,15 +38,35 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <TextView
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:fontFamily="@font/nunito"
-                android:text="Clawse"
-                android:textColor="@color/pearl_ink_faint"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/ivHomeBrandIcon"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="7dp"
+                    android:background="@drawable/bg_clay_brand_icon"
+                    android:importantForAccessibility="no"
+                    android:padding="2dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_kitty_launcher"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tvHomeBrandTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito"
+                    android:text="Clawse"
+                    android:textColor="@color/pearl_ink_faint"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/pillGuardianLive"
@@ -80,35 +106,22 @@
 
             <LinearLayout
                 android:id="@+id/badgeHeaderStatus"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
                 android:background="@drawable/bg_pearl_pill_ok"
                 android:clickable="true"
+                android:contentDescription="Protection status"
                 android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingTop="5dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="5dp">
+                android:gravity="center"
+                android:orientation="horizontal">
 
-                <View
-                    android:id="@+id/dotHeaderStatus"
-                    android:layout_width="7dp"
-                    android:layout_height="7dp"
-                    android:background="@drawable/bg_pearl_icon_circle"
-                    android:backgroundTint="@color/pearl_ok_dot" />
-
-                <TextView
-                    android:id="@+id/tvHeaderStatus"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:fontFamily="@font/nunito"
-                    android:text="Active"
-                    android:textColor="@color/pearl_ok_ink"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                <ImageView
+                    android:id="@+id/ivHeaderStatusShield"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_pearl_shield"
+                    app:tint="@color/pearl_ok_ink" />
             </LinearLayout>
         </LinearLayout>
 
@@ -120,6 +133,42 @@
             android:layout_weight="1"
             android:gravity="center"
             android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/pillHomeCatCompanion"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_clay_pill_peach"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="8dp"
+                android:paddingTop="5dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="5dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/ivHomeCatLoaf"
+                    android:layout_width="24dp"
+                    android:layout_height="20dp"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/kitty_ginger_loaf" />
+
+                <TextView
+                    android:id="@+id/tvHomeCatStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="7dp"
+                    android:fontFamily="@font/figtree"
+                    android:text="Ginger on duty"
+                    android:textColor="@color/clay_peach_ink"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/tvScrollCount"
@@ -201,19 +250,42 @@
             android:focusable="true"
             android:gravity="center"
             android:orientation="horizontal"
-            android:padding="6dp">
+            android:paddingStart="14dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="6dp">
 
-            <ImageView
-                android:layout_width="14dp"
-                android:layout_height="14dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_pearl_chevron_up"
-                app:tint="@color/pearl_ink_faint" />
-
-            <TextView
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:id="@+id/ivSwipeUpChevronTop"
+                    android:layout_width="12dp"
+                    android:layout_height="8dp"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_pearl_chevron_up"
+                    app:tint="@color/pearl_ink_faint" />
+
+                <ImageView
+                    android:id="@+id/ivSwipeUpChevronBottom"
+                    android:layout_width="12dp"
+                    android:layout_height="8dp"
+                    android:layout_marginTop="-3dp"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_pearl_chevron_up"
+                    app:tint="@color/pearl_ink_faint" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvSwipeUpLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="7dp"
                 android:fontFamily="@font/nunito"
                 android:text="swipe up"
                 android:textColor="@color/pearl_ink_faint"
@@ -221,6 +293,281 @@
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
+
+    <!-- ================================================================ -->
+    <!-- LAYER 0B: GUARDIAN HOME (PRIMARY WHEN PAIRED AS GUARDIAN)        -->
+    <!-- ================================================================ -->
+    <LinearLayout
+        android:id="@+id/layerGuardianHome"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_pearl_page"
+        android:orientation="vertical"
+        android:paddingStart="22dp"
+        android:paddingTop="14dp"
+        android:paddingEnd="22dp"
+        android:paddingBottom="16dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/ivGuardianBrandIcon"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="7dp"
+                    android:background="@drawable/bg_clay_brand_icon"
+                    android:importantForAccessibility="no"
+                    android:padding="2dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_kitty_launcher"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tvGuardianBrandTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito"
+                    android:text="Clawse"
+                    android:textColor="@color/pearl_ink_faint"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/badgeGuardianHeaderStatus"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_pearl_pill_ok"
+                android:clickable="true"
+                android:contentDescription="Guardian status"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/ivGuardianHeaderStatusShield"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_pearl_shield"
+                    app:tint="@color/pearl_ok_ink" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Centered Child Hero (clean, matching Home) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingEnd="14dp">
+
+            <LinearLayout
+                android:id="@+id/pillGuardianChildName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_clay_pill_mint"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="8dp"
+                android:paddingTop="5dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="5dp">
+
+                <ImageView
+                    android:id="@+id/ivGuardianChildLoaf"
+                    android:layout_width="24dp"
+                    android:layout_height="20dp"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/kitty_saturn_loaf" />
+
+                <TextView
+                    android:id="@+id/tvGuardianChildPill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="7dp"
+                    android:fontFamily="@font/figtree"
+                    android:text="Child - Shielded"
+                    android:textColor="@color/clay_mint_ink"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvGuardianChildCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/space_grotesk"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.05"
+                android:text="0"
+                android:textColor="@color/pearl_ink"
+                android:textSize="108sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvGuardianChildSub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-4dp"
+                android:fontFamily="@font/nunito"
+                android:gravity="center_horizontal"
+                android:text="reels today, limit 25"
+                android:textColor="@color/pearl_ink_faint"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/pillGuardianGuardToggle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:background="@drawable/bg_pearl_tile"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="8dp">
+
+                <TextView
+                    android:id="@+id/tvGuardianGuardToggleLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito"
+                    android:text="Guarding"
+                    android:textColor="@color/pearl_ink"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+
+                <com.antiscroller.kitty.ui.pearl.PearlToggleView
+                    android:id="@+id/toggleGuardianGuard"
+                    android:layout_width="50dp"
+                    android:layout_height="28dp"
+                    android:layout_marginStart="12dp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Child This week bar chart -->
+        <LinearLayout
+            android:id="@+id/guardianBarsContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvGuardianWeekTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/nunito"
+                    android:text="This week"
+                    android:textColor="@color/pearl_ink_faint"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvGuardianLastSeen"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito"
+                    android:text="Active"
+                    android:textColor="@color/pearl_ink_faint"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <com.antiscroller.kitty.ui.pearl.PearlWeekBarView
+                android:id="@+id/guardianWeekBars"
+                android:layout_width="match_parent"
+                android:layout_height="96dp"
+                android:layout_marginTop="8dp" />
+        </LinearLayout>
+
+        <!-- Swipe up hint -->
+        <LinearLayout
+            android:id="@+id/btnGuardianSwipeUpModesHint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="6dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="6dp">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:id="@+id/ivGuardianSwipeUpChevronTop"
+                    android:layout_width="12dp"
+                    android:layout_height="8dp"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_pearl_chevron_up"
+                    app:tint="@color/pearl_ink_faint" />
+
+                <ImageView
+                    android:id="@+id/ivGuardianSwipeUpChevronBottom"
+                    android:layout_width="12dp"
+                    android:layout_height="8dp"
+                    android:layout_marginTop="-3dp"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_pearl_chevron_up"
+                    app:tint="@color/pearl_ink_faint" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvGuardianSwipeUpLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="7dp"
+                android:fontFamily="@font/nunito"
+                android:text="swipe up"
+                android:textColor="@color/pearl_ink_faint"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    </com.antiscroller.kitty.ui.pearl.GuardianEdgeMorphLayout>
 
     <!-- ================================================================ -->
     <!-- LAYER 2: MODES (PAGE 2 - SWIPE UP FROM HOME)                     -->
@@ -254,19 +601,42 @@
                 android:focusable="true"
                 android:gravity="center"
                 android:orientation="horizontal"
-                android:padding="4dp">
+                android:paddingStart="14dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="6dp">
 
-                <ImageView
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_pearl_chevron_down"
-                    app:tint="@color/pearl_ink_faint" />
-
-                <TextView
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:id="@+id/ivSwipeDownChevronTop"
+                        android:layout_width="12dp"
+                        android:layout_height="8dp"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_pearl_chevron_down"
+                        app:tint="@color/pearl_ink_faint" />
+
+                    <ImageView
+                        android:id="@+id/ivSwipeDownChevronBottom"
+                        android:layout_width="12dp"
+                        android:layout_height="8dp"
+                        android:layout_marginTop="-3dp"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_pearl_chevron_down"
+                        app:tint="@color/pearl_ink_faint" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvSwipeDownLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="7dp"
                     android:fontFamily="@font/nunito"
                     android:text="swipe down"
                     android:textColor="@color/pearl_ink_faint"
@@ -282,6 +652,7 @@
                 android:orientation="horizontal">
 
                 <TextView
+                    android:id="@+id/tvModesTitle"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -330,6 +701,7 @@
                         android:orientation="horizontal">
 
                         <ImageView
+                            android:id="@+id/ivTileStrictIcon"
                             android:layout_width="38dp"
                             android:layout_height="38dp"
                             android:background="@drawable/bg_pearl_icon_circle"
@@ -396,6 +768,7 @@
                         android:orientation="horizontal">
 
                         <ImageView
+                            android:id="@+id/ivTileGuardianIcon"
                             android:layout_width="38dp"
                             android:layout_height="38dp"
                             android:background="@drawable/bg_pearl_icon_circle"
@@ -480,6 +853,7 @@
                         android:orientation="horizontal">
 
                         <ImageView
+                            android:id="@+id/ivTileSkinsIcon"
                             android:layout_width="38dp"
                             android:layout_height="38dp"
                             android:background="@drawable/bg_pearl_icon_circle"
@@ -507,6 +881,7 @@
                         android:layout_weight="1" />
 
                     <TextView
+                        android:id="@+id/tvTileSkinsTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/nunito"
@@ -547,6 +922,7 @@
                         android:orientation="horizontal">
 
                         <ImageView
+                            android:id="@+id/ivTileDowntimeIcon"
                             android:layout_width="38dp"
                             android:layout_height="38dp"
                             android:background="@drawable/bg_pearl_icon_circle"
@@ -617,10 +993,10 @@
             android:focusable="true"
             android:visibility="gone" />
 
-        <!-- Top-right Settings Popover -->
+        <!-- Top-right Settings Popover (monochrome, no colors, no emojis) -->
         <LinearLayout
             android:id="@+id/cardSettingsPopover"
-            android:layout_width="216dp"
+            android:layout_width="224dp"
             android:layout_height="wrap_content"
             android:layout_gravity="top|end"
             android:layout_marginTop="74dp"
@@ -634,14 +1010,22 @@
             <LinearLayout
                 android:id="@+id/menuOptReelLimit"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
+                android:layout_height="42dp"
                 android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp">
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginEnd="10dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_calm_sliders"
+                    app:tint="@color/pearl_ink_soft" />
 
                 <TextView
                     android:layout_width="0dp"
@@ -650,7 +1034,7 @@
                     android:fontFamily="@font/nunito"
                     android:text="Reel limit"
                     android:textColor="@color/pearl_ink"
-                    android:textSize="14sp"
+                    android:textSize="13.5sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -664,81 +1048,159 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <TextView
+            <LinearLayout
                 android:id="@+id/menuOptAppsWatched"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/nunito"
-                android:gravity="center_vertical"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:text="Apps watched"
-                android:textColor="@color/pearl_ink"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/menuOptHistory"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/nunito"
-                android:gravity="center_vertical"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:text="History"
-                android:textColor="@color/pearl_ink"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/menuOptTheme"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/nunito"
-                android:gravity="center_vertical"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:text="Theme"
-                android:textColor="@color/pearl_ink"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/menuOptPermissions"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/nunito"
-                android:gravity="center_vertical"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:text="Permissions"
-                android:textColor="@color/pearl_ink"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
-                android:id="@+id/menuOptPurrSounds"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
+                android:layout_height="42dp"
                 android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp">
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginEnd="10dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_calm_phone"
+                    app:tint="@color/pearl_ink_soft" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/nunito"
+                    android:text="Apps watched"
+                    android:textColor="@color/pearl_ink"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/menuOptHistory"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginEnd="10dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_calm_flame"
+                    app:tint="@color/pearl_ink_soft" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/nunito"
+                    android:text="History"
+                    android:textColor="@color/pearl_ink"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/menuOptTheme"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginEnd="10dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_calm_palette"
+                    app:tint="@color/pearl_ink_soft" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/nunito"
+                    android:text="Themes"
+                    android:textColor="@color/pearl_ink"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvMenuThemeValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito"
+                    android:text="Soft Clay"
+                    android:textColor="@color/pearl_ink_faint"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/menuOptPermissions"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginEnd="10dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_calm_shield"
+                    app:tint="@color/pearl_ink_soft" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/nunito"
+                    android:text="Permissions"
+                    android:textColor="@color/pearl_ink"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/menuOptPurrSounds"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginEnd="10dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_calm_volume"
+                    app:tint="@color/pearl_ink_soft" />
 
                 <TextView
                     android:layout_width="0dp"
@@ -747,7 +1209,7 @@
                     android:fontFamily="@font/nunito"
                     android:text="Cat purr sounds"
                     android:textColor="@color/pearl_ink"
-                    android:textSize="14sp"
+                    android:textSize="13.5sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -761,37 +1223,67 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <TextView
+            <LinearLayout
                 android:id="@+id/menuOptAddWidget"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
+                android:layout_height="42dp"
                 android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:fontFamily="@font/nunito"
                 android:gravity="center_vertical"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:text="Add home widget"
-                android:textColor="@color/pearl_ink"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp">
 
-            <TextView
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginEnd="10dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_calm_widget"
+                    app:tint="@color/pearl_ink_soft" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/nunito"
+                    android:text="Add home widget"
+                    android:textColor="@color/pearl_ink"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/menuOptHowItWorks"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
+                android:layout_height="42dp"
                 android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:fontFamily="@font/nunito"
                 android:gravity="center_vertical"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:text="How it works"
-                android:textColor="@color/pearl_ink"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginEnd="10dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_calm_info"
+                    app:tint="@color/pearl_ink_soft" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/nunito"
+                    android:text="How it works"
+                    android:textColor="@color/pearl_ink"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
     </FrameLayout>
 
@@ -908,10 +1400,17 @@
                     android:gravity="center"
                     android:orientation="vertical">
 
-                    <com.antiscroller.kitty.ui.KittyCurtainView
-                        android:id="@+id/skinCurtainPreview"
+                    <FrameLayout
+                        android:id="@+id/skinCurtainFrame"
                         android:layout_width="match_parent"
-                        android:layout_height="196dp" />
+                        android:layout_height="wrap_content"
+                        android:clipToOutline="true">
+
+                        <com.antiscroller.kitty.ui.KittyCurtainView
+                            android:id="@+id/skinCurtainPreview"
+                            android:layout_width="match_parent"
+                            android:layout_height="196dp" />
+                    </FrameLayout>
 
                     <TextView
                         android:id="@+id/tvSkinNameMonospace"
@@ -949,6 +1448,7 @@
 
             <!-- Bottom Glass Pill: Equip / Equipped + "+" Drawer button -->
             <LinearLayout
+                android:id="@+id/skinEquipBar"
                 android:layout_width="match_parent"
                 android:layout_height="54dp"
                 android:background="@drawable/bg_pearl_gbtn"

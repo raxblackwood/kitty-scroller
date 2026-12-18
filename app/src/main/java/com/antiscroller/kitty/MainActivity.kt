@@ -101,6 +101,7 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
     private var guardianLinksListener: List<ListenerRegistration>? = null
     private var lastGuardianLinks: List<GuardianLinkManager.LinkStatus> = emptyList()
     private var childConfigRegistration: ListenerRegistration? = null
+    private var lastSyncedPinKey: String? = null
 
     private var bannerAdView: AdView? = null
     private var bannerLoaded = false
@@ -138,17 +139,38 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        setTheme(R.style.Theme_AntiScrollerKitty_Pearl)
+        val isSoftClay = ScrollDataManager.isSoftClay(ScrollDataManager.getInstance(this).getUiTheme())
+        setTheme(if (isSoftClay) R.style.Theme_AntiScrollerKitty_SoftClay else R.style.Theme_AntiScrollerKitty_Pearl)
         super.onCreate(savedInstanceState)
 
         dataManager = ScrollDataManager.getInstance(this)
+        dataManager.loadCachedPairedChild()?.takeIf { dataManager.guardianModeLinkCodes.contains(it.code) }?.let { cached ->
+            lastGuardianLinks = listOf(
+                GuardianLinkManager.LinkStatus(
+                    code = cached.code,
+                    isPaired = true,
+                    childDeviceName = cached.deviceName,
+                    lastHeartbeat = null,
+                    isOffline = cached.isOffline,
+                    todayScrollCount = cached.todayScrollCount,
+                    dailyLimit = cached.dailyLimit,
+                    isReelsAllowed = cached.isReelsAllowed
+                )
+            )
+        }
         binding = ActivityMainPearlBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        window.statusBarColor = ContextCompat.getColor(this, R.color.pearl_bg_top)
-        window.navigationBarColor = ContextCompat.getColor(this, R.color.pearl_bg_bottom)
+        window.statusBarColor = ContextCompat.getColor(
+            this,
+            if (isSoftClay) R.color.clay_bg else R.color.pearl_bg_top
+        )
+        window.navigationBarColor = ContextCompat.getColor(
+            this,
+            if (isSoftClay) R.color.clay_bg else R.color.pearl_bg_bottom
+        )
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
-        val lightBars = !isNightMode
+        val lightBars = isSoftClay || !isNightMode
         insetsController.isAppearanceLightStatusBars = lightBars
         insetsController.isAppearanceLightNavigationBars = lightBars
 
@@ -199,6 +221,7 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
 
         pearl = PearlMainController(this, binding, this)
         pearl.init()
+        handleDebugPromoIntent(intent)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -216,6 +239,27 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
         setupAdBanner()
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleDebugPromoIntent(intent)
+    }
+
+    private fun handleDebugPromoIntent(launchIntent: Intent?) {
+        if (!BuildConfig.DEBUG) return
+        Log.i("ClawseDebug", "promoDeviceId=${dataManager.promoDeviceId} unlocked=${dataManager.isPromoUnlocked}")
+        val key = launchIntent?.getStringExtra("debug_promo_key")?.trim()
+        if (!key.isNullOrEmpty()) {
+            val ok = dataManager.redeemPromoKey(key)
+            Log.i("ClawseDebug", "promoRedeemResult=$ok unlocked=${dataManager.isPromoUnlocked}")
+            if (ok) {
+                pearl.refreshAll()
+                if (isPremiumUser()) hideAndDestroyBannerAd()
+                Toast.makeText(this, "Premium unlocked on this phone!", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         if (::pearl.isInitialized && pearl.onDispatchTouchEvent(ev)) {
             val cancel = MotionEvent.obtain(ev).apply { action = MotionEvent.ACTION_CANCEL }
@@ -228,6 +272,7 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
 
     override fun onPause() {
         handler.removeCallbacks(paywallRunnable)
+        if (::pearl.isInitialized) pearl.setSwipeCueActive(false)
         bannerAdView?.pause()
         handler.removeCallbacks(bannerRetry)
         super.onPause()
@@ -243,6 +288,8 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
         }
 
         pearl.refreshAll()
+        binding.homeMorphContainer.resetIdleIfNeeded()
+        pearl.setSwipeCueActive(true)
         handler.postDelayed({ pearl.refreshPermissionsUi() }, 200)
         handler.postDelayed({ pearl.refreshPermissionsUi() }, 500)
         handler.postDelayed({ pearl.refreshPermissionsUi() }, 1000)
@@ -693,6 +740,19 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
 
     override fun getLastGuardianLinks(): List<GuardianLinkManager.LinkStatus> = lastGuardianLinks
 
+    override fun cancelPendingGuardianInvite(onDone: () -> Unit) {
+        val pairedCodes = lastGuardianLinks.filter { it.isPaired }.map { it.code }.toSet()
+        val unclaimedCodes = dataManager.guardianModeLinkCodes.filter { it !in pairedCodes }
+        dataManager.guardianModeLinkCodes = dataManager.guardianModeLinkCodes - unclaimedCodes.toSet()
+        lastGuardianLinks = lastGuardianLinks.filter { it.isPaired }
+        for (code in unclaimedCodes) {
+            GuardianLinkManager.unlink(this, code) {}
+        }
+        startGuardianLinksListener()
+        pearl.refreshAll()
+        onDone()
+    }
+
     override fun requestPinWidget() {
         val mgr = getSystemService(AppWidgetManager::class.java)
         val provider = ComponentName(this, ClawseWidgetProvider::class.java)
@@ -749,23 +809,57 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
     // GUARDIAN PIN, LINKING & CHILD SUPERVISION
     // -------------------------------------------------------------------------
 
+    private fun applyGuardianLinksUpdate(links: List<GuardianLinkManager.LinkStatus>) {
+        lastGuardianLinks = links
+        val paired = links.firstOrNull { it.isPaired }
+        if (paired != null) {
+            dataManager.saveCachedPairedChild(
+                code = paired.code,
+                deviceName = paired.childDeviceName,
+                todayScrollCount = paired.todayScrollCount,
+                dailyLimit = paired.dailyLimit,
+                isReelsAllowed = paired.isReelsAllowed,
+                isOffline = paired.isOffline
+            )
+            if (dataManager.isGuardianLockEnabled) {
+                val localHash = dataManager.guardianPinHash
+                val localSalt = dataManager.guardianPinSalt
+                val remotePin = ScrollDataManager.parseGuardianPinSync(paired.appLimits)
+                val syncKey = "${paired.code}:$localHash"
+                if (localHash.isNotEmpty() && localSalt.isNotEmpty() &&
+                    remotePin?.first != localHash && lastSyncedPinKey != syncKey
+                ) {
+                    lastSyncedPinKey = syncKey
+                    GuardianLinkManager.syncGuardianPinToChild(
+                        this, paired.code, paired.appLimits, localHash, localSalt
+                    )
+                }
+            }
+        } else if (dataManager.guardianModeLinkCodes.isEmpty() || links.none { it.isPaired }) {
+            dataManager.clearCachedPairedChild()
+        }
+        ClawseWidgetProvider.refresh(this)
+        pearl.refreshAll()
+    }
+
     private fun startGuardianLinksListener() {
         guardianLinksListener?.forEach { it.remove() }
         guardianLinksListener = null
         if (dataManager.guardianModeLinkCodes.isNotEmpty()) {
             guardianLinksListener = GuardianLinkManager.listenToGuardianLinks(this) { links ->
                 if (isFinishing || isDestroyed) return@listenToGuardianLinks
-                if (links.isNotEmpty()) lastGuardianLinks = links
-                pearl.refreshAll()
+                applyGuardianLinksUpdate(links)
             }
+        } else {
+            lastGuardianLinks = emptyList()
+            dataManager.clearCachedPairedChild()
         }
     }
 
     private fun updateGuardianPhoneUI() {
         GuardianLinkManager.loadGuardianLinks(this) { links ->
             if (isFinishing || isDestroyed) return@loadGuardianLinks
-            if (links.isNotEmpty()) lastGuardianLinks = links
-            pearl.refreshAll()
+            applyGuardianLinksUpdate(links)
         }
     }
 
@@ -796,8 +890,24 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
             if (newPin.length >= 4) {
                 dataManager.setGuardianPin(newPin)
                 dataManager.unlockMaintenance(5)
+                val localHash = dataManager.guardianPinHash
+                val localSalt = dataManager.guardianPinSalt
+                val pairedChildren = lastGuardianLinks.filter { it.isPaired }
+                if (localHash.isNotEmpty() && localSalt.isNotEmpty()) {
+                    for (child in pairedChildren) {
+                        lastSyncedPinKey = "${child.code}:$localHash"
+                        GuardianLinkManager.syncGuardianPinToChild(
+                            this, child.code, child.appLimits, localHash, localSalt
+                        )
+                    }
+                }
                 pearl.refreshAll()
-                Toast.makeText(this, "Guardian PIN set! Settings & uninstallation are now protected.", Toast.LENGTH_LONG).show()
+                val msg = if (pairedChildren.isNotEmpty()) {
+                    "Guardian PIN set and synced to linked child phone!"
+                } else {
+                    "Guardian PIN set! Settings & uninstallation are now protected."
+                }
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
                 requestDeviceAdmin()
             } else {
                 Toast.makeText(this, "PIN must be at least 4 digits!", Toast.LENGTH_SHORT).show()
@@ -834,12 +944,14 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
             setPadding(40, 40, 40, 40)
             setTextColor(ink)
         }
-        builder
+        val dialog = builder
             .setTitle(title)
             .setView(input)
             .setPositiveButton("Confirm") { _, _ -> onConfirmed(input.text.toString().trim()) }
             .setNegativeButton("Cancel", null)
-            .show()
+            .create()
+        applyGlassBlur(dialog, transparentWindow = false)
+        dialog.show()
     }
 
     override fun showGuardianRoleChooserDialog() {
@@ -925,7 +1037,7 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
         layout.addView(etEndpoint)
         layout.addView(tvEpWarning)
 
-        builder
+        val dialog = builder
             .setTitle("Enter Guardian Code")
             .setMessage("On the guardian's phone, open Modes -> Guardian and tap Send invite. Type the code it shows here.")
             .setView(layout)
@@ -951,7 +1063,9 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
                 }
             }
             .setNegativeButton("Cancel", null)
-            .show()
+            .create()
+        applyGlassBlur(dialog, transparentWindow = false)
+        dialog.show()
     }
 
     override fun showPairChildPhoneDialog() {
@@ -1003,23 +1117,29 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
             addView(tvFootnote)
         }
 
-        val progress = builder
+        val existingPendingCode = lastGuardianLinks.firstOrNull { !it.isPaired }?.code
+            ?: dataManager.guardianModeLinkCodes.firstOrNull { code ->
+                lastGuardianLinks.none { it.code == code && it.isPaired }
+            }
+
+        lateinit var progress: androidx.appcompat.app.AlertDialog
+        progress = builder
             .setTitle("Pairing Code")
             .setView(content)
+            .setNeutralButton("Change role") { _, _ ->
+                progress.dismiss()
+                cancelPendingGuardianInvite { showGuardianRoleChooserDialog() }
+            }
             .setNegativeButton("Close", null)
-            .show()
-        progress.setOnDismissListener {
+            .create()
+        applyGlassBlur(progress, transparentWindow = false) {
             pairingListener?.remove()
             pairingListener = null
             updateGuardianPhoneUI()
         }
+        progress.show()
 
-        GuardianLinkManager.createLink(this, Build.MODEL) { code, error ->
-            if (!progress.isShowing) return@createLink
-            if (code == null) {
-                tvInstructions.text = "Couldn't create a code: $error"
-                return@createLink
-            }
+        fun showCodeInDialog(code: String) {
             val formatted = GuardianLinkManager.formatCode(code)
             pearl.refreshAll()
             startGuardianLinksListener()
@@ -1036,6 +1156,19 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
             pairingListener = GuardianLinkManager.watchForPairing(code) { childName ->
                 Toast.makeText(this, "Linked to ${childName.ifEmpty { "child phone" }}!", Toast.LENGTH_LONG).show()
                 progress.dismiss()
+            }
+        }
+
+        if (!existingPendingCode.isNullOrEmpty()) {
+            showCodeInDialog(existingPendingCode)
+        } else {
+            GuardianLinkManager.createLink(this, Build.MODEL) { code, error ->
+                if (!progress.isShowing) return@createLink
+                if (code == null) {
+                    tvInstructions.text = "Couldn't create a code: $error"
+                    return@createLink
+                }
+                showCodeInDialog(code)
             }
         }
     }
@@ -1056,7 +1189,7 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
             checkGuardianLocked()
             return
         }
-        themedDialog()
+        val dialog = themedDialog()
             .setTitle("Unlink from Guardian?")
             .setMessage("Your guardian will be told, and this phone will stop reporting scrolling and sending alerts to them.")
             .setPositiveButton("Unlink") { _, _ ->
@@ -1074,7 +1207,30 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
                 }
             }
             .setNegativeButton("Cancel", null)
-            .show()
+            .create()
+        applyGlassBlur(dialog, transparentWindow = false)
+        dialog.show()
+    }
+
+    override fun confirmUnlinkChildPhone(paired: GuardianLinkManager.LinkStatus) {
+        val name = paired.childDeviceName.ifEmpty { "Child phone" }
+        val dialog = themedDialog()
+            .setTitle("Remove $name?")
+            .setMessage("Stop monitoring $name and unlink it from this phone.")
+            .setPositiveButton("Remove") { _, _ ->
+                GuardianLinkManager.unlink(this, paired.code) { ok ->
+                    Toast.makeText(
+                        this,
+                        if (ok) "Removed $name." else "Couldn't remove. Check your connection.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    updateGuardianPhoneUI()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .create()
+        applyGlassBlur(dialog, transparentWindow = false)
+        dialog.show()
     }
 
     private fun showUnlinkChildPhoneDialog() {
@@ -1082,7 +1238,7 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
             val paired = links.filter { it.isPaired }
             if (paired.isEmpty() || isFinishing || isDestroyed) return@loadGuardianLinks
             val names = paired.map { "${it.childDeviceName.ifEmpty { "Child phone" }} (${GuardianLinkManager.formatCode(it.code)})" }
-            themedDialog()
+            val dialog = themedDialog()
                 .setTitle("Unlink which phone?")
                 .setItems(names.toTypedArray()) { _, which ->
                     GuardianLinkManager.unlink(this, paired[which].code) { ok ->
@@ -1091,7 +1247,9 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
                     }
                 }
                 .setNegativeButton("Cancel", null)
-                .show()
+                .create()
+            applyGlassBlur(dialog, transparentWindow = false)
+            dialog.show()
         }
     }
 
@@ -1124,7 +1282,7 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
 
     override fun confirmResetChildToday(paired: GuardianLinkManager.LinkStatus) {
         val name = paired.childDeviceName.ifEmpty { "their phone" }
-        themedDialog()
+        val dialog = themedDialog()
             .setTitle("Reset today's reels?")
             .setMessage("$name goes back to 0 of ${if (paired.dailyLimit > 0) paired.dailyLimit else 100} reels for the rest of today.")
             .setPositiveButton("Reset") { _, _ ->
@@ -1135,30 +1293,12 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
                 )
             }
             .setNegativeButton("Cancel", null)
-            .show()
+            .create()
+        applyGlassBlur(dialog, transparentWindow = false)
+        dialog.show()
     }
 
-    override fun showGuardianChildAppChooserDialog(paired: GuardianLinkManager.LinkStatus) {
-        val packages = ScrollDataManager.MONITORED_APPS
-        val items = (listOf("Downtime (bedtime, study)") +
-            packages.map { ScrollDataManager.APP_NAMES.getValue(it) } +
-            listOf("Link another phone", "Unlink a phone")).toTypedArray()
-
-        themedDialog()
-            .setTitle("Manage ${paired.childDeviceName.ifEmpty { "child phone" }}")
-            .setItems(items) { _, which ->
-                when (which) {
-                    0 -> showChildDowntimeDialog(paired)
-                    items.size - 2 -> showPairChildPhoneDialog()
-                    items.size - 1 -> showUnlinkChildPhoneDialog()
-                    else -> showChildAppRuleDialog(packages[which - 1], paired.code, paired.appLimits)
-                }
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    private fun showChildDowntimeDialog(paired: GuardianLinkManager.LinkStatus) {
+    override fun showChildDowntimeDialog(paired: GuardianLinkManager.LinkStatus) {
         val windows = dataManager.parseDowntimes(paired.downtimes ?: "[]")
         fun push(next: List<Downtime>) {
             GuardianLinkManager.pushChildAppLimits(
@@ -1175,7 +1315,7 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
             builder.setMessage("During downtime the curtain closes fully on every app on ${paired.childDeviceName}.")
         } else {
             builder.setItems(windows.map { "${String.format("%02d:%02d", it.startMinute / 60, it.startMinute % 60)} - ${String.format("%02d:%02d", it.endMinute / 60, it.endMinute % 60)}" }.toTypedArray()) { _, which ->
-                themedDialog()
+                val rmDialog = themedDialog()
                     .setTitle("Remove this downtime?")
                     .setPositiveButton("Remove") { _, _ ->
                         val next = windows - windows[which]
@@ -1183,17 +1323,21 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
                         showChildDowntimeDialog(paired.copy(downtimes = dataManager.serializeDowntimes(next)))
                     }
                     .setNegativeButton("Keep", null)
-                    .show()
+                    .create()
+                applyGlassBlur(rmDialog, transparentWindow = false)
+                rmDialog.show()
             }
         }
-        builder.show()
+        val dialog = builder.create()
+        applyGlassBlur(dialog, transparentWindow = false)
+        dialog.show()
     }
 
     private fun pickChildDowntime(paired: GuardianLinkManager.LinkStatus, existing: List<Downtime>) {
         TimePickerDialog(this, { _, sh, sm ->
             TimePickerDialog(this, { _, eh, em ->
                 val dayMasks = intArrayOf(Downtime.ALL_DAYS, Downtime.WEEKDAYS, Downtime.WEEKENDS)
-                themedDialog()
+                val dayDialog = themedDialog()
                     .setTitle("Which days?")
                     .setItems(arrayOf("Every day", "Mon-Fri", "Sat-Sun")) { _, which ->
                         if (sh * 60 + sm == eh * 60 + em) return@setItems
@@ -1205,63 +1349,11 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
                         )
                         showChildDowntimeDialog(paired.copy(downtimes = dataManager.serializeDowntimes(next)))
                     }
-                    .show()
+                    .create()
+                applyGlassBlur(dayDialog, transparentWindow = false)
+                dayDialog.show()
             }, 7, 0, android.text.format.DateFormat.is24HourFormat(this)).show()
         }, 22, 0, android.text.format.DateFormat.is24HourFormat(this)).show()
-    }
-
-    private fun showChildAppRuleDialog(packageName: String, childCode: String, initialRuleJson: String?) {
-        val rules = dataManager.parseAppRules(initialRuleJson ?: "")
-        val rule = rules[packageName] ?: dataManager.getDefaultAppRule(packageName)
-        val appName = ScrollDataManager.APP_NAMES[packageName] ?: packageName
-        val layoutRes = themedLayout(this, R.layout.dialog_app_rule_config_light, R.layout.dialog_app_rule_config)
-        val dialogView = layoutInflater.inflate(layoutRes, null)
-        val tvTitle = dialogView.findViewById<TextView>(R.id.tvAppRuleTitle)
-        val switchEnabled = dialogView.findViewById<android.widget.CompoundButton>(R.id.switchAppEnabled)
-        val btnModeReels = dialogView.findViewById<TextView>(R.id.btnModeReels)
-        val btnModeTime = dialogView.findViewById<TextView>(R.id.btnModeTime)
-        val etAppLimit = dialogView.findViewById<EditText>(R.id.etAppLimit)
-        val switchSchedule = dialogView.findViewById<android.widget.CompoundButton>(R.id.switchAppSchedule)
-        val llScheduleRow = dialogView.findViewById<View>(R.id.llScheduleTimeRow)
-        val btnSave = dialogView.findViewById<View>(R.id.btnSaveAppRule)
-        val btnCancel = dialogView.findViewById<View>(R.id.btnCancelAppRule)
-
-        tvTitle.text = "$appName (Child Phone)"
-        switchEnabled.isChecked = rule.isEnabled
-        switchSchedule.isChecked = rule.scheduleEnabled
-        llScheduleRow.visibility = if (rule.scheduleEnabled) View.VISIBLE else View.GONE
-        var currentMode = rule.mode
-        etAppLimit.setText(rule.timeLimitMinutes.toString())
-        btnModeReels.setOnClickListener { currentMode = ScrollDataManager.AppRule.MODE_REELS }
-        btnModeTime.setOnClickListener { currentMode = ScrollDataManager.AppRule.MODE_TIME }
-        switchSchedule.setOnCheckedChangeListener { _, isChecked -> llScheduleRow.visibility = if (isChecked) View.VISIBLE else View.GONE }
-
-        val dialog = themedDialog().setView(dialogView).create()
-        applyGlassBlur(dialog)
-        btnCancel.setOnClickListener { dialog.dismiss() }
-        btnSave.setOnClickListener {
-            val mins = etAppLimit.text?.toString()?.trim()?.toIntOrNull()?.coerceAtLeast(1) ?: 30
-            val newRule = rule.copy(
-                isEnabled = switchEnabled.isChecked,
-                mode = currentMode,
-                timeLimitMinutes = mins,
-                scheduleEnabled = switchSchedule.isChecked
-            )
-            val allRules = dataManager.parseAppRules(initialRuleJson ?: "").toMutableMap()
-            allRules[packageName] = newRule
-            GuardianLinkManager.pushChildAppLimits(
-                childCode, dataManager.serializeAppRules(allRules), null,
-                onSuccess = {
-                    runOnUiThread {
-                        Toast.makeText(this, "Updated $appName on child device!", Toast.LENGTH_SHORT).show()
-                        dialog.dismiss()
-                        updateGuardianPhoneUI()
-                    }
-                },
-                onError = { err -> runOnUiThread { Toast.makeText(this, "Failed: $err", Toast.LENGTH_LONG).show() } }
-            )
-        }
-        dialog.show()
     }
 
     // -------------------------------------------------------------------------
@@ -1427,9 +1519,15 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
         }
     }
 
-    private fun applyGlassBlur(dialog: android.app.Dialog, onDismissExtra: (() -> Unit)? = null) {
+    private fun applyGlassBlur(
+        dialog: android.app.Dialog,
+        transparentWindow: Boolean = true,
+        onDismissExtra: (() -> Unit)? = null
+    ) {
         dialog.window?.apply {
-            setBackgroundDrawableResource(android.R.color.transparent)
+            if (transparentWindow) {
+                setBackgroundDrawableResource(android.R.color.transparent)
+            }
             setDimAmount(0.40f)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)

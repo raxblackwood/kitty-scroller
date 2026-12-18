@@ -32,6 +32,18 @@
         <item name="fontFamily">@font/nunito</item>
     </style>
 
+    <!-- Soft Clay White Light-only theme -->
+    <style name="Theme.AntiScrollerKitty.SoftClay" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/clay_ink</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">@color/clay_ink_soft</item>
+        <item name="android:statusBarColor">@color/clay_bg</item>
+        <item name="android:navigationBarColor">@color/clay_bg</item>
+        <item name="android:windowBackground">@color/clay_bg</item>
+        <item name="android:fontFamily">@font/figtree</item>
+        <item name="fontFamily">@font/figtree</item>
+    </style>
+
     <!-- Rounded corners so themed dialogs match the app's card look. -->
     <style name="ShapeAppearance.Clawse.Dialog" parent="ShapeAppearance.Material3.Corner.ExtraLarge">
         <item name="cornerSize">22dp</item>

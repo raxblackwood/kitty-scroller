@@ -1,189 +1,261 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:fillViewport="true">
 
-    <!-- Row 1: Light (Pearl white) -->
     <LinearLayout
-        android:id="@+id/themeOptLight"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_pearl_tile"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="14dp">
+        android:orientation="vertical"
+        android:paddingBottom="12dp">
 
-        <ImageView
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="@drawable/bg_pearl_icon_circle"
-            android:importantForAccessibility="no"
-            android:padding="10dp"
-            android:src="@drawable/ic_pearl_sun"
-            app:tint="@color/pearl_icon_tint" />
-
+        <!-- Row 1: Soft Clay (Pastel white · Light only) -->
         <LinearLayout
-            android:layout_width="0dp"
+            android:id="@+id/themeOptSoftClay"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:background="@drawable/bg_pearl_tile"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="14dp">
 
-            <TextView
-                android:id="@+id/tvThemeLightTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/nunito"
-                android:text="Light"
-                android:textColor="@color/pearl_ink"
-                android:textSize="15.5sp"
-                android:textStyle="bold" />
+            <ImageView
+                android:id="@+id/ivThemeIconSoftClay"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_pearl_icon_circle"
+                android:importantForAccessibility="no"
+                android:padding="10dp"
+                android:src="@drawable/ic_calm_palette"
+                app:tint="@color/pearl_icon_tint" />
 
-            <TextView
-                android:id="@+id/tvThemeLightSub"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/nunito"
-                android:text="Pearl white"
-                android:textColor="@color/pearl_ink_faint"
-                android:textSize="12.5sp" />
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvThemeSoftClayTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito"
+                    android:text="Soft Clay"
+                    android:textColor="@color/pearl_ink"
+                    android:textSize="15.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvThemeSoftClaySub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito"
+                    android:text="Pastel white · Light only"
+                    android:textColor="@color/pearl_ink_faint"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/ivThemeCheckSoftClay"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_pearl_check_circle"
+                android:importantForAccessibility="no"
+                android:padding="9dp"
+                android:src="@drawable/ic_pearl_check"
+                android:visibility="gone"
+                app:tint="#FFFFFF" />
         </LinearLayout>
 
-        <ImageView
-            android:id="@+id/ivThemeCheckLight"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:background="@drawable/bg_pearl_check_circle"
-            android:importantForAccessibility="no"
-            android:padding="9dp"
-            android:src="@drawable/ic_pearl_check"
-            android:visibility="gone"
-            app:tint="#FFFFFF" />
-    </LinearLayout>
-
-    <!-- Row 2: Dark (Ink and glass) -->
-    <LinearLayout
-        android:id="@+id/themeOptDark"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:background="@drawable/bg_pearl_tile"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="14dp">
-
-        <ImageView
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="@drawable/bg_pearl_icon_circle"
-            android:importantForAccessibility="no"
-            android:padding="10dp"
-            android:src="@drawable/ic_pearl_moon"
-            app:tint="@color/pearl_icon_tint" />
-
+        <!-- Row 2: Pearl Light -->
         <LinearLayout
-            android:layout_width="0dp"
+            android:id="@+id/themeOptLight"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_pearl_tile"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="14dp">
 
-            <TextView
-                android:id="@+id/tvThemeDarkTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/nunito"
-                android:text="Dark"
-                android:textColor="@color/pearl_ink"
-                android:textSize="15.5sp"
-                android:textStyle="bold" />
+            <ImageView
+                android:id="@+id/ivThemeIconLight"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_pearl_icon_circle"
+                android:importantForAccessibility="no"
+                android:padding="10dp"
+                android:src="@drawable/ic_pearl_sun"
+                app:tint="@color/pearl_icon_tint" />
 
-            <TextView
-                android:id="@+id/tvThemeDarkSub"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/nunito"
-                android:text="Ink and glass"
-                android:textColor="@color/pearl_ink_faint"
-                android:textSize="12.5sp" />
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvThemeLightTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito"
+                    android:text="Pearl Light"
+                    android:textColor="@color/pearl_ink"
+                    android:textSize="15.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvThemeLightSub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito"
+                    android:text="Saved ceramic light"
+                    android:textColor="@color/pearl_ink_faint"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/ivThemeCheckLight"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_pearl_check_circle"
+                android:importantForAccessibility="no"
+                android:padding="9dp"
+                android:src="@drawable/ic_pearl_check"
+                android:visibility="gone"
+                app:tint="#FFFFFF" />
         </LinearLayout>
 
-        <ImageView
-            android:id="@+id/ivThemeCheckDark"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:background="@drawable/bg_pearl_check_circle"
-            android:importantForAccessibility="no"
-            android:padding="9dp"
-            android:src="@drawable/ic_pearl_check"
-            android:visibility="gone"
-            app:tint="#FFFFFF" />
-    </LinearLayout>
-
-    <!-- Row 3: Match phone -->
-    <LinearLayout
-        android:id="@+id/themeOptSystem"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:background="@drawable/bg_pearl_tile"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="14dp">
-
-        <ImageView
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="@drawable/bg_pearl_icon_circle"
-            android:importantForAccessibility="no"
-            android:padding="10dp"
-            android:src="@drawable/ic_pearl_contrast"
-            app:tint="@color/pearl_icon_tint" />
-
+        <!-- Row 3: Pearl Dark -->
         <LinearLayout
-            android:layout_width="0dp"
+            android:id="@+id/themeOptDark"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_pearl_tile"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="14dp">
 
-            <TextView
-                android:id="@+id/tvThemeSystemTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/nunito"
-                android:text="Match phone"
-                android:textColor="@color/pearl_ink"
-                android:textSize="15.5sp"
-                android:textStyle="bold" />
+            <ImageView
+                android:id="@+id/ivThemeIconDark"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_pearl_icon_circle"
+                android:importantForAccessibility="no"
+                android:padding="10dp"
+                android:src="@drawable/ic_pearl_moon"
+                app:tint="@color/pearl_icon_tint" />
 
-            <TextView
-                android:id="@+id/tvThemeSystemSub"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/nunito"
-                android:text="Follows system"
-                android:textColor="@color/pearl_ink_faint"
-                android:textSize="12.5sp" />
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvThemeDarkTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito"
+                    android:text="Pearl Dark"
+                    android:textColor="@color/pearl_ink"
+                    android:textSize="15.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvThemeDarkSub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito"
+                    android:text="Ink and glass dark"
+                    android:textColor="@color/pearl_ink_faint"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/ivThemeCheckDark"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_pearl_check_circle"
+                android:importantForAccessibility="no"
+                android:padding="9dp"
+                android:src="@drawable/ic_pearl_check"
+                android:visibility="gone"
+                app:tint="#FFFFFF" />
         </LinearLayout>
 
-        <ImageView
-            android:id="@+id/ivThemeCheckSystem"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:background="@drawable/bg_pearl_check_circle"
-            android:importantForAccessibility="no"
-            android:padding="9dp"
-            android:src="@drawable/ic_pearl_check"
-            android:visibility="gone"
-            app:tint="#FFFFFF" />
+        <!-- Row 4: Match phone -->
+        <LinearLayout
+            android:id="@+id/themeOptSystem"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_pearl_tile"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="14dp">
+
+            <ImageView
+                android:id="@+id/ivThemeIconSystem"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_pearl_icon_circle"
+                android:importantForAccessibility="no"
+                android:padding="10dp"
+                android:src="@drawable/ic_pearl_contrast"
+                app:tint="@color/pearl_icon_tint" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvThemeSystemTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito"
+                    android:text="Match phone"
+                    android:textColor="@color/pearl_ink"
+                    android:textSize="15.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvThemeSystemSub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito"
+                    android:text="Follows system appearance"
+                    android:textColor="@color/pearl_ink_faint"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/ivThemeCheckSystem"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_pearl_check_circle"
+                android:importantForAccessibility="no"
+                android:padding="9dp"
+                android:src="@drawable/ic_pearl_check"
+                android:visibility="gone"
+                app:tint="#FFFFFF" />
+        </LinearLayout>
     </LinearLayout>
-</LinearLayout>
+</ScrollView>
