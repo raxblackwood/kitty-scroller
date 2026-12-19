@@ -288,12 +288,26 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
         }
 
         pearl.refreshAll()
+        if (pearl.syncAuthGate()) {
+            pearl.setSwipeCueActive(false)
+            return
+        }
         binding.homeMorphContainer.resetIdleIfNeeded()
         pearl.setSwipeCueActive(true)
         handler.postDelayed({ pearl.refreshPermissionsUi() }, 200)
         handler.postDelayed({ pearl.refreshPermissionsUi() }, 500)
         handler.postDelayed({ pearl.refreshPermissionsUi() }, 1000)
 
+        continueAfterAuthGate()
+    }
+
+    override fun onAuthGateCleared() {
+        binding.homeMorphContainer.resetIdleIfNeeded()
+        pearl.setSwipeCueActive(true)
+        continueAfterAuthGate()
+    }
+
+    private fun continueAfterAuthGate() {
         maybeAnnounceCatLoan()
         updateGuardianPhoneUI()
         startGuardianLinksListener()
@@ -1259,6 +1273,7 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
         val etLimit = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.etChangeLimit)
         val btnSave = dialogView.findViewById<TextView>(R.id.btnSaveChangeLimit)
         val btnCancel = dialogView.findViewById<TextView>(R.id.btnCancelChangeLimit)
+        etLimit.filters = max250InputFilters()
         etLimit.setText("")
         if (onSave != null) {
             dialogView.findViewById<TextView>(R.id.tvChangeLimitTitle).text = "Child's daily reel limit"
@@ -1270,8 +1285,8 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
         btnCancel.setOnClickListener { dialog.dismiss() }
         btnSave.setOnClickListener {
             val parsed = etLimit.text?.toString()?.trim()?.toIntOrNull()
-            if (parsed == null || parsed < 5) {
-                Toast.makeText(this, "Please enter at least 5 reels.", Toast.LENGTH_SHORT).show()
+            if (parsed == null || parsed !in 5..250) {
+                Toast.makeText(this, "Enter between 5 and 250 reels.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             dialog.dismiss()
@@ -1368,7 +1383,7 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
             OnboardingSlide(R.mipmap.ic_kitty_launcher, "Meet Clawse", "A mindful focus companion that quietly watches over your scrolling so you enjoy Reels and Shorts without losing hours."),
             OnboardingSlide(R.drawable.kitty_ginger_loaf, "The Kitty Curtain", "As you scroll Reels and Shorts, an animated kitten slowly lowers a curtain. When your daily budget is reached, doomscrolling is paused."),
             OnboardingSlide(R.drawable.kitty_salmon_loaf, "Security & Anti-Tamper", "Protect your limits with an optional PIN, 60-second cooldown friction, and device admin shields."),
-            OnboardingSlide(R.mipmap.ic_kitty_launcher, "Private & Secure", "Clawse runs with strict privacy: no accounts, no logins, and zero tracking of personal data.")
+            OnboardingSlide(R.mipmap.ic_kitty_launcher, "Private & Secure", "Clawse runs with strict privacy: your scrolling activity stays on your device with zero tracking or data selling.")
         )
         val layoutRes = themedLayout(this, R.layout.dialog_onboarding_light, R.layout.dialog_onboarding)
         val dialogView = layoutInflater.inflate(layoutRes, null)
@@ -1436,17 +1451,46 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
         dialogView.minimumWidth = dialogWidth
 
         val etLimit = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.etSetupLimit)
-        val switchInsta = dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.switchSetupInstagram)
-        val switchYt = dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.switchSetupYouTube)
-        val switchSnap = dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.switchSetupSnapchat)
-        val switchFb = dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.switchSetupFacebook)
+        val rowDrawer = dialogView.findViewById<View?>(R.id.rowSetupAppsDrawer)
+        val layoutDrawer = dialogView.findViewById<LinearLayout?>(R.id.layoutSetupAppsDrawer)
+        val tvAppsCount = dialogView.findViewById<TextView?>(R.id.tvSetupAppsCount)
+        val ivChevron = dialogView.findViewById<View?>(R.id.ivSetupAppsChevron)
         val btnLock = dialogView.findViewById<TextView>(R.id.btnLockInSetup)
 
+        etLimit.filters = max250InputFilters()
         etLimit.setText("")
-        switchInsta.isChecked = dataManager.isInstagramMonitored
-        switchYt.isChecked = dataManager.isYouTubeMonitored
-        switchSnap?.isChecked = dataManager.isSnapchatMonitored
-        switchFb?.isChecked = dataManager.isFacebookMonitored
+
+        val appSwitches = LinkedHashMap<String, com.google.android.material.switchmaterial.SwitchMaterial>()
+        val updateAppsCount = {
+            val enabled = appSwitches.values.count { it.isChecked }
+            tvAppsCount?.text = "$enabled of ${appSwitches.size}"
+        }
+        val switchCtx = dialogView.context
+        val switchColor = etLimit.currentTextColor
+        val switchTypeface = etLimit.typeface
+        for (pkg in ScrollDataManager.MONITORED_APPS) {
+            val sw = com.google.android.material.switchmaterial.SwitchMaterial(switchCtx).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+                text = ScrollDataManager.APP_NAMES[pkg] ?: pkg
+                isChecked = dataManager.getAppRule(pkg).isEnabled
+                setTextColor(switchColor)
+                textSize = 14.5f
+                if (switchTypeface != null) typeface = switchTypeface
+                setOnCheckedChangeListener { _, _ -> updateAppsCount() }
+            }
+            appSwitches[pkg] = sw
+            layoutDrawer?.addView(sw)
+        }
+        updateAppsCount()
+
+        rowDrawer?.setOnClickListener {
+            val opening = layoutDrawer?.visibility != View.VISIBLE
+            layoutDrawer?.visibility = if (opening) View.VISIBLE else View.GONE
+            ivChevron?.animate()?.rotation(if (opening) 180f else 0f)?.setDuration(180L)?.start()
+        }
 
         val dialog = themedDialog().setView(dialogView).setCancelable(false).create()
         applyGlassBlur(dialog) { initialSetupDialog = null }
@@ -1454,12 +1498,21 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
         dialog.setOnShowListener { dialog.window?.setLayout(dialogWidth, WindowManager.LayoutParams.WRAP_CONTENT) }
 
         btnLock.setOnClickListener {
-            val finalLimit = (etLimit.text?.toString()?.trim()?.toIntOrNull() ?: 25).coerceIn(5, 500)
+            val raw = etLimit.text?.toString()?.trim().orEmpty()
+            val finalLimit = if (raw.isEmpty()) {
+                25
+            } else {
+                val parsed = raw.toIntOrNull()
+                if (parsed == null || parsed !in 5..250) {
+                    Toast.makeText(this, "Enter between 5 and 250 reels.", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                parsed
+            }
             dataManager.maxDailyScrolls = finalLimit
-            dataManager.isInstagramMonitored = switchInsta.isChecked
-            dataManager.isYouTubeMonitored = switchYt.isChecked
-            dataManager.isSnapchatMonitored = switchSnap?.isChecked ?: true
-            dataManager.isFacebookMonitored = switchFb?.isChecked ?: true
+            for ((pkg, sw) in appSwitches) {
+                dataManager.setAppMonitoredImmediate(pkg, sw.isChecked)
+            }
             dataManager.isInitialSetupDone = true
             pearl.refreshAll()
             Toast.makeText(this, "Daily focus boundary locked in ($finalLimit reels)!", Toast.LENGTH_LONG).show()
@@ -1469,6 +1522,18 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
         }
         dialog.show()
     }
+
+    private fun max250InputFilters(): Array<android.text.InputFilter> = arrayOf(
+        android.text.InputFilter.LengthFilter(3),
+        android.text.InputFilter { source, start, end, dest, dstart, dend ->
+            val candidate = dest.subSequence(0, dstart).toString() +
+                source.subSequence(start, end).toString() +
+                dest.subSequence(dend, dest.length).toString()
+            if (candidate.isEmpty()) return@InputFilter null
+            val num = candidate.toIntOrNull()
+            if (num == null || num > 250) "" else null
+        }
+    )
 
     private fun checkAndPromptPermissions() {
         if ((!isOverlayGranted() || !isAccessibilityGranted()) && !pearl.isPermissionsPopupShowing()) {

@@ -1,0 +1,310 @@
+package com.antiscroller.kitty.auth
+
+import android.app.Activity
+import android.os.Bundle
+import android.util.Patterns
+import androidx.core.content.ContextCompat
+import androidx.credentials.ClearCredentialStateRequest
+import androidx.credentials.CredentialManager
+import androidx.credentials.CredentialManagerCallback
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.GetCredentialResponse
+import androidx.credentials.exceptions.ClearCredentialException
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
+import com.google.firebase.auth.AuthCredential
+import com.google.firebase.auth.EmailAuthProvider
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.GoogleAuthProvider
+
+/**
+ * Handles Sign Up / Sign In via Google (Credential Manager) or Email & Password using Firebase Auth.
+ * Preserves existing anonymous Guardian UIDs by linking when possible.
+ */
+object GoogleAuthManager {
+
+    private val auth: FirebaseAuth get() = FirebaseAuth.getInstance()
+
+    fun currentSignedInUser(): FirebaseUser? {
+        val user = auth.currentUser ?: return null
+        if (user.isAnonymous) return null
+        return user
+    }
+
+    fun isSignedIn(): Boolean = currentSignedInUser() != null
+
+    fun currentGoogleUser(): FirebaseUser? = currentSignedInUser()
+
+    fun isSignedInWithGoogle(): Boolean = isSignedIn()
+
+    fun isGoogleProvider(user: FirebaseUser): Boolean =
+        user.providerData.any { it.providerId == GoogleAuthProvider.PROVIDER_ID }
+
+    fun signInWithGoogle(
+        activity: Activity,
+        onResult: (success: Boolean, message: String) -> Unit
+    ) {
+        val webClientId = resolveWebClientId(activity)
+        if (webClientId.isNullOrBlank()) {
+            onResult(false, "Google Sign-In is not configured in google-services.json.")
+            return
+        }
+
+        val googleIdOption = GetGoogleIdOption.Builder()
+            .setFilterByAuthorizedAccounts(false)
+            .setServerClientId(webClientId)
+            .setAutoSelectEnabled(false)
+            .build()
+
+        val request = GetCredentialRequest.Builder()
+            .addCredentialOption(googleIdOption)
+            .build()
+
+        requestGoogleCredential(activity, request) { result, error ->
+            if (result != null) {
+                handleGoogleCredentialResult(result, onResult)
+            } else if (error is NoCredentialException) {
+                // Fall back to explicit Sign-in with Google button flow when One Tap has no eligible credential.
+                val fallbackOption = GetSignInWithGoogleOption.Builder(webClientId).build()
+                val fallbackRequest = GetCredentialRequest.Builder()
+                    .addCredentialOption(fallbackOption)
+                    .build()
+                requestGoogleCredential(activity, fallbackRequest) { fbResult, fbError ->
+                    if (fbResult != null) {
+                        handleGoogleCredentialResult(fbResult, onResult)
+                    } else {
+                        onResult(false, friendlyCredentialError(fbError))
+                    }
+                }
+            } else {
+                onResult(false, friendlyCredentialError(error))
+            }
+        }
+    }
+
+    private fun requestGoogleCredential(
+        activity: Activity,
+        request: GetCredentialRequest,
+        onDone: (GetCredentialResponse?, GetCredentialException?) -> Unit
+    ) {
+        val credentialManager = CredentialManager.create(activity)
+        val executor = ContextCompat.getMainExecutor(activity)
+        credentialManager.getCredentialAsync(
+            activity,
+            request,
+            null,
+            executor,
+            object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
+                override fun onResult(result: GetCredentialResponse) = onDone(result, null)
+                override fun onError(e: GetCredentialException) = onDone(null, e)
+            }
+        )
+    }
+
+    private fun handleGoogleCredentialResult(
+        result: GetCredentialResponse,
+        onResult: (success: Boolean, message: String) -> Unit
+    ) {
+        val data: Bundle = result.credential.data
+        val googleCred = try {
+            GoogleIdTokenCredential.createFrom(data)
+        } catch (e: GoogleIdTokenParsingException) {
+            onResult(false, "Could not parse Google credential.")
+            return
+        }
+        val firebaseCred = GoogleAuthProvider.getCredential(googleCred.idToken, null)
+        authenticateWithFirebase(firebaseCred, onResult)
+    }
+
+    private fun friendlyCredentialError(e: GetCredentialException?): String = when (e) {
+        is GetCredentialCancellationException -> "Sign-in cancelled"
+        is NoCredentialException -> "No Google account available on this device"
+        else -> e?.localizedMessage ?: "Google sign-in failed"
+    }
+
+    fun signInWithEmail(
+        email: String,
+        password: String,
+        onResult: (success: Boolean, message: String) -> Unit
+    ) {
+        val trimmed = email.trim()
+        if (!Patterns.EMAIL_ADDRESS.matcher(trimmed).matches()) {
+            onResult(false, "Enter a valid email address.")
+            return
+        }
+        if (password.length < 6) {
+            onResult(false, "Password must be at least 6 characters.")
+            return
+        }
+        auth.signInWithEmailAndPassword(trimmed, password)
+            .addOnSuccessListener {
+                onResult(true, "Signed in")
+            }
+            .addOnFailureListener { e ->
+                onResult(false, friendlyEmailError(e))
+            }
+    }
+
+    fun registerWithEmail(
+        email: String,
+        password: String,
+        onResult: (success: Boolean, message: String) -> Unit
+    ) {
+        val trimmed = email.trim()
+        if (!Patterns.EMAIL_ADDRESS.matcher(trimmed).matches()) {
+            onResult(false, "Enter a valid email address.")
+            return
+        }
+        if (password.length < 6) {
+            onResult(false, "Password must be at least 6 characters.")
+            return
+        }
+        val existing = auth.currentUser
+        if (existing != null && existing.isAnonymous) {
+            // Link anonymous user so existing Guardian links keep the same UID.
+            val cred = EmailAuthProvider.getCredential(trimmed, password)
+            existing.linkWithCredential(cred)
+                .addOnSuccessListener {
+                    onResult(true, "Account created")
+                }
+                .addOnFailureListener { e ->
+                    onResult(false, friendlyEmailError(e))
+                }
+        } else {
+            auth.createUserWithEmailAndPassword(trimmed, password)
+                .addOnSuccessListener {
+                    onResult(true, "Account created")
+                }
+                .addOnFailureListener { e ->
+                    onResult(false, friendlyEmailError(e))
+                }
+        }
+    }
+
+    fun sendPasswordReset(
+        email: String,
+        onResult: (success: Boolean, message: String) -> Unit
+    ) {
+        val trimmed = email.trim()
+        if (!Patterns.EMAIL_ADDRESS.matcher(trimmed).matches()) {
+            onResult(false, "Enter your email address first.")
+            return
+        }
+        auth.sendPasswordResetEmail(trimmed)
+            .addOnSuccessListener {
+                onResult(true, "Password reset email sent to $trimmed")
+            }
+            .addOnFailureListener { e ->
+                onResult(false, friendlyEmailError(e))
+            }
+    }
+
+    fun signOut(activity: Activity, onDone: () -> Unit) {
+        auth.signOut()
+        val credentialManager = CredentialManager.create(activity)
+        val executor = ContextCompat.getMainExecutor(activity)
+        credentialManager.clearCredentialStateAsync(
+            ClearCredentialStateRequest(),
+            null,
+            executor,
+            object : CredentialManagerCallback<Void?, ClearCredentialException> {
+                override fun onResult(result: Void?) {
+                    onDone()
+                }
+
+                override fun onError(e: ClearCredentialException) {
+                    onDone()
+                }
+            }
+        )
+    }
+
+    fun deleteAccount(
+        activity: Activity,
+        onResult: (success: Boolean, message: String) -> Unit
+    ) {
+        val user = currentSignedInUser()
+        if (user == null) {
+            onResult(false, "Not signed in")
+            return
+        }
+        user.delete()
+            .addOnSuccessListener {
+                signOut(activity) {
+                    onResult(true, "Account deleted")
+                }
+            }
+            .addOnFailureListener { e ->
+                if (e is FirebaseAuthRecentLoginRequiredException) {
+                    onResult(false, "For security, sign in again first, then tap Delete account.")
+                } else {
+                    onResult(false, e.localizedMessage ?: "Could not delete account.")
+                }
+            }
+    }
+
+    private fun friendlyEmailError(e: Exception): String = when (e) {
+        is FirebaseAuthUserCollisionException -> "An account with this email already exists. Try signing in."
+        is FirebaseAuthWeakPasswordException -> "Password must be at least 6 characters."
+        is FirebaseAuthInvalidUserException -> "No account found with this email."
+        is FirebaseAuthInvalidCredentialsException -> "Invalid email or password."
+        else -> e.localizedMessage ?: "Authentication failed."
+    }
+
+    private fun authenticateWithFirebase(
+        credential: AuthCredential,
+        onResult: (success: Boolean, message: String) -> Unit
+    ) {
+        val existing = auth.currentUser
+        if (existing != null && existing.isAnonymous) {
+            // Link anonymous user to Google so existing Guardian links keep the same UID.
+            existing.linkWithCredential(credential)
+                .addOnSuccessListener {
+                    onResult(true, "Signed in with Google")
+                }
+                .addOnFailureListener { e ->
+                    if (e is FirebaseAuthUserCollisionException) {
+                        signInWithCredential(credential, onResult)
+                    } else {
+                        onResult(false, e.localizedMessage ?: "Could not link Google account.")
+                    }
+                }
+        } else {
+            signInWithCredential(credential, onResult)
+        }
+    }
+
+    private fun signInWithCredential(
+        credential: AuthCredential,
+        onResult: (success: Boolean, message: String) -> Unit
+    ) {
+        auth.signInWithCredential(credential)
+            .addOnSuccessListener {
+                onResult(true, "Signed in with Google")
+            }
+            .addOnFailureListener { e ->
+                onResult(false, e.localizedMessage ?: "Firebase sign-in failed.")
+            }
+    }
+
+    private fun resolveWebClientId(activity: Activity): String? {
+        val resId = activity.resources.getIdentifier(
+            "default_web_client_id",
+            "string",
+            activity.packageName
+        )
+        if (resId == 0) return null
+        return activity.getString(resId).takeIf { it.isNotBlank() }
+    }
+}

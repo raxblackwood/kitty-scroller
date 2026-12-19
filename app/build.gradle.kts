@@ -16,13 +16,13 @@ android {
         manifestPlaceholders["appName"] = targetAppName
         minSdk = 26
         targetSdk = 36
-        versionCode = 91
-        versionName = "1.0.91"
+        versionCode = 95
+        versionName = "1.0.95"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Cloudflare Worker that relays guardian alerts as push notifications (see /worker)
-        buildConfigField("String", "GUARDIAN_RELAY_URL", "\"https://clawback-guardian.clawback-guardian-worker.workers.dev\"")
+        buildConfigField("String", "GUARDIAN_RELAY_URL", "\"https://clawback-guardian.hussrun.workers.dev\"")
     }
 
     signingConfigs {
@@ -101,5 +101,8 @@ dependencies {
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
     implementation("com.google.firebase:firebase-messaging")
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     testImplementation("junit:junit:4.13.2")
 }

@@ -4,7 +4,7 @@ compatibility_date = "2026-10-01"
 workers_dev = true
 
 [vars]
-FIREBASE_PROJECT_ID = "clawse-app"
+FIREBASE_PROJECT_ID = "drive-project-469709"
 
 # Missed check-in sweep (free plan allows up to 5 cron triggers)
 [triggers]

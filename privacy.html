@@ -105,16 +105,20 @@
     <p>Alert messages pass through the Cloudflare relay only to be forwarded to the guardian&#39;s phone. Clawse never sends screen content, browser addresses, location, contacts or any accessibility data to Firebase. This data is used only to deliver Guardian Alerts; it is not used for advertising, analytics or profiling, and is not sold or shared with anyone else. Data is encrypted in transit. Either phone can unlink at any time, which deletes the link and its data from the server; unused pairing codes are deleted automatically within 24 hours. You can read Google&#39;s privacy practices for Firebase at <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">firebase.google.com/support/privacy</a>.</p>
     <p>If you prefer, Guardian Alerts can instead be sent to a webhook or <a href="https://ntfy.sh" target="_blank" rel="noopener">ntfy.sh</a> topic that you configure yourself; in that case the alert message is sent to the address you provide.</p>
 
-    <h2>5. Data Storage &amp; Deletion</h2>
-    <p>All app settings, selected kitty breed, daily scroll limit counters, and the salted hash of your Guardian PIN are stored locally on your device in private Android <code>SharedPreferences</code>. Uninstalling Clawse permanently and immediately deletes all locally stored application data. Guardian Alert link data stored on Firebase is deleted when either phone unlinks; you can also request deletion through the contact details below.</p>
+    <h2>5. Sign In with Google</h2>
+    <p>Clawse requires signing in with a Google account on launch to create and authenticate your Clawse account and keep any Guardian pairing linked across installs.</p>
+    <p>Firebase Authentication stores your Google display name, email address, and Firebase user ID solely to authenticate your account and link Guardian devices. You can sign out or permanently delete your account at any time inside the app via <strong>Settings &rarr; Account &rarr; Delete account</strong>.</p>
 
-    <h2>6. Children&#39;s Privacy</h2>
+    <h2>6. Data Storage &amp; Deletion</h2>
+    <p>All app settings, selected kitty breed, daily scroll limit counters, and the salted hash of your Guardian PIN are stored locally on your device in private Android <code>SharedPreferences</code>. Uninstalling Clawse permanently and immediately deletes all locally stored application data. Guardian Alert link data stored on Firebase is deleted when either phone unlinks, and Google account authentication data can be deleted in-app via <strong>Settings &rarr; Account &rarr; Delete account</strong> or by contacting us below.</p>
+
+    <h2>7. Children&#39;s Privacy</h2>
     <p>Clawse does not knowingly collect personal information from children under 13. When a parent links a child&#39;s phone for Guardian Alerts, only the limited, non-identifying data listed in Section 4 is processed, solely to notify the parent. All other controls and PIN locks operate locally on the device.</p>
 
-    <h2>7. Security &amp; Compliance</h2>
-    <p>Everything except Guardian Alerts stays on your device and is never transmitted. Guardian Alert data is protected by Firebase security rules so that only the two linked phones can access their own link, and it is encrypted in transit.</p>
+    <h2>8. Security &amp; Compliance</h2>
+    <p>Everything except Guardian Alerts and optional Google sign-in stays on your device and is never transmitted. Guardian Alert data is protected by Firebase security rules so that only the two linked phones can access their own link, and it is encrypted in transit.</p>
 
-    <h2>8. Contact Us</h2>
+    <h2>9. Contact Us</h2>
     <p>If you have any questions, concerns, or feedback regarding this Privacy Policy or Clawse, please contact us or open an issue on our GitHub repository:</p>
     <ul>
       <li><strong>Repository:</strong> <a href="https://github.com/raxblackwood/kitty-scroller" target="_blank" rel="noopener">https://github.com/raxblackwood/kitty-scroller</a></li>

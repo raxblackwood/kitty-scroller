@@ -4,7 +4,10 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.app.TimePickerDialog
+import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
+import android.net.Uri
 import android.graphics.Rect
 import android.graphics.RenderEffect
 import android.graphics.Shader
@@ -32,10 +35,12 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.WindowCompat
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.antiscroller.kitty.BuildConfig
 import com.antiscroller.kitty.R
+import com.antiscroller.kitty.auth.GoogleAuthManager
 import com.antiscroller.kitty.billing.BillingManager
 import com.antiscroller.kitty.data.Downtime
 import com.antiscroller.kitty.data.ScrollDataManager
@@ -82,6 +87,7 @@ interface PearlHostCallbacks {
     fun playNormalPurr()
     fun applyThemeChange(rawChoice: String)
     fun getLastGuardianLinks(): List<GuardianLinkManager.LinkStatus>
+    fun onAuthGateCleared()
 }
 
 class PearlMainController(
@@ -89,7 +95,7 @@ class PearlMainController(
     private val binding: ActivityMainPearlBinding,
     private val host: PearlHostCallbacks
 ) {
-    private enum class SubPage { REEL_LIMIT, APPS_WATCHED, APP_DETAIL, THEME, HISTORY, HOW_IT_WORKS }
+    private enum class SubPage { REEL_LIMIT, APPS_WATCHED, APP_DETAIL, THEME, HISTORY, HOW_IT_WORKS, ACCOUNT }
     private enum class SheetType { STRICT, GUARDIAN, DOWNTIME, PERMISSIONS }
 
     private val dm: ScrollDataManager get() = host.dataManager
@@ -117,6 +123,7 @@ class PearlMainController(
     private var skinBounceRunnable: Runnable? = null
     private var editingLimitValue = 25
     private var swipeRippleAnimator: ValueAnimator? = null
+    private var authFormRegisterMode = false
 
     // Unified swipe tracking in Activity.dispatchTouchEvent so child views never swallow swipes
     private var swipeStartX = 0f
@@ -156,6 +163,8 @@ class PearlMainController(
         if (isSoftClay) {
             PearlSoftClayStyler.styleRootChrome(activity, binding)
         }
+        setupAuthGate()
+        syncAuthGate()
         refreshAll()
     }
 
@@ -163,12 +172,21 @@ class PearlMainController(
         refreshHome()
         refreshPermissionsUi()
         refreshModesTiles()
+        binding.tvMenuAccountValue.text =
+            if (GoogleAuthManager.isSignedInWithGoogle()) "Signed in" else "Sign in"
         if (isSkinsOpen) refreshSkinsView()
         refreshActiveSheet()
         refreshActiveSubPage()
     }
 
     fun onBackPressed(): Boolean {
+        if (isAuthGateVisible()) {
+            if (binding.authGateForm.visibility == View.VISIBLE) {
+                showAuthLanding()
+                return true
+            }
+            return false
+        }
         if (activeSheetType != null) {
             closeSheet()
             return true
@@ -263,6 +281,10 @@ class PearlMainController(
      * a swipe fires so the child under the finger doesn't also click.
      */
     fun onDispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (isAuthGateVisible()) {
+            swipeTracking = false
+            return false
+        }
         if (!isModesOpen && !isSkinsOpen && currentSubPage == null && activeSheetType == null &&
             binding.homeMorphContainer.isHandlingEdgeGesture()
         ) {
@@ -620,6 +642,11 @@ class PearlMainController(
         binding.btnModesSettingsGear.setOnClickListener { setPopoverOpen(!isPopoverOpen) }
         binding.popoverScrim.setOnClickListener { setPopoverOpen(false) }
 
+        binding.menuOptAccount.setOnClickListener {
+            setPopoverOpen(false)
+            openSubPage(SubPage.ACCOUNT)
+        }
+
         binding.menuOptReelLimit.setOnClickListener {
             setPopoverOpen(false)
             openSubPage(SubPage.REEL_LIMIT)
@@ -719,6 +746,8 @@ class PearlMainController(
 
     private fun setPopoverOpen(open: Boolean) {
         isPopoverOpen = open
+        binding.tvMenuAccountValue.text =
+            if (GoogleAuthManager.isSignedInWithGoogle()) "Signed in" else "Sign in"
         binding.tvMenuReelLimitValue.text = dm.effectiveDailyLimit.toString()
         binding.tvMenuThemeValue.text = when (dm.getStoredUiThemeRaw()) {
             null, ScrollDataManager.UI_THEME_SOFT_CLAY -> "Soft Clay"
@@ -1464,6 +1493,7 @@ class PearlMainController(
             SubPage.THEME -> R.layout.pearl_page_theme
             SubPage.HISTORY -> R.layout.pearl_page_history
             SubPage.HOW_IT_WORKS -> R.layout.pearl_page_how_it_works
+            SubPage.ACCOUNT -> R.layout.pearl_page_account
         }
         val content = inflater.inflate(layoutRes, binding.subPageContent, false)
         binding.subPageContent.addView(content)
@@ -1477,6 +1507,7 @@ class PearlMainController(
             SubPage.THEME -> "Themes"
             SubPage.HISTORY -> "History"
             SubPage.HOW_IT_WORKS -> "How it works"
+            SubPage.ACCOUNT -> "Account"
         }
 
         when (page) {
@@ -1486,6 +1517,7 @@ class PearlMainController(
             SubPage.THEME -> bindThemePage(content)
             SubPage.HISTORY -> bindHistoryPage(content)
             SubPage.HOW_IT_WORKS -> bindHowItWorksPage(content)
+            SubPage.ACCOUNT -> bindAccountPage(content)
         }
         if (isSoftClay) {
             if (page == SubPage.APPS_WATCHED) {
@@ -1532,6 +1564,7 @@ class PearlMainController(
             SubPage.APPS_WATCHED -> bindAppsWatchedPage(content)
             SubPage.THEME -> bindThemePage(content)
             SubPage.HISTORY -> bindHistoryPage(content)
+            SubPage.ACCOUNT -> bindAccountPage(content)
             else -> Unit
         }
     }
@@ -2023,6 +2056,261 @@ class PearlMainController(
         optLight.setOnClickListener { host.applyThemeChange(ScrollDataManager.UI_THEME_CALM_LIGHT) }
         optDark.setOnClickListener { host.applyThemeChange(ScrollDataManager.UI_THEME_CALM_DARK) }
         optSys.setOnClickListener { host.applyThemeChange(ScrollDataManager.UI_THEME_CALM) }
+    }
+
+    private fun bindAccountPage(root: View) {
+        val signedOutGroup = root.findViewById<View>(R.id.layoutAccountSignedOut)
+        val signedInGroup = root.findViewById<View>(R.id.layoutAccountSignedIn)
+        val btnSignIn = root.findViewById<TextView>(R.id.btnGoogleSignIn)
+        val pbAuth = root.findViewById<View>(R.id.pbGoogleAuth)
+        val tvName = root.findViewById<TextView>(R.id.tvAccountName)
+        val tvEmail = root.findViewById<TextView>(R.id.tvAccountEmail)
+        val tvProvider = root.findViewById<TextView>(R.id.tvAccountProvider)
+        val btnSignOut = root.findViewById<View>(R.id.btnGoogleSignOut)
+        val btnDelete = root.findViewById<View>(R.id.btnGoogleDeleteAccount)
+
+        if (isSoftClay) {
+            btnSignIn.setBackgroundResource(R.drawable.bg_clay_btn_primary)
+            btnSignIn.setTextColor(Color.WHITE)
+        }
+
+        fun renderState() {
+            val user = GoogleAuthManager.currentSignedInUser()
+            if (user == null) {
+                signedOutGroup.visibility = View.VISIBLE
+                signedInGroup.visibility = View.GONE
+            } else {
+                signedOutGroup.visibility = View.GONE
+                signedInGroup.visibility = View.VISIBLE
+                tvName.text = user.displayName?.takeIf { it.isNotBlank() } ?: "Clawse User"
+                tvEmail.text = user.email.orEmpty()
+                tvProvider?.text = if (GoogleAuthManager.isGoogleProvider(user)) {
+                    "Signed in with Google"
+                } else {
+                    "Signed in with email"
+                }
+            }
+            binding.tvMenuAccountValue.text = if (user != null) "Signed in" else "Sign in"
+        }
+
+        fun setBusy(busy: Boolean) {
+            btnSignIn.isEnabled = !busy
+            btnSignOut.isEnabled = !busy
+            btnDelete.isEnabled = !busy
+            pbAuth.visibility = if (busy) View.VISIBLE else View.GONE
+        }
+
+        renderState()
+
+        btnSignIn.setOnClickListener {
+            setBusy(true)
+            GoogleAuthManager.signInWithGoogle(activity) { _, msg ->
+                setBusy(false)
+                renderState()
+                Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        btnSignOut.setOnClickListener {
+            setBusy(true)
+            GoogleAuthManager.signOut(activity) {
+                setBusy(false)
+                renderState()
+                syncAuthGate()
+                Toast.makeText(activity, "Signed out", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        btnDelete.setOnClickListener {
+            activity.themedDialog()
+                .setTitle("Delete account?")
+                .setMessage("This removes your Clawse sign-in from Firebase. Your local app limits and settings on this phone stay untouched.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Delete") { _, _ ->
+                    setBusy(true)
+                    GoogleAuthManager.deleteAccount(activity) { success, msg ->
+                        setBusy(false)
+                        renderState()
+                        if (success) syncAuthGate()
+                        Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
+                    }
+                }
+                .show()
+        }
+    }
+
+    fun isAuthGateVisible(): Boolean = binding.layerAuthGate.visibility == View.VISIBLE
+
+    /** Shows the full-screen dark-teal auth gate whenever the user is not signed in. */
+    fun syncAuthGate(): Boolean {
+        val blocked = !GoogleAuthManager.isSignedIn()
+        if (blocked) {
+            val wasHidden = binding.layerAuthGate.visibility != View.VISIBLE
+            if (isPopoverOpen) setPopoverOpen(false)
+            if (activeSheetType != null) closeSheet()
+            if (currentSubPage != null) {
+                currentSubPage = null
+                parentSubPage = null
+                binding.layerSubPage.visibility = View.GONE
+            }
+            binding.layerAuthGate.visibility = View.VISIBLE
+            if (wasHidden) showAuthLanding()
+            binding.pearlRoot.setBackgroundResource(R.drawable.bg_auth_root_teal)
+            activity.window.statusBarColor = 0xFF061B1D.toInt()
+            activity.window.navigationBarColor = 0xFF144B4F.toInt()
+            WindowCompat.getInsetsController(activity.window, activity.window.decorView).apply {
+                isAppearanceLightStatusBars = false
+                isAppearanceLightNavigationBars = false
+            }
+        } else {
+            binding.layerAuthGate.visibility = View.GONE
+            binding.pearlRoot.setBackgroundResource(
+                if (isSoftClay) R.drawable.bg_clay_page else R.drawable.bg_pearl_page
+            )
+            val isNight = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+            activity.window.statusBarColor = ContextCompat.getColor(
+                activity,
+                if (isSoftClay) R.color.clay_bg else R.color.pearl_bg_top
+            )
+            activity.window.navigationBarColor = ContextCompat.getColor(
+                activity,
+                if (isSoftClay) R.color.clay_bg else R.color.pearl_bg_bottom
+            )
+            val lightBars = isSoftClay || !isNight
+            WindowCompat.getInsetsController(activity.window, activity.window.decorView).apply {
+                isAppearanceLightStatusBars = lightBars
+                isAppearanceLightNavigationBars = lightBars
+            }
+        }
+        return blocked
+    }
+
+    private fun showAuthLanding() {
+        binding.authGateForm.animate().cancel()
+        binding.authGateLanding.animate().cancel()
+        binding.authTealBackdrop.setArcIntensity(1f)
+        binding.authGateForm.visibility = View.GONE
+        binding.authGateLanding.alpha = 1f
+        binding.authGateLanding.visibility = View.VISIBLE
+    }
+
+    private fun showAuthForm(registerMode: Boolean) {
+        authFormRegisterMode = registerMode
+        binding.authTealBackdrop.setArcIntensity(0.22f)
+        binding.tvAuthFormTitle.text = if (registerMode) "Register" else "Sign In"
+        binding.tvAuthFormSubtitle.text = if (registerMode) {
+            "Create your Clawse account with Google or email."
+        } else {
+            "Sign in with Google or your email."
+        }
+        binding.etAuthPassword.hint = if (registerMode) "Password (min 6 characters)" else "Password"
+        binding.etAuthConfirmPassword.visibility = if (registerMode) View.VISIBLE else View.GONE
+        binding.btnAuthForgotPassword.visibility = if (registerMode) View.GONE else View.VISIBLE
+        binding.tvAuthFormSubmitLabel.text = if (registerMode) "Create Account" else "Sign In"
+        binding.tvAuthSwitchMode.text = if (registerMode) {
+            "Already have an account? Sign In"
+        } else {
+            "New here? Register"
+        }
+        binding.authGateLanding.visibility = View.GONE
+        binding.authGateForm.alpha = 0f
+        binding.authGateForm.visibility = View.VISIBLE
+        binding.authGateForm.animate().alpha(1f).setDuration(180L).setInterpolator(ease).start()
+    }
+
+    private fun setAuthGateBusy(busy: Boolean, google: Boolean) {
+        binding.btnGateGoogleSignIn.isEnabled = !busy
+        binding.btnAuthFormSubmit.isEnabled = !busy
+        binding.btnAuthForgotPassword.isEnabled = !busy
+        binding.btnAuthFormBack.isEnabled = !busy
+        binding.tvAuthSwitchMode.isEnabled = !busy
+        binding.pbGateGoogleAuth.visibility = if (busy && google) View.VISIBLE else View.GONE
+        binding.pbAuthEmailAuth.visibility = if (busy && !google) View.VISIBLE else View.GONE
+    }
+
+    private fun setupAuthGate() {
+        val regular = ResourcesCompat.getFont(activity, R.font.figtree_regular)
+        val medium = ResourcesCompat.getFont(activity, R.font.figtree_medium)
+        val semibold = ResourcesCompat.getFont(activity, R.font.figtree_semibold)
+        if (semibold != null) {
+            binding.tvGateBrand.typeface = semibold
+            binding.tvGateTitle.typeface = semibold
+            binding.btnGateOpenSignIn.typeface = semibold
+            binding.btnGateOpenRegister.typeface = semibold
+            binding.tvAuthFormTitle.typeface = semibold
+            binding.tvGateGoogleLabel.typeface = semibold
+            binding.tvAuthFormSubmitLabel.typeface = semibold
+        }
+        if (medium != null) {
+            binding.tvGatePill.typeface = medium
+            binding.btnAuthForgotPassword.typeface = medium
+            binding.tvAuthSwitchMode.typeface = medium
+        }
+        if (regular != null) {
+            binding.tvGateSubtitle.typeface = regular
+            binding.tvGatePrivacyLink.typeface = regular
+            binding.tvAuthFormSubtitle.typeface = regular
+            binding.etAuthEmail.typeface = regular
+            binding.etAuthPassword.typeface = regular
+            binding.etAuthConfirmPassword.typeface = regular
+        }
+
+        binding.btnGateOpenSignIn.setOnClickListener { showAuthForm(registerMode = false) }
+        binding.btnGateOpenRegister.setOnClickListener { showAuthForm(registerMode = true) }
+        binding.btnAuthFormBack.setOnClickListener { showAuthLanding() }
+        binding.tvAuthSwitchMode.setOnClickListener { showAuthForm(!authFormRegisterMode) }
+
+        binding.tvGatePrivacyLink.setOnClickListener {
+            runCatching {
+                activity.startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse("https://raxblackwood.github.io/kitty-scroller/privacy.html"))
+                )
+            }
+        }
+
+        val onAuthComplete: (Boolean, String) -> Unit = { success, msg ->
+            setAuthGateBusy(busy = false, google = false)
+            Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
+            if (success) {
+                binding.etAuthPassword.setText("")
+                binding.etAuthConfirmPassword.setText("")
+                syncAuthGate()
+                refreshAll()
+                host.onAuthGateCleared()
+            }
+        }
+
+        binding.btnGateGoogleSignIn.setOnClickListener {
+            setAuthGateBusy(busy = true, google = true)
+            GoogleAuthManager.signInWithGoogle(activity, onAuthComplete)
+        }
+
+        binding.btnAuthFormSubmit.setOnClickListener {
+            val email = binding.etAuthEmail.text?.toString().orEmpty()
+            val password = binding.etAuthPassword.text?.toString().orEmpty()
+            if (authFormRegisterMode) {
+                val confirm = binding.etAuthConfirmPassword.text?.toString().orEmpty()
+                if (password != confirm) {
+                    Toast.makeText(activity, "Passwords do not match.", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                setAuthGateBusy(busy = true, google = false)
+                GoogleAuthManager.registerWithEmail(email, password, onAuthComplete)
+            } else {
+                setAuthGateBusy(busy = true, google = false)
+                GoogleAuthManager.signInWithEmail(email, password, onAuthComplete)
+            }
+        }
+
+        binding.btnAuthForgotPassword.setOnClickListener {
+            val email = binding.etAuthEmail.text?.toString().orEmpty()
+            setAuthGateBusy(busy = true, google = false)
+            GoogleAuthManager.sendPasswordReset(email) { _, msg ->
+                setAuthGateBusy(busy = false, google = false)
+                Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private fun bindHistoryPage(root: View) {
