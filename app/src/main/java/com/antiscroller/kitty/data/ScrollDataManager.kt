@@ -115,6 +115,7 @@ class ScrollDataManager(private val context: Context) {
         private const val KEY_CHILD_MODE_ENABLED = "child_mode_enabled"
         private const val KEY_GUARDIAN_ENDPOINT = "guardian_alert_endpoint"
         private const val KEY_CHILD_DEVICE_NAME = "child_device_name"
+        private const val KEY_ACCOUNT_DISPLAY_NAME = "account_display_name"
         private const val KEY_LAST_HEARTBEAT_TS = "last_heartbeat_timestamp"
         private const val KEY_GUARDIAN_LINK_CODE = "guardian_link_code"
         private const val KEY_LAST_GUARDIAN_RESET_AT = "last_guardian_reset_at"
@@ -720,6 +721,12 @@ class ScrollDataManager(private val context: Context) {
         get() = prefs.getString(KEY_CHILD_DEVICE_NAME, android.os.Build.MODEL) ?: android.os.Build.MODEL
         set(value) {
             prefs.edit().putString(KEY_CHILD_DEVICE_NAME, value.trim()).apply()
+        }
+
+    var accountDisplayName: String
+        get() = prefs.getString(KEY_ACCOUNT_DISPLAY_NAME, "") ?: ""
+        set(value) {
+            prefs.edit().putString(KEY_ACCOUNT_DISPLAY_NAME, value.trim()).apply()
         }
 
     var lastHeartbeatTimestamp: Long

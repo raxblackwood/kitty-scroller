@@ -38,12 +38,7 @@
             android:id="@+id/tvPaywallSubtitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="Ginger and Casper are free forever. Premium adds more cats and alerts for a guardian."
-            android:textColor="@color/sticker_ink_soft"
-            android:textSize="14sp"
-            android:lineSpacingExtra="2dp"
-            android:fontFamily="@font/nunito" />
+            android:visibility="gone" />
 
         <LinearLayout
             android:id="@+id/cardCosmetics"
@@ -187,16 +182,6 @@
             </LinearLayout>
 
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:text="Pay once and keep every premium cat, including new ones as they arrive, on any Android phone signed in to your Google account."
-                android:textColor="@color/sticker_ink"
-                android:textSize="13.5sp"
-                android:lineSpacingExtra="3dp"
-                android:fontFamily="@font/nunito" />
-
-            <TextView
                 android:id="@+id/btnBuyCosmetics"
                 android:layout_width="match_parent"
                 android:layout_height="50dp"
@@ -270,22 +255,16 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:text="• Instant alert if Clawse is uninstalled or its admin is turned off\n• Check-ins every 15 minutes, so a phone that goes quiet is noticed too\n• Sent to the guardian\'s linked phone, or to a webhook or ntfy topic"
+                android:text="• PIN lock\n• Tamper alerts\n• Live reel count\n• Remote limits"
                 android:textColor="@color/sticker_ink"
                 android:textSize="13.5sp"
-                android:lineSpacingExtra="3dp"
+                android:lineSpacingExtra="4dp"
                 android:fontFamily="@font/nunito" />
 
             <TextView
                 android:id="@+id/tvParentalTrialBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:text="First 3 days free, then renews automatically"
-                android:textColor="@color/sticker_ink"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:fontFamily="@font/nunito"
                 android:visibility="gone" />
 
             <LinearLayout
@@ -315,7 +294,7 @@
                     android:layout_weight="1"
                     android:layout_marginStart="4dp"
                     android:gravity="center"
-                    android:text="Yearly, save 17%"
+                    android:text="Yearly (-17%)"
                     android:textColor="@color/sticker_plan_toggle_text"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -341,29 +320,18 @@
                 android:focusable="true" />
         </LinearLayout>
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:gravity="center"
-            android:text="Pay by card or UPI through Google Play. Subscriptions renew until you cancel them in the Play Store."
-            android:textColor="@color/sticker_ink_soft"
-            android:textSize="12sp"
-            android:lineSpacingExtra="2dp"
-            android:fontFamily="@font/nunito" />
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="10dp"
             android:orientation="horizontal">
             <TextView
                 android:id="@+id/btnRestorePurchases"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="44dp"
                 android:layout_weight="1"
                 android:gravity="center"
-                android:text="Restore purchases"
+                android:text="Restore"
                 android:textColor="@color/sticker_ink"
                 android:textSize="13.5sp"
                 android:textStyle="bold"
@@ -374,10 +342,10 @@
             <TextView
                 android:id="@+id/btnRedeemPromo"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="44dp"
                 android:layout_weight="1"
                 android:gravity="center"
-                android:text="Redeem promo key"
+                android:text="Promo key"
                 android:textColor="@color/sticker_ink"
                 android:textSize="13.5sp"
                 android:textStyle="bold"

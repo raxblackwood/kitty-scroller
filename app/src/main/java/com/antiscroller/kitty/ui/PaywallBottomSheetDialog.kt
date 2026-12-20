@@ -81,8 +81,8 @@ class PaywallBottomSheetDialog : BottomSheetDialogFragment() {
 
         val targetProduct = arguments?.getString(ARG_TARGET_PRODUCT)
         if (targetProduct == BillingManager.PRODUCT_PARENTAL_MONTHLY) {
-            binding.tvPaywallTitle.text = "Guardian alerts"
-            binding.tvPaywallSubtitle.text = "Get told right away if protection on this phone is removed or switched off."
+            binding.tvPaywallTitle.text = "Guardian"
+            binding.tvPaywallSubtitle.visibility = View.GONE
             val parent = binding.cardParental.parent as? ViewGroup
             if (parent != null) {
                 val cosmeticIndex = parent.indexOfChild(binding.cardCosmetics)
@@ -138,7 +138,7 @@ class PaywallBottomSheetDialog : BottomSheetDialogFragment() {
                 activity?.runOnUiThread {
                     if (_binding == null) return@runOnUiThread
                     binding.btnRestorePurchases.isEnabled = true
-                    binding.btnRestorePurchases.text = "Restore purchases"
+                    binding.btnRestorePurchases.text = "Restore"
                     Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                     if (success) {
                         updateButtonStates()
@@ -194,13 +194,8 @@ class PaywallBottomSheetDialog : BottomSheetDialogFragment() {
             binding.tvCosmeticsPriceBadge.text = "Owned"
         } else {
             val price = billingManager?.getCosmeticFormattedPrice()
-            if (price != null) {
-                binding.btnBuyCosmetics.text = "Unlock all cats for $price"
-                binding.tvCosmeticsPriceBadge.text = "$price one-time"
-            } else {
-                binding.btnBuyCosmetics.text = "Unlock all cats"
-                binding.tvCosmeticsPriceBadge.text = "One-time"
-            }
+            binding.btnBuyCosmetics.text = if (price != null) "Unlock all cats · $price" else "Unlock all cats"
+            binding.tvCosmeticsPriceBadge.text = "One-time"
             binding.btnBuyCosmetics.isEnabled = true
             binding.btnBuyCosmetics.alpha = 1.0f
         }
@@ -227,16 +222,16 @@ class PaywallBottomSheetDialog : BottomSheetDialogFragment() {
             val mgr = billingManager
             val price = mgr?.getParentalFormattedPrice(selectedParentalPeriod)
             val hasTrial = mgr?.hasParentalFreeTrial(selectedParentalPeriod) == true
+            val periodSuffix = if (selectedParentalPeriod == BillingManager.PERIOD_ANNUAL) "/yr" else "/mo"
             if (price != null) {
-                binding.btnBuyParental.text = if (hasTrial) "Start 3-day free trial" else "Subscribe for $price"
-                binding.tvParentalPriceBadge.text = price
-                binding.tvParentalTrialBadge.text = "First 3 days free, then $price until you cancel"
-                binding.tvParentalTrialBadge.visibility = if (hasTrial) View.VISIBLE else View.GONE
+                val formatted = if (price.contains("/")) price else "$price$periodSuffix"
+                binding.btnBuyParental.text = if (hasTrial) "Try free, then $formatted" else "Subscribe · $formatted"
+                binding.tvParentalPriceBadge.text = if (hasTrial) "3 days free" else if (selectedParentalPeriod == BillingManager.PERIOD_ANNUAL) "Yearly" else "Monthly"
             } else {
                 binding.btnBuyParental.text = "Subscribe"
                 binding.tvParentalPriceBadge.text = if (selectedParentalPeriod == BillingManager.PERIOD_ANNUAL) "Yearly" else "Monthly"
-                binding.tvParentalTrialBadge.visibility = View.GONE
             }
+            binding.tvParentalTrialBadge.visibility = View.GONE
             binding.btnBuyParental.isEnabled = true
             binding.btnBuyParental.alpha = 1.0f
         }

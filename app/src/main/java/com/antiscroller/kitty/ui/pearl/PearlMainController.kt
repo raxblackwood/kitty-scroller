@@ -441,7 +441,23 @@ class PearlMainController(
         }
     }
 
+    private fun requireGuardianPro(closeSheetFirst: Boolean = false): Boolean {
+        if (dm.isParentalSubscribed) return true
+        if (closeSheetFirst) closeSheet()
+        host.showPaywallDialog(BillingManager.PRODUCT_PARENTAL_MONTHLY)
+        return false
+    }
+
+    private fun showStrictModeInfoDialog() {
+        activity.themedDialog()
+            .setTitle("Strict mode")
+            .setMessage("When Strict mode is on, Clawse stays locked so protection can't be paused or removed on impulse.\n\nRemoval only opens during the morning window from 5:50 to 6:00 AM.")
+            .setPositiveButton("Got it", null)
+            .show()
+    }
+
     private fun setChildGuardingEnabled(guardingEnabled: Boolean) {
+        if (!requireGuardianPro()) return
         val nextAllowed = !guardingEnabled
         val paired = host.getLastGuardianLinks().firstOrNull { it.isPaired }
         if (paired == null) {
@@ -685,16 +701,24 @@ class PearlMainController(
 
         // 4 Tiles
         binding.tileStrictMode.setOnClickListener { openSheet(SheetType.STRICT) }
+        binding.btnTileStrictInfo.setOnClickListener { showStrictModeInfoDialog() }
         binding.toggleTileStrict.onCheckedChangeListener = { checked ->
             host.toggleStrictModeFromUi(checked)
             refreshModesTiles()
         }
 
-        binding.tileGuardian.setOnClickListener { openSheet(SheetType.GUARDIAN) }
+        val openGuardianOrPaywall = {
+            val guardianActive = dm.guardianModeLinkCodes.isNotEmpty() || dm.guardianLinkCode.isNotEmpty() || dm.isGuardianLockEnabled
+            if (dm.isParentalSubscribed || guardianActive) {
+                openSheet(SheetType.GUARDIAN)
+            } else {
+                host.showPaywallDialog(BillingManager.PRODUCT_PARENTAL_MONTHLY)
+            }
+        }
+        binding.tileGuardian.setOnClickListener { openGuardianOrPaywall() }
         binding.toggleTileGuardian.onCheckedChangeListener = { checked ->
-            // Toggle opens Guardian sheet or locks/unlocks PIN maintenance
             binding.toggleTileGuardian.setChecked(!checked, animate = false)
-            openSheet(SheetType.GUARDIAN)
+            openGuardianOrPaywall()
         }
 
         binding.tileSkins.setOnClickListener { setSkinsOpen(true) }
@@ -798,26 +822,34 @@ class PearlMainController(
         binding.toggleTileDowntime.visibility = View.VISIBLE
 
         binding.tvTileStrictTitle.text = "Strict mode"
+        binding.btnTileStrictInfo.visibility = View.VISIBLE
+        binding.btnTileStrictInfo.setOnClickListener { showStrictModeInfoDialog() }
         binding.tvTileGuardianTitle.text = "Guardian"
         binding.tvTileSkinsTitle.text = "Skins"
         binding.tvTileDowntimeTitle.text = "Downtime"
 
+        val guardianActive = dm.guardianModeLinkCodes.isNotEmpty() || dm.guardianLinkCode.isNotEmpty() || dm.isGuardianLockEnabled
         binding.tileStrictMode.setOnClickListener { openSheet(SheetType.STRICT) }
-        binding.tileGuardian.setOnClickListener { openSheet(SheetType.GUARDIAN) }
+        binding.tileGuardian.setOnClickListener {
+            if (dm.isParentalSubscribed || guardianActive) {
+                openSheet(SheetType.GUARDIAN)
+            } else {
+                host.showPaywallDialog(BillingManager.PRODUCT_PARENTAL_MONTHLY)
+            }
+        }
         binding.tileSkins.setOnClickListener { setSkinsOpen(true) }
         binding.tileDowntime.setOnClickListener { openSheet(SheetType.DOWNTIME) }
 
         val strictOn = dm.isStrictModeEnabled
-        val guardianOwned = dm.isParentalSubscribed || dm.guardianModeLinkCodes.isNotEmpty() || dm.guardianLinkCode.isNotEmpty() || dm.isGuardianLockEnabled
-        val guardianActive = dm.guardianModeLinkCodes.isNotEmpty() || dm.guardianLinkCode.isNotEmpty() || dm.isGuardianLockEnabled
+        val guardianOwned = dm.isParentalSubscribed
         val skin = PearlSkinsCatalog.byTheme(dm.kittyTheme)
         val downtimes = dm.downtimes
         val hasDowntime = downtimes.isNotEmpty()
 
         val strictSubText = when {
             strictOn && dm.isGuardianLockEnabled -> "PIN priority"
-            strictOn -> "No pause, 5:50 AM lock"
-            else -> "Off · tap to configure"
+            strictOn -> "On"
+            else -> "Off"
         }
         val guardianSubText = when {
             !guardianOwned -> "PIN & family alerts"
@@ -846,6 +878,8 @@ class PearlMainController(
             binding.toggleTileStrict.onClaySurface = true
             binding.toggleTileStrict.setChecked(strictOn, animate = false)
             binding.tvTileStrictTitle.setTextColor(mintInk)
+            binding.btnTileStrictInfo.imageTintList = android.content.res.ColorStateList.valueOf(mintInk)
+            binding.btnTileStrictInfo.alpha = 0.7f
             binding.tvTileStrictSub.setTextColor(mintInk)
             binding.tvTileStrictSub.alpha = 0.74f
             binding.tvTileStrictSub.text = strictSubText
@@ -907,6 +941,8 @@ class PearlMainController(
         binding.toggleTileStrict.onLimeSurface = strictOn
         binding.toggleTileStrict.setChecked(strictOn, animate = false)
         binding.tvTileStrictTitle.setTextColor(if (strictOn) limeInk else ink)
+        binding.btnTileStrictInfo.imageTintList = android.content.res.ColorStateList.valueOf(if (strictOn) limeInk else faint)
+        binding.btnTileStrictInfo.alpha = 0.78f
         binding.tvTileStrictSub.setTextColor(if (strictOn) limeInk else faint)
         binding.tvTileStrictSub.alpha = if (strictOn) 0.72f else 1f
         binding.tvTileStrictSub.text = strictSubText
@@ -972,9 +1008,11 @@ class PearlMainController(
         binding.ivTileStrictIcon.setImageResource(R.drawable.ic_pearl_shield)
         binding.ivTileStrictIcon.imageTintList = iconTint
         binding.toggleTileStrict.visibility = View.GONE
+        binding.btnTileStrictInfo.visibility = View.GONE
         binding.tvTileStrictTitle.text = "Daily limit"
         binding.tvTileStrictSub.text = "$childCap reels / day"
         binding.tileStrictMode.setOnClickListener {
+            if (!requireGuardianPro()) return@setOnClickListener
             if (paired == null) {
                 Toast.makeText(activity, "Pair a child phone first to set their limit.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
@@ -996,6 +1034,7 @@ class PearlMainController(
         binding.tvTileGuardianTitle.text = "Apps watched"
         binding.tvTileGuardianSub.text = "$watchedCount of ${ScrollDataManager.MONITORED_APPS.size} apps"
         binding.tileGuardian.setOnClickListener {
+            if (!requireGuardianPro()) return@setOnClickListener
             appsWatchedForChild = true
             openSubPage(SubPage.APPS_WATCHED)
         }
@@ -1007,6 +1046,7 @@ class PearlMainController(
         binding.tvTileSkinsTitle.text = "Downtime"
         binding.tvTileSkinsSub.text = downtimeSubText
         binding.tileSkins.setOnClickListener {
+            if (!requireGuardianPro()) return@setOnClickListener
             if (paired == null) {
                 Toast.makeText(activity, "Pair a child phone first to manage downtime.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
@@ -1032,6 +1072,8 @@ class PearlMainController(
             PearlSoftClayStyler.applySoftShadow(binding.tileStrictMode, 6f)
             PearlSoftClayStyler.styleModesIconBubble(activity, binding.ivTileStrictIcon)
             binding.tvTileStrictTitle.setTextColor(mintInk)
+            binding.btnTileStrictInfo.imageTintList = android.content.res.ColorStateList.valueOf(mintInk)
+            binding.btnTileStrictInfo.alpha = 0.7f
             binding.tvTileStrictSub.setTextColor(mintInk)
             binding.tvTileStrictSub.alpha = 0.74f
 
@@ -1650,6 +1692,7 @@ class PearlMainController(
             if (childRules != null) childRules[pkg]?.isEnabled != false else dm.isPackageMonitored(pkg)
 
         fun toggleChildApp(pkg: String, appName: String, turnOn: Boolean) {
+            if (!requireGuardianPro()) return
             val rules = (childRules ?: dm.parseAppRules("")).toMutableMap()
             val current = rules[pkg] ?: dm.getDefaultAppRule(pkg)
             // Keep child enforcement strictly under the single shared daily reel limit (no per-app limit modes).
@@ -2061,17 +2104,28 @@ class PearlMainController(
     private fun bindAccountPage(root: View) {
         val signedOutGroup = root.findViewById<View>(R.id.layoutAccountSignedOut)
         val signedInGroup = root.findViewById<View>(R.id.layoutAccountSignedIn)
+        val cardProfile = root.findViewById<View>(R.id.cardAccountProfile)
         val btnSignIn = root.findViewById<TextView>(R.id.btnGoogleSignIn)
         val pbAuth = root.findViewById<View>(R.id.pbGoogleAuth)
         val tvName = root.findViewById<TextView>(R.id.tvAccountName)
         val tvEmail = root.findViewById<TextView>(R.id.tvAccountEmail)
         val tvProvider = root.findViewById<TextView>(R.id.tvAccountProvider)
+        val btnEditName = root.findViewById<View>(R.id.btnEditAccountName)
+        val rowEditName = root.findViewById<View>(R.id.rowEditAccountName)
+        val tvEditHint = root.findViewById<TextView>(R.id.tvEditNameHint)
         val btnSignOut = root.findViewById<View>(R.id.btnGoogleSignOut)
         val btnDelete = root.findViewById<View>(R.id.btnGoogleDeleteAccount)
 
         if (isSoftClay) {
             btnSignIn.setBackgroundResource(R.drawable.bg_clay_btn_primary)
             btnSignIn.setTextColor(Color.WHITE)
+        }
+
+        fun resolveDisplayName(): String {
+            val user = GoogleAuthManager.currentSignedInUser()
+            val local = dm.accountDisplayName.trim()
+            val remote = user?.displayName?.trim().orEmpty()
+            return local.ifEmpty { remote }
         }
 
         fun renderState() {
@@ -2082,7 +2136,9 @@ class PearlMainController(
             } else {
                 signedOutGroup.visibility = View.GONE
                 signedInGroup.visibility = View.VISIBLE
-                tvName.text = user.displayName?.takeIf { it.isNotBlank() } ?: "Clawse User"
+                val displayName = resolveDisplayName()
+                tvName.text = displayName.ifEmpty { "Set your name" }
+                tvEditHint?.text = if (displayName.isEmpty()) "Add" else "Change"
                 tvEmail.text = user.email.orEmpty()
                 tvProvider?.text = if (GoogleAuthManager.isGoogleProvider(user)) {
                     "Signed in with Google"
@@ -2090,17 +2146,60 @@ class PearlMainController(
                     "Signed in with email"
                 }
             }
-            binding.tvMenuAccountValue.text = if (user != null) "Signed in" else "Sign in"
+            binding.tvMenuAccountValue.text = if (user != null) {
+                resolveDisplayName().ifEmpty { "Signed in" }
+            } else {
+                "Sign in"
+            }
         }
 
         fun setBusy(busy: Boolean) {
             btnSignIn.isEnabled = !busy
             btnSignOut.isEnabled = !busy
             btnDelete.isEnabled = !busy
+            btnEditName?.isEnabled = !busy
+            rowEditName?.isEnabled = !busy
             pbAuth.visibility = if (busy) View.VISIBLE else View.GONE
         }
 
+        fun openEditNameDialog() {
+            val current = resolveDisplayName()
+            val density = activity.resources.displayMetrics.density
+            val input = EditText(activity).apply {
+                hint = "Your name"
+                setText(current)
+                setSelection(text.length)
+                maxLines = 1
+                inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS
+                val padH = (20 * density).toInt()
+                val padV = (14 * density).toInt()
+                setPadding(padH, padV, padH, padV)
+            }
+            activity.themedDialog()
+                .setTitle("Display name")
+                .setView(input)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save") { _, _ ->
+                    val newName = input.text.toString().trim()
+                    if (newName.isEmpty()) {
+                        Toast.makeText(activity, "Enter a name first.", Toast.LENGTH_SHORT).show()
+                        return@setPositiveButton
+                    }
+                    dm.accountDisplayName = newName
+                    renderState()
+                    GoogleAuthManager.updateDisplayName(newName) { _, _ ->
+                        renderState()
+                    }
+                    Toast.makeText(activity, "Name saved", Toast.LENGTH_SHORT).show()
+                }
+                .show()
+        }
+
         renderState()
+
+        cardProfile?.setOnClickListener { openEditNameDialog() }
+        btnEditName?.setOnClickListener { openEditNameDialog() }
+        rowEditName?.setOnClickListener { openEditNameDialog() }
 
         btnSignIn.setOnClickListener {
             setBusy(true)
@@ -2701,6 +2800,7 @@ class PearlMainController(
     }
 
     private fun bindStrictSheet(root: View) {
+        val btnInfo = root.findViewById<View>(R.id.btnSheetStrictInfo)
         val toggleStrict = root.findViewById<PearlToggleView>(R.id.toggleSheetStrict)
         val tvStrictStatus = root.findViewById<TextView>(R.id.tvSheetStrictStatus)
         val rowAdmin = root.findViewById<View>(R.id.rowSheetDeviceAdmin)
@@ -2708,12 +2808,18 @@ class PearlMainController(
         val tvAdminPill = root.findViewById<TextView>(R.id.tvSheetDeviceAdminPill)
         val toggleHide = root.findViewById<PearlToggleView>(R.id.toggleSheetHideShorts)
 
+        if (btnInfo is ImageView) {
+            val infoColor = ContextCompat.getColor(activity, if (isSoftClay) R.color.clay_ink_faint else R.color.pearl_ink_faint)
+            btnInfo.imageTintList = android.content.res.ColorStateList.valueOf(infoColor)
+            btnInfo.setOnClickListener { showStrictModeInfoDialog() }
+        }
+
         val strictOn = dm.isStrictModeEnabled
         toggleStrict.setChecked(strictOn, animate = false)
         tvStrictStatus.text = when {
-            strictOn && dm.isGuardianLockEnabled -> "On · Guardian PIN takes priority"
-            strictOn -> "On · Removal opens 5:50 to 6:00 AM"
-            else -> "Uninstall only from 5:50 to 6:00 AM"
+            strictOn && dm.isGuardianLockEnabled -> "On · PIN priority"
+            strictOn -> "On"
+            else -> "Off"
         }
         toggleStrict.onCheckedChangeListener = { checked ->
             host.toggleStrictModeFromUi(checked)
@@ -2800,6 +2906,7 @@ class PearlMainController(
         }
         rowPin.setOnClickListener {
             if (!pinSet) {
+                if (!requireGuardianPro(closeSheetFirst = true)) return@setOnClickListener
                 host.showSetPinDialog()
             } else if (unlocked) {
                 dm.lockMaintenanceNow()
@@ -2849,6 +2956,7 @@ class PearlMainController(
                 btnChildUnlink.setOnClickListener { host.confirmUnlinkChildPhone(paired) }
                 tvChildSummary.text = "${paired.todayScrollCount} of $childCap reels today · ${if (paired.isOffline) "Offline" else "Active"}"
                 btnChildLimit.setOnClickListener {
+                    if (!requireGuardianPro(closeSheetFirst = true)) return@setOnClickListener
                     host.showChangeLimitDialog { newLimit ->
                         GuardianLinkManager.pushChildAppLimits(
                             paired.code, dailyLimit = newLimit,
@@ -2858,17 +2966,25 @@ class PearlMainController(
                     }
                 }
                 btnChildManage.setOnClickListener {
+                    if (!requireGuardianPro(closeSheetFirst = true)) return@setOnClickListener
                     closeSheet()
                     appsWatchedForChild = true
                     openSubPage(SubPage.APPS_WATCHED)
                 }
-                btnChildReset.setOnClickListener { host.confirmResetChildToday(paired) }
+                btnChildReset.setOnClickListener {
+                    if (!requireGuardianPro(closeSheetFirst = true)) return@setOnClickListener
+                    host.confirmResetChildToday(paired)
+                }
 
                 tvLinkTitle.text = "Pair another phone"
                 tvLinkSub.text = "Generate a new pairing code"
-                rowLink.setOnClickListener { host.showPairChildPhoneDialog() }
+                rowLink.setOnClickListener {
+                    if (!requireGuardianPro(closeSheetFirst = true)) return@setOnClickListener
+                    host.showPairChildPhoneDialog()
+                }
                 tvPrimary.text = "Manage child apps"
                 btnPrimary.setOnClickListener {
+                    if (!requireGuardianPro(closeSheetFirst = true)) return@setOnClickListener
                     closeSheet()
                     appsWatchedForChild = true
                     openSubPage(SubPage.APPS_WATCHED)
@@ -2882,31 +2998,56 @@ class PearlMainController(
                 btnUnlinkChild.setOnClickListener {
                     host.cancelPendingGuardianInvite {
                         closeSheet()
-                        host.showGuardianRoleChooserDialog()
+                        if (dm.isParentalSubscribed) {
+                            host.showGuardianRoleChooserDialog()
+                        } else {
+                            host.showPaywallDialog(BillingManager.PRODUCT_PARENTAL_MONTHLY)
+                        }
                     }
                 }
                 tvLinkTitle.text = "Waiting for phone"
                 tvLinkSub.text = if (code.isNotEmpty()) "Code ${GuardianLinkManager.formatCode(code)}" else "Tap to show pairing code"
-                rowLink.setOnClickListener { host.showPairChildPhoneDialog() }
+                rowLink.setOnClickListener {
+                    if (!requireGuardianPro(closeSheetFirst = true)) return@setOnClickListener
+                    host.showPairChildPhoneDialog()
+                }
                 tvPrimary.text = "Show pairing code"
-                btnPrimary.setOnClickListener { host.showPairChildPhoneDialog() }
+                btnPrimary.setOnClickListener {
+                    if (!requireGuardianPro(closeSheetFirst = true)) return@setOnClickListener
+                    host.showPairChildPhoneDialog()
+                }
             }
             isChild -> {
                 rowChildActions.visibility = View.VISIBLE
                 tvLinkTitle.text = "Protected phone"
                 tvLinkSub.text = "Linked to ${GuardianLinkManager.formatCode(dm.guardianLinkCode)}"
-                rowLink.setOnClickListener { host.showConfigureGuardianEndpointDialog { refreshActiveSheet() } }
-                btnTestAlert.setOnClickListener { host.sendTestGuardianAlert() }
+                rowLink.setOnClickListener {
+                    if (!requireGuardianPro(closeSheetFirst = true)) return@setOnClickListener
+                    host.showConfigureGuardianEndpointDialog { refreshActiveSheet() }
+                }
+                btnTestAlert.setOnClickListener {
+                    if (!requireGuardianPro(closeSheetFirst = true)) return@setOnClickListener
+                    host.sendTestGuardianAlert()
+                }
                 btnUnlinkChild.setOnClickListener { host.showUnlinkFromGuardianDialog() }
                 tvPrimary.text = "Change guardian code"
-                btnPrimary.setOnClickListener { host.showConfigureGuardianEndpointDialog { refreshActiveSheet() } }
+                btnPrimary.setOnClickListener {
+                    if (!requireGuardianPro(closeSheetFirst = true)) return@setOnClickListener
+                    host.showConfigureGuardianEndpointDialog { refreshActiveSheet() }
+                }
             }
             else -> {
                 tvLinkTitle.text = "Link a phone"
                 tvLinkSub.text = "Choose Guardian phone or Phone to protect"
-                rowLink.setOnClickListener { host.showGuardianRoleChooserDialog() }
+                rowLink.setOnClickListener {
+                    if (!requireGuardianPro(closeSheetFirst = true)) return@setOnClickListener
+                    host.showGuardianRoleChooserDialog()
+                }
                 tvPrimary.text = "Link a phone"
-                btnPrimary.setOnClickListener { host.showGuardianRoleChooserDialog() }
+                btnPrimary.setOnClickListener {
+                    if (!requireGuardianPro(closeSheetFirst = true)) return@setOnClickListener
+                    host.showGuardianRoleChooserDialog()
+                }
             }
         }
     }

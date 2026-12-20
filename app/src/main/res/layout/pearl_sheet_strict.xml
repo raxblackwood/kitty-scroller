@@ -24,18 +24,37 @@
             android:layout_gravity="center_horizontal"
             android:background="@drawable/bg_pearl_handle" />
 
-        <TextView
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:layout_marginBottom="14dp"
-            android:fontFamily="@font/space_grotesk"
-            android:text="Strict mode"
-            android:textColor="@color/pearl_ink"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            android:gravity="top"
+            android:orientation="horizontal">
 
-        <!-- Row 1: Strict mode (5:50 - 6:00 AM removal lock) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/space_grotesk"
+                android:text="Strict mode"
+                android:textColor="@color/pearl_ink"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/btnSheetStrictInfo"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_marginStart="6dp"
+                android:layout_marginTop="-2dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="About Strict mode"
+                android:padding="2dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_calm_info" />
+        </LinearLayout>
+
+        <!-- Row 1: Strict mode -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -54,7 +73,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/nunito"
-                    android:text="Removal lock (5:50 - 6:00 AM)"
+                    android:text="Strict mode"
                     android:textColor="@color/pearl_ink"
                     android:textSize="14.5sp"
                     android:textStyle="bold" />
@@ -65,7 +84,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:fontFamily="@font/nunito"
-                    android:text="Uninstall only in the morning window"
+                    android:text="Off"
                     android:textColor="@color/pearl_ink_faint"
                     android:textSize="12sp" />
             </LinearLayout>

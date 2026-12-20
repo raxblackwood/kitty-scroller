@@ -27,6 +27,7 @@ import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.UserProfileChangeRequest
 
 /**
  * Handles Sign Up / Sign In via Google (Credential Manager) or Email & Password using Firebase Auth.
@@ -207,6 +208,32 @@ object GoogleAuthManager {
             }
             .addOnFailureListener { e ->
                 onResult(false, friendlyEmailError(e))
+            }
+    }
+
+    fun updateDisplayName(
+        name: String,
+        onResult: (success: Boolean, message: String) -> Unit
+    ) {
+        val user = currentSignedInUser()
+        if (user == null) {
+            onResult(false, "Not signed in")
+            return
+        }
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) {
+            onResult(false, "Enter a name first.")
+            return
+        }
+        val req = UserProfileChangeRequest.Builder()
+            .setDisplayName(trimmed)
+            .build()
+        user.updateProfile(req)
+            .addOnSuccessListener {
+                onResult(true, "Name updated")
+            }
+            .addOnFailureListener { e ->
+                onResult(false, e.localizedMessage ?: "Could not update name.")
             }
     }
 

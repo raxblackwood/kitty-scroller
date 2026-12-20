@@ -885,7 +885,14 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
         }
     }
 
+    private fun requireGuardianSubscription(): Boolean {
+        if (dataManager.isParentalSubscribed) return true
+        showPaywallDialog(BillingManager.PRODUCT_PARENTAL_MONTHLY)
+        return false
+    }
+
     override fun showSetPinDialog() {
+        if (!requireGuardianSubscription()) return
         if (dataManager.isGuardianLockEnabled) {
             showPromptDialog("Enter Current Guardian PIN", isPassword = true) { currentPin ->
                 if (dataManager.verifyPin(currentPin)) {
@@ -900,6 +907,7 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
     }
 
     private fun showNewPinPromptDialog() {
+        if (!requireGuardianSubscription()) return
         showPromptDialog("Create 4-Digit Guardian PIN", isPassword = true) { newPin ->
             if (newPin.length >= 4) {
                 dataManager.setGuardianPin(newPin)
@@ -969,6 +977,7 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
     }
 
     override fun showGuardianRoleChooserDialog() {
+        if (!requireGuardianSubscription()) return
         val layoutRes = themedLayout(this, R.layout.dialog_guardian_role_light, R.layout.dialog_guardian_role)
         val dialogView = layoutInflater.inflate(layoutRes, null)
         val dialog = themedDialog().setView(dialogView).create()
@@ -987,6 +996,7 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
     }
 
     override fun showConfigureGuardianEndpointDialog(onSaved: (() -> Unit)?) {
+        if (!requireGuardianSubscription()) return
         val builder = themedDialog()
         val ctx = builder.context
         val ink = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
@@ -1083,6 +1093,7 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
     }
 
     override fun showPairChildPhoneDialog() {
+        if (!requireGuardianSubscription()) return
         requestNotificationPermissionIfNeeded()
         GuardianLinkManager.ensureNotificationChannel(this)
 
@@ -1188,6 +1199,7 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
     }
 
     override fun sendTestGuardianAlert() {
+        if (!requireGuardianSubscription()) return
         if (dataManager.guardianLinkCode.isEmpty() && dataManager.guardianAlertEndpoint.isEmpty()) {
             Toast.makeText(this, "Link a guardian phone first!", Toast.LENGTH_SHORT).show()
             return
