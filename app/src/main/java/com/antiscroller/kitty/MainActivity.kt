@@ -3,97 +3,134 @@ package com.antiscroller.kitty
 import android.Manifest
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.AppOpsManager
+import android.app.TimePickerDialog
 import android.app.admin.DevicePolicyManager
+import android.appwidget.AppWidgetManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.graphics.Color
 import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.CountDownTimer
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
 import android.provider.Settings
 import android.text.InputType
 import android.text.TextUtils
-import android.text.format.DateUtils
 import android.util.Log
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.view.inputmethod.InputMethodManager
 import android.view.accessibility.AccessibilityManager
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.lifecycle.Lifecycle
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.antiscroller.kitty.admin.KittyAdminReceiver
+import com.antiscroller.kitty.audio.CatPurrSoundManager
+import com.antiscroller.kitty.auth.GoogleAuthManager
 import com.antiscroller.kitty.billing.BillingManager
+import com.antiscroller.kitty.data.Downtime
 import com.antiscroller.kitty.data.ScrollDataManager
-import com.antiscroller.kitty.databinding.ActivityMainBinding
+import com.antiscroller.kitty.databinding.ActivityMainPearlBinding
 import com.antiscroller.kitty.guardian.GuardianAlertManager
 import com.antiscroller.kitty.guardian.GuardianLinkManager
 import com.antiscroller.kitty.overlay.KittyOverlayManager
-import com.antiscroller.kitty.audio.CatPurrSoundManager
 import com.antiscroller.kitty.service.KittyAccessibilityService
 import com.antiscroller.kitty.ui.PaywallBottomSheetDialog
-import com.antiscroller.kitty.ui.ProgressHistoryBottomSheetDialog
+import com.antiscroller.kitty.ui.applyThemeNightMode
+import com.antiscroller.kitty.ui.pearl.PearlHostCallbacks
+import com.antiscroller.kitty.ui.pearl.PearlMainController
+import com.antiscroller.kitty.ui.pearl.PearlSkinsCatalog
+import com.antiscroller.kitty.ui.themedDialog
+import com.antiscroller.kitty.ui.themedLayout
+import com.antiscroller.kitty.widget.ClawseWidgetProvider
 import com.antiscroller.kitty.worker.DailyResetWorker
-import com.antiscroller.kitty.worker.GuardianHeartbeatWorker
-import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.gms.ads.AdListener
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdView
+import com.google.android.gms.ads.LoadAdError
+import com.google.android.gms.ads.MobileAds
+import com.google.android.material.color.MaterialColors
+import com.google.android.play.core.appupdate.AppUpdateManager
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.appupdate.AppUpdateOptions
+import com.google.android.play.core.install.InstallStateUpdatedListener
+import com.google.android.play.core.install.model.AppUpdateType
+import com.google.android.play.core.install.model.InstallStatus
+import com.google.android.play.core.install.model.UpdateAvailability
 import com.google.firebase.firestore.ListenerRegistration
 
-import android.animation.ObjectAnimator
-import android.animation.ValueAnimator
-import android.view.animation.AccelerateDecelerateInterpolator
-import androidx.core.content.ContextCompat
-import androidx.core.view.WindowCompat
-import com.antiscroller.kitty.databinding.ActivityMainLightBinding
-import com.antiscroller.kitty.databinding.ActivityMainPixelBinding
+class MainActivity : AppCompatActivity(), PearlHostCallbacks {
 
-class MainActivity : AppCompatActivity() {
+    private lateinit var binding: ActivityMainPearlBinding
+    private lateinit var pearl: PearlMainController
 
-    private lateinit var binding: ActivityMainBinding
-    private var bindingLight: ActivityMainLightBinding? = null
-    private var bindingDark: ActivityMainPixelBinding? = null
-    val isLightMode: Boolean get() = dataManager.getUiTheme() == ScrollDataManager.UI_THEME_LIGHT
-    private var catSwayAnimator: ObjectAnimator? = null
-    private lateinit var dataManager: ScrollDataManager
+    override lateinit var dataManager: ScrollDataManager
+        private set
     private lateinit var overlayManager: KittyOverlayManager
     private lateinit var purrSoundManager: CatPurrSoundManager
     private lateinit var devicePolicyManager: DevicePolicyManager
     private lateinit var adminComponent: ComponentName
     private lateinit var billingManager: BillingManager
 
-    private var previewedTheme: String = ScrollDataManager.THEME_GINGER
-    private var isPreviewCurtainClosed: Boolean = false
-
     private val handler = Handler(Looper.getMainLooper())
-    private var activeSetupDialogUpdate: (() -> Unit)? = null
-    private var initialSetupDialog: androidx.appcompat.app.AlertDialog? = null
-    private var permissionSetupDialog: androidx.appcompat.app.AlertDialog? = null
+    private var initialSetupDialog: AlertDialog? = null
+    private var onboardingDialog: AlertDialog? = null
     private var appOpsListener: AppOpsManager.OnOpChangedListener? = null
     private var activeBlurCount = 0
     private var pairingListener: ListenerRegistration? = null
+    private var guardianLinksListener: List<ListenerRegistration>? = null
+    private var lastGuardianLinks: List<GuardianLinkManager.LinkStatus> = emptyList()
+    private var childConfigRegistration: ListenerRegistration? = null
+    private val syncedPinKeys = mutableSetOf<String>()
+
+    private var bannerAdView: AdView? = null
+    private var bannerLoaded = false
+    private var bannerRetryDelayMs = 15_000L
+    private val bannerRetry = Runnable { bannerAdView?.loadAd(AdRequest.Builder().build()) }
+    private var skipPaywallThisLaunch = false
+    private var hasRequestedNotifThisSession = false
+    private lateinit var appUpdateManager: AppUpdateManager
+    private var hasCheckedPlayUpdateThisSession = false
+    private var updateReadyDialogShowing = false
+    private val appUpdateLauncher =
+        registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { }
+    private val installStateListener = InstallStateUpdatedListener { state ->
+        if (state.installStatus() == InstallStatus.DOWNLOADED) {
+            showUpdateDownloadedDialog()
+        }
+    }
+
+    private val isNightMode: Boolean
+        get() = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (!granted) {
@@ -101,72 +138,91 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        dataManager = ScrollDataManager.getInstance(this)
-        binding = ActivityMainBinding.inflate(layoutInflater)
-
-        if (isLightMode) {
-            val bLight = ActivityMainLightBinding.inflate(layoutInflater)
-            bindingLight = bLight
-            setContentView(bLight.root)
-
-            window.statusBarColor = ContextCompat.getColor(this, R.color.sticker_bg)
-            window.navigationBarColor = ContextCompat.getColor(this, R.color.sticker_bg)
-            val insetsController = WindowCompat.getInsetsController(window, window.decorView)
-            insetsController.isAppearanceLightStatusBars = true
-            insetsController.isAppearanceLightNavigationBars = true
-
-            ViewCompat.setOnApplyWindowInsetsListener(bLight.root) { view, windowInsets ->
-                val insets = windowInsets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-                )
-                view.updatePadding(
-                    left = insets.left,
-                    top = insets.top,
-                    right = insets.right,
-                    bottom = insets.bottom
-                )
-                windowInsets
-            }
-        } else {
-            // 8-Bit Arcade (Dark) Theme - Official Dark Mode
-            val bDark = ActivityMainPixelBinding.inflate(layoutInflater)
-            bindingDark = bDark
-            setContentView(bDark.root)
-
-            window.statusBarColor = ContextCompat.getColor(this, R.color.pixel_dark_bg)
-            window.navigationBarColor = ContextCompat.getColor(this, R.color.pixel_dark_bg)
-            val insetsController = WindowCompat.getInsetsController(window, window.decorView)
-            insetsController.isAppearanceLightStatusBars = false
-            insetsController.isAppearanceLightNavigationBars = false
-
-            ViewCompat.setOnApplyWindowInsetsListener(bDark.root) { view, windowInsets ->
-                val insets = windowInsets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-                )
-                view.updatePadding(
-                    left = insets.left,
-                    top = insets.top,
-                    right = insets.right,
-                    bottom = insets.bottom
-                )
-                windowInsets
+    private var onDeviceAdminGranted: (() -> Unit)? = null
+    private val deviceAdminLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            val then = onDeviceAdminGranted
+            onDeviceAdminGranted = null
+            pearl.refreshAll()
+            if (isDeviceAdminActive()) {
+                then?.invoke()
+            } else {
+                Toast.makeText(this, "Device Admin is needed so the home screen can't uninstall Clawse.", Toast.LENGTH_LONG).show()
             }
         }
+
+    override fun attachBaseContext(newBase: Context) {
+        applyThemeNightMode(newBase)
+        super.attachBaseContext(newBase)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val isSoftClay = ScrollDataManager.isSoftClay(ScrollDataManager.getInstance(this).getUiTheme())
+        setTheme(if (isSoftClay) R.style.Theme_AntiScrollerKitty_SoftClay else R.style.Theme_AntiScrollerKitty_Pearl)
+        super.onCreate(savedInstanceState)
+
+        dataManager = ScrollDataManager.getInstance(this)
+        dataManager.loadCachedPairedChild()?.takeIf { dataManager.guardianModeLinkCodes.contains(it.code) }?.let { cached ->
+            lastGuardianLinks = listOf(
+                GuardianLinkManager.LinkStatus(
+                    code = cached.code,
+                    isPaired = true,
+                    childDeviceName = cached.deviceName,
+                    lastHeartbeat = null,
+                    isOffline = cached.isOffline,
+                    todayScrollCount = cached.todayScrollCount,
+                    dailyLimit = cached.dailyLimit,
+                    isReelsAllowed = cached.isReelsAllowed
+                )
+            )
+        }
+        binding = ActivityMainPearlBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        window.statusBarColor = ContextCompat.getColor(
+            this,
+            if (isSoftClay) R.color.clay_bg else R.color.pearl_bg_top
+        )
+        window.navigationBarColor = ContextCompat.getColor(
+            this,
+            if (isSoftClay) R.color.clay_bg else R.color.pearl_bg_bottom
+        )
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        val lightBars = isSoftClay || !isNightMode
+        insetsController.isAppearanceLightStatusBars = lightBars
+        insetsController.isAppearanceLightNavigationBars = lightBars
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, windowInsets ->
+            val insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            view.updatePadding(
+                left = insets.left,
+                top = insets.top,
+                right = insets.right,
+                bottom = insets.bottom
+            )
+            windowInsets
+        }
+
         overlayManager = KittyOverlayManager.getInstance(this)
         purrSoundManager = CatPurrSoundManager.getInstance(this)
+        GuardianLinkManager.ensureNotificationChannel(this)
+        if (dataManager.guardianModeLinkCodes.isNotEmpty() || dataManager.guardianLinkCode.isNotEmpty()) {
+            requestNotificationPermissionIfNeeded()
+        }
         devicePolicyManager = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
         adminComponent = ComponentName(this, KittyAdminReceiver::class.java)
 
         billingManager = BillingManager(this) { _, msg ->
             runOnUiThread {
                 Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
-                updateThemeChips()
-                updateGuardianChildModeUI()
-                updateEquipButtonState()
+                pearl.refreshAll()
+                if (isPremiumUser()) hideAndDestroyBannerAd()
             }
         }
+        appUpdateManager = AppUpdateManagerFactory.create(this)
+        appUpdateManager.registerListener(installStateListener)
 
         DailyResetWorker.scheduleMidnightReset(this)
 
@@ -174,10 +230,7 @@ class MainActivity : AppCompatActivity() {
             val appOps = getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager
             val listener = AppOpsManager.OnOpChangedListener { _, pkg ->
                 if (pkg == packageName) {
-                    runOnUiThread {
-                        checkPermissions()
-                        activeSetupDialogUpdate?.invoke()
-                    }
+                    runOnUiThread { pearl.refreshPermissionsUi() }
                 }
             }
             appOpsListener = listener
@@ -186,49 +239,172 @@ class MainActivity : AppCompatActivity() {
             Log.w("MainActivity", "Failed to register AppOps watcher", e)
         }
 
-        if (isLightMode) {
-            setupLightMode()
-        } else {
-            setupDarkMode()
+        pearl = PearlMainController(this, binding, this)
+        pearl.init()
+        handleDebugPromoIntent(intent)
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (!pearl.onBackPressed()) {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
+
+        if (!dataManager.hasSkippedFirstPaywallPrompt) {
+            dataManager.hasSkippedFirstPaywallPrompt = true
+            skipPaywallThisLaunch = true
         }
+        setupAdBanner()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleDebugPromoIntent(intent)
+    }
+
+    private fun handleDebugPromoIntent(launchIntent: Intent?) {
+        if (!BuildConfig.DEBUG) return
+        Log.i("ClawseDebug", "promoDeviceId=${dataManager.promoDeviceId} unlocked=${dataManager.isPromoUnlocked}")
+        val key = launchIntent?.getStringExtra("debug_promo_key")?.trim()
+        if (!key.isNullOrEmpty()) {
+            val ok = dataManager.redeemPromoKey(key)
+            Log.i("ClawseDebug", "promoRedeemResult=$ok unlocked=${dataManager.isPromoUnlocked}")
+            if (ok) {
+                pearl.refreshAll()
+                if (isPremiumUser()) hideAndDestroyBannerAd()
+                Toast.makeText(this, "Premium unlocked on this phone!", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (::pearl.isInitialized && pearl.onDispatchTouchEvent(ev)) {
+            val cancel = MotionEvent.obtain(ev).apply { action = MotionEvent.ACTION_CANCEL }
+            super.dispatchTouchEvent(cancel)
+            cancel.recycle()
+            return true
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
+    override fun onPause() {
+        handler.removeCallbacks(paywallRunnable)
+        if (::pearl.isInitialized) pearl.setSwipeCueActive(false)
+        bannerAdView?.pause()
+        handler.removeCallbacks(bannerRetry)
+        super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
-        updateDashboard()
-        checkPermissions()
-        activeSetupDialogUpdate?.invoke()
-        // Re-check after returning from Settings to overcome Binder IPC propagation delay
-        handler.postDelayed({
-            checkPermissions()
-            activeSetupDialogUpdate?.invoke()
-        }, 200)
-        handler.postDelayed({
-            checkPermissions()
-            activeSetupDialogUpdate?.invoke()
-        }, 500)
-        handler.postDelayed({
-            checkPermissions()
-            activeSetupDialogUpdate?.invoke()
-        }, 1000)
-        updateThemeChips()
-        updateGuardianChildModeUI()
-        updateGuardianUI()
+        if (isPremiumUser()) {
+            hideAndDestroyBannerAd()
+        } else {
+            bannerAdView?.resume()
+            if (bannerAdView != null && !bannerLoaded) handler.post(bannerRetry)
+        }
+
+        pearl.refreshAll()
+        if (pearl.syncAuthGate()) {
+            pearl.setSwipeCueActive(false)
+            return
+        }
+        binding.homeMorphContainer.resetIdleIfNeeded()
+        binding.homeTopModeMorph.resetIdleIfNeeded()
+        pearl.setSwipeCueActive(true)
+        handler.postDelayed({ pearl.refreshPermissionsUi() }, 200)
+        handler.postDelayed({ pearl.refreshPermissionsUi() }, 500)
+        handler.postDelayed({ pearl.refreshPermissionsUi() }, 1000)
+
+        continueAfterAuthGate()
+    }
+
+    override fun onAuthGateCleared() {
+        binding.homeMorphContainer.resetIdleIfNeeded()
+        binding.homeTopModeMorph.resetIdleIfNeeded()
+        pearl.setSwipeCueActive(true)
+        continueAfterAuthGate()
+    }
+
+    private fun continueAfterAuthGate() {
+        GoogleAuthManager.loadEntitlementsFromAccount(this) {
+            if (isFinishing || isDestroyed) return@loadEntitlementsFromAccount
+            if (isPremiumUser()) hideAndDestroyBannerAd()
+            pearl.refreshAll()
+        }
+        maybeAnnounceCatLoan()
         updateGuardianPhoneUI()
-        updateDeviceOwnerUI()
+        startGuardianLinksListener()
+        if (childConfigRegistration == null && dataManager.guardianLinkCode.isNotEmpty()) {
+            childConfigRegistration = GuardianLinkManager.listenToChildLink(this)
+        }
 
         if (!dataManager.isOnboardingCompleted) {
             showOnboardingCarousel()
         } else if (!dataManager.isInitialSetupDone) {
             showInitialSetupDialog()
         } else {
+            if (!hasRequestedNotifThisSession && isAccessibilityGranted()) {
+                hasRequestedNotifThisSession = true
+                requestNotificationPermissionIfNeeded()
+            }
             checkAndPromptPermissions()
+            maybeShowPaywallOnOpen()
+            checkForPlayStoreUpdate()
         }
     }
 
+    private fun checkForPlayStoreUpdate() {
+        appUpdateManager.appUpdateInfo
+            .addOnSuccessListener { info ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                if (info.installStatus() == InstallStatus.DOWNLOADED) {
+                    showUpdateDownloadedDialog()
+                    return@addOnSuccessListener
+                }
+                if (!hasCheckedPlayUpdateThisSession &&
+                    info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE &&
+                    info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)
+                ) {
+                    hasCheckedPlayUpdateThisSession = true
+                    try {
+                        appUpdateManager.startUpdateFlowForResult(
+                            info,
+                            appUpdateLauncher,
+                            AppUpdateOptions.newBuilder(AppUpdateType.FLEXIBLE).build()
+                        )
+                    } catch (e: Exception) {
+                        Log.w("MainActivity", "Failed to start Play in-app update: ${e.message}")
+                    }
+                }
+            }
+            .addOnFailureListener { e ->
+                // Expected on sideloaded/debug builds not installed from Google Play.
+                Log.w("MainActivity", "Play in-app update check unavailable: ${e.message}")
+            }
+    }
+
+    private fun showUpdateDownloadedDialog() {
+        if (isFinishing || isDestroyed || updateReadyDialogShowing) return
+        updateReadyDialogShowing = true
+        val dialog = themedDialog()
+            .setTitle("Update ready")
+            .setMessage("A new version of Clawse has finished downloading. Restart to install it.")
+            .setPositiveButton("Restart") { _, _ -> appUpdateManager.completeUpdate() }
+            .setNegativeButton("Later", null)
+            .setOnDismissListener { updateReadyDialogShowing = false }
+            .create()
+        applyGlassBlur(dialog, transparentWindow = false)
+        dialog.show()
+    }
+
     override fun onDestroy() {
-        // The delayed permission re-checks posted in onResume must not run against a destroyed activity
         handler.removeCallbacksAndMessages(null)
+        bannerAdView?.destroy()
+        bannerAdView = null
         pairingListener?.remove()
         pairingListener = null
         appOpsListener?.let {
@@ -239,1731 +415,588 @@ class MainActivity : AppCompatActivity() {
                 Log.w("MainActivity", "Failed to unregister AppOps watcher", e)
             }
         }
-        catSwayAnimator?.cancel()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val root = if (isLightMode) bindingLight?.root else bindingDark?.root
-            root?.setRenderEffect(null)
+            binding.root.setRenderEffect(null)
+            binding.pearlContentBackdrop.setRenderEffect(null)
         }
         activeBlurCount = 0
-        super.onDestroy()
+        childConfigRegistration?.remove()
+        childConfigRegistration = null
         initialSetupDialog?.dismiss()
         initialSetupDialog = null
-        permissionSetupDialog?.dismiss()
-        permissionSetupDialog = null
+        onboardingDialog?.dismiss()
+        onboardingDialog = null
         billingManager.endConnection()
+        if (::appUpdateManager.isInitialized) {
+            appUpdateManager.unregisterListener(installStateListener)
+        }
+        super.onDestroy()
     }
-
-    private fun setupUI() {
-        previewedTheme = dataManager.kittyTheme
-        binding.previewCurtain.applyTheme(previewedTheme)
-        updateThemeChips()
-        updateEquipButtonState()
-
-        // By default show the cat that comes down (curtain coming down) for all companion skins
-        isPreviewCurtainClosed = false
-        binding.previewCurtain.setDropPercentage(0.40f, animate = false)
-        updatePreviewModeBadge()
-
-        binding.etCustomLimit.setText(dataManager.maxDailyScrolls.toString())
-        binding.tvCurrentLimitLabel.text = "Active Cap: ${dataManager.maxDailyScrolls} Reels / day"
-
-        binding.switchInstagram.tag = "PROGRAMMATIC"
-        binding.switchInstagram.isChecked = dataManager.isInstagramMonitored
-        binding.switchInstagram.tag = null
-
-        binding.switchYouTube.tag = "PROGRAMMATIC"
-        binding.switchYouTube.isChecked = dataManager.isYouTubeMonitored
-        binding.switchYouTube.tag = null
-
-        binding.switchSnapchat.tag = "PROGRAMMATIC"
-        binding.switchSnapchat.isChecked = dataManager.isSnapchatMonitored
-        binding.switchSnapchat.tag = null
-
-        binding.switchFacebook.tag = "PROGRAMMATIC"
-        binding.switchFacebook.isChecked = dataManager.isFacebookMonitored
-        binding.switchFacebook.tag = null
-
-        updateGuardianChildModeUI()
-        updateGuardianUI()
-    }
-
-    private fun setupListeners() {
-        // Unlock Cosmetics Banner
-        binding.btnUnlockCosmeticsBanner.setOnClickListener {
-            showPaywallDialog(BillingManager.PRODUCT_COSMETIC_PACK)
-        }
-
-        // Kitty Breed Choosing (Live Preview)
-        binding.chipGroupKittyTheme.setOnCheckedStateChangeListener { _, checkedIds ->
-            if (checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
-            val chosenTheme = when (checkedIds.first()) {
-                R.id.chipThemeTabby -> ScrollDataManager.THEME_TABBY
-                R.id.chipThemeSaturn -> ScrollDataManager.THEME_SATURN
-                R.id.chipThemeRolex -> ScrollDataManager.THEME_ROLEX
-                R.id.chipThemeSalmon -> ScrollDataManager.THEME_SALMON
-                R.id.chipThemeKatrina -> ScrollDataManager.THEME_KATRINA
-                R.id.chipThemeCasper -> ScrollDataManager.THEME_CASPER
-                else -> ScrollDataManager.THEME_GINGER
-            }
-            if (chosenTheme != previewedTheme) {
-                previewedTheme = chosenTheme
-                binding.previewCurtain.applyTheme(previewedTheme)
-                updateEquipButtonState()
-                val targetDrop = if (isPreviewCurtainClosed) 1.0f else 0.40f
-                binding.previewCurtain.setDropPercentage(targetDrop, animate = false)
-            }
-        }
-
-        // Tap avatar preview to toggle between curtain coming down and full closed curtain
-        val togglePreviewAction = View.OnClickListener {
-            isPreviewCurtainClosed = !isPreviewCurtainClosed
-            val targetDrop = if (isPreviewCurtainClosed) 1.0f else 0.40f
-            binding.previewCurtain.setDropPercentage(targetDrop, animate = true)
-            updatePreviewModeBadge()
-        }
-        binding.previewCurtain.setOnClickListener(togglePreviewAction)
-        binding.tvPreviewModeBadge.setOnClickListener(togglePreviewAction)
-
-        // Equip or Unlock Action Button
-        binding.btnEquipOrUnlock.setOnClickListener {
-            val isUnlocked = dataManager.isThemeUnlocked(previewedTheme)
-            if (!isUnlocked) {
-                showPaywallDialog(BillingManager.PRODUCT_COSMETIC_PACK)
-            } else {
-                if (dataManager.kittyTheme != previewedTheme) {
-                    dataManager.kittyTheme = previewedTheme
-                    val breedName = getBreedDisplayName(previewedTheme)
-                    Toast.makeText(this, "$breedName equipped as active companion!", Toast.LENGTH_SHORT).show()
-                    updateEquipButtonState()
-                    updateThemeChips()
-                }
-            }
-        }
-
-        // Guardian Child Protection Pipeline Buttons
-        binding.btnConfigGuardianEndpoint.setOnClickListener {
-            showConfigureGuardianEndpointDialog()
-        }
-
-        binding.btnTestGuardianAlert.setOnClickListener {
-            if (!hasGuardianAlertTarget()) {
-                Toast.makeText(this, "Link a guardian phone first!", Toast.LENGTH_SHORT).show()
-                showConfigureGuardianEndpointDialog()
-                return@setOnClickListener
-            }
-            Toast.makeText(this, "Sending test alert to guardian...", Toast.LENGTH_SHORT).show()
-            GuardianAlertManager.sendAlert(this, GuardianAlertManager.EVENT_SETUP_TEST) { _, msg ->
-                Toast.makeText(this, "Test Ping: $msg", Toast.LENGTH_LONG).show()
-            }
-        }
-
-        // Guardian Phone Mode (this phone receives alerts)
-        binding.btnPairChildPhone.setOnClickListener {
-            showPairChildPhoneDialog()
-        }
-
-        binding.btnUnlinkChildPhone.setOnClickListener {
-            showUnlinkChildPhoneDialog()
-        }
-
-
-        // Header status badge and three-bar menu
-        binding.badgeHeaderStatus.setOnClickListener {
-            showPermissionSetupDialog()
-        }
-        binding.btnMenu.setOnClickListener {
-            showMainMenuSheet()
-        }
-
-        // Floating permission notification banner
-        binding.cardPermissionFloater.setOnClickListener {
-            showPermissionSetupDialog()
-        }
-        binding.btnEnablePermissionsFloater.setOnClickListener {
-            showPermissionSetupDialog()
-        }
-        binding.btnViewProgress.setOnClickListener {
-            ProgressHistoryBottomSheetDialog.newInstance()
-                .show(supportFragmentManager, ProgressHistoryBottomSheetDialog.TAG)
-        }
-
-        // Custom Limit Set Button
-        binding.btnSetCustomLimit.setOnClickListener {
-            val text = binding.etCustomLimit.text?.toString()?.trim() ?: ""
-            val parsed = text.toIntOrNull()
-            if (parsed == null) {
-                Toast.makeText(this, "Please type a valid number of reels.", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            attemptChangeDailyLimit(parsed)
-        }
-
-        // Target apps toggles with anti-impulse cooling-off protection
-        binding.switchInstagram.setOnCheckedChangeListener { _, isChecked ->
-            if (binding.switchInstagram.tag == "PROGRAMMATIC") return@setOnCheckedChangeListener
-            if (isChecked) {
-                dataManager.isInstagramMonitored = true
-                dataManager.pendingDisableInstagram = false
-                Toast.makeText(this, "Instagram Reels protection active.", Toast.LENGTH_SHORT).show()
-            } else {
-                if (checkGuardianLocked()) {
-                    binding.switchInstagram.tag = "PROGRAMMATIC"
-                    binding.switchInstagram.isChecked = true
-                    binding.switchInstagram.tag = null
-                    return@setOnCheckedChangeListener
-                }
-                if (dataManager.isMaintenanceModeActive()) {
-                    dataManager.isInstagramMonitored = false
-                    dataManager.pendingDisableInstagram = false
-                    Toast.makeText(this, "Instagram monitoring disabled by Guardian.", Toast.LENGTH_SHORT).show()
-                    return@setOnCheckedChangeListener
-                }
-
-                // Solo mode: Revert switch back to ON and offer cooling-off schedule
-                binding.switchInstagram.tag = "PROGRAMMATIC"
-                binding.switchInstagram.isChecked = true
-                binding.switchInstagram.tag = null
-
-                if (dataManager.isLimitReached()) {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("🔒 Today's Limit Reached")
-                        .setMessage("You have completed your daily scroll budget today!\n\nTo break compulsive doomscrolling loops, you cannot turn off app protection to bypass the curtain. Protection stays active until tomorrow at midnight (00:00).")
-                        .setPositiveButton("I'll Respect My Limit", null)
-                        .show()
-                } else {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("🛡️ Anti-Doomscroll Cooling-Off")
-                        .setMessage("To stop impulsive binge scrolling, turning off protection for Instagram cannot be done instantly during an active day.\n\nWould you like to schedule turning off protection starting tomorrow at midnight (00:00)?")
-                        .setPositiveButton("Schedule for Tomorrow") { _, _ ->
-                            dataManager.pendingDisableInstagram = true
-                            Toast.makeText(this, "Protection stays active today and will turn off tomorrow at midnight.", Toast.LENGTH_LONG).show()
-                        }
-                        .setNegativeButton("Keep Active Today", null)
-                        .show()
-                }
-            }
-        }
-
-        binding.switchYouTube.setOnCheckedChangeListener { _, isChecked ->
-            if (binding.switchYouTube.tag == "PROGRAMMATIC") return@setOnCheckedChangeListener
-            if (isChecked) {
-                dataManager.isYouTubeMonitored = true
-                dataManager.pendingDisableYouTube = false
-                Toast.makeText(this, "YouTube Shorts protection active.", Toast.LENGTH_SHORT).show()
-            } else {
-                if (checkGuardianLocked()) {
-                    binding.switchYouTube.tag = "PROGRAMMATIC"
-                    binding.switchYouTube.isChecked = true
-                    binding.switchYouTube.tag = null
-                    return@setOnCheckedChangeListener
-                }
-                if (dataManager.isMaintenanceModeActive()) {
-                    dataManager.isYouTubeMonitored = false
-                    dataManager.pendingDisableYouTube = false
-                    Toast.makeText(this, "YouTube monitoring disabled by Guardian.", Toast.LENGTH_SHORT).show()
-                    return@setOnCheckedChangeListener
-                }
-
-                // Solo mode: Revert switch back to ON and offer cooling-off schedule
-                binding.switchYouTube.tag = "PROGRAMMATIC"
-                binding.switchYouTube.isChecked = true
-                binding.switchYouTube.tag = null
-
-                if (dataManager.isLimitReached()) {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("🔒 Today's Limit Reached")
-                        .setMessage("You have completed your daily scroll budget today!\n\nTo break compulsive doomscrolling loops, you cannot turn off app protection to bypass the curtain. Protection stays active until tomorrow at midnight (00:00).")
-                        .setPositiveButton("I'll Respect My Limit", null)
-                        .show()
-                } else {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("🛡️ Anti-Doomscroll Cooling-Off")
-                        .setMessage("To stop impulsive binge scrolling, turning off protection for YouTube Shorts cannot be done instantly during an active day.\n\nWould you like to schedule turning off protection starting tomorrow at midnight (00:00)?")
-                        .setPositiveButton("Schedule for Tomorrow") { _, _ ->
-                            dataManager.pendingDisableYouTube = true
-                            Toast.makeText(this, "Protection stays active today and will turn off tomorrow at midnight.", Toast.LENGTH_LONG).show()
-                        }
-                        .setNegativeButton("Keep Active Today", null)
-                        .show()
-                }
-            }
-        }
-
-        binding.switchSnapchat.setOnCheckedChangeListener { _, isChecked ->
-            if (binding.switchSnapchat.tag == "PROGRAMMATIC") return@setOnCheckedChangeListener
-            if (isChecked) {
-                dataManager.isSnapchatMonitored = true
-                dataManager.pendingDisableSnapchat = false
-                Toast.makeText(this, "Snapchat Spotlight protection active.", Toast.LENGTH_SHORT).show()
-            } else {
-                if (checkGuardianLocked()) {
-                    binding.switchSnapchat.tag = "PROGRAMMATIC"
-                    binding.switchSnapchat.isChecked = true
-                    binding.switchSnapchat.tag = null
-                    return@setOnCheckedChangeListener
-                }
-                if (dataManager.isMaintenanceModeActive()) {
-                    dataManager.isSnapchatMonitored = false
-                    dataManager.pendingDisableSnapchat = false
-                    Toast.makeText(this, "Snapchat monitoring disabled by Guardian.", Toast.LENGTH_SHORT).show()
-                    return@setOnCheckedChangeListener
-                }
-
-                binding.switchSnapchat.tag = "PROGRAMMATIC"
-                binding.switchSnapchat.isChecked = true
-                binding.switchSnapchat.tag = null
-
-                if (dataManager.isLimitReached()) {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("🔒 Today's Limit Reached")
-                        .setMessage("You have completed your daily scroll budget today!\n\nTo break compulsive doomscrolling loops, you cannot turn off app protection to bypass the curtain. Protection stays active until tomorrow at midnight (00:00).")
-                        .setPositiveButton("I'll Respect My Limit", null)
-                        .show()
-                } else {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("🛡️ Anti-Doomscroll Cooling-Off")
-                        .setMessage("To stop impulsive binge scrolling, turning off protection for Snapchat Spotlight cannot be done instantly during an active day.\n\nWould you like to schedule turning off protection starting tomorrow at midnight (00:00)?")
-                        .setPositiveButton("Schedule for Tomorrow") { _, _ ->
-                            dataManager.pendingDisableSnapchat = true
-                            Toast.makeText(this, "Protection stays active today and will turn off tomorrow at midnight.", Toast.LENGTH_LONG).show()
-                        }
-                        .setNegativeButton("Keep Active Today", null)
-                        .show()
-                }
-            }
-        }
-
-        binding.switchFacebook.setOnCheckedChangeListener { _, isChecked ->
-            if (binding.switchFacebook.tag == "PROGRAMMATIC") return@setOnCheckedChangeListener
-            if (isChecked) {
-                dataManager.isFacebookMonitored = true
-                dataManager.pendingDisableFacebook = false
-                Toast.makeText(this, "Facebook Reels protection active.", Toast.LENGTH_SHORT).show()
-            } else {
-                if (checkGuardianLocked()) {
-                    binding.switchFacebook.tag = "PROGRAMMATIC"
-                    binding.switchFacebook.isChecked = true
-                    binding.switchFacebook.tag = null
-                    return@setOnCheckedChangeListener
-                }
-                if (dataManager.isMaintenanceModeActive()) {
-                    dataManager.isFacebookMonitored = false
-                    dataManager.pendingDisableFacebook = false
-                    Toast.makeText(this, "Facebook monitoring disabled by Guardian.", Toast.LENGTH_SHORT).show()
-                    return@setOnCheckedChangeListener
-                }
-
-                binding.switchFacebook.tag = "PROGRAMMATIC"
-                binding.switchFacebook.isChecked = true
-                binding.switchFacebook.tag = null
-
-                if (dataManager.isLimitReached()) {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("🔒 Today's Limit Reached")
-                        .setMessage("You have completed your daily scroll budget today!\n\nTo break compulsive doomscrolling loops, you cannot turn off app protection to bypass the curtain. Protection stays active until tomorrow at midnight (00:00).")
-                        .setPositiveButton("I'll Respect My Limit", null)
-                        .show()
-                } else {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("🛡️ Anti-Doomscroll Cooling-Off")
-                        .setMessage("To stop impulsive binge scrolling, turning off protection for Facebook Reels cannot be done instantly during an active day.\n\nWould you like to schedule turning off protection starting tomorrow at midnight (00:00)?")
-                        .setPositiveButton("Schedule for Tomorrow") { _, _ ->
-                            dataManager.pendingDisableFacebook = true
-                            Toast.makeText(this, "Protection stays active today and will turn off tomorrow at midnight.", Toast.LENGTH_LONG).show()
-                        }
-                        .setNegativeButton("Keep Active Today", null)
-                        .show()
-                }
-            }
-        }
-
-        // Guardian PIN Controls
-        binding.btnSetGuardianPin.setOnClickListener {
-            showSetPinDialog()
-        }
-
-        binding.btnGuardianResetToday.setOnClickListener {
-            dataManager.resetDailyCount()
-            updateDashboard()
-            Toast.makeText(this, "Today's scroll counter reset by Guardian.", Toast.LENGTH_SHORT).show()
-        }
-
-        binding.btnUnlockGuardian.setOnClickListener {
-            if (dataManager.isMaintenanceModeActive()) {
-                // Currently unlocked -> Lock now
-                dataManager.lockMaintenanceNow()
-                updateGuardianUI()
-                Toast.makeText(this, "🔒 Settings locked now.", Toast.LENGTH_SHORT).show()
-            } else {
-                // Locked -> Prompt PIN to unlock
-                showUnlockPinDialog()
-            }
-        }
-
-        // Hardcore Device Owner Mode ADB command copy
-        binding.btnDeviceOwnerAdb.setOnClickListener {
-            val adbCmd = "adb shell dpm set-device-owner $packageName/com.antiscroller.kitty.admin.KittyAdminReceiver"
-            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val clip = ClipData.newPlainText("Clawse ADB Command", adbCmd)
-            clipboard.setPrimaryClip(clip)
-            Toast.makeText(this, "ADB command copied to clipboard!", Toast.LENGTH_SHORT).show()
-
-            MaterialAlertDialogBuilder(this)
-                .setTitle("Hardcore Un-uninstallable Mode")
-                .setMessage(
-                    "Command copied to clipboard!\n\n" +
-                    "To activate OS-level uninstallation block via ADB:\n\n" +
-                    "1. Connect phone to PC with USB Debugging enabled.\n" +
-                    "2. Run in terminal:\n$adbCmd\n\n" +
-                    "Note: Ensure no other secondary work profiles exist before running."
-                )
-                .setPositiveButton("Got It", null)
-                .show()
-        }
-    }
-
-    private fun updateDeviceOwnerUI() {
-        val isDeviceOwner = try {
-            devicePolicyManager.isDeviceOwnerApp(packageName)
-        } catch (e: Exception) {
-            false
-        }
-
-        if (isDeviceOwner) {
-            try {
-                devicePolicyManager.setUninstallBlocked(adminComponent, packageName, true)
-            } catch (e: Exception) {
-                // Ignore if not allowed
-            }
-            binding.tvDeviceOwnerStatus.text = "Status: 🛡️ Active (OS-Level Uninstall Blocked)"
-            binding.tvDeviceOwnerStatus.setTextColor(getColor(R.color.accent_green))
-            binding.btnDeviceOwnerAdb.text = "Hardcore Mode Active ✅"
-            binding.btnDeviceOwnerAdb.isEnabled = false
-            binding.btnDeviceOwnerAdb.alpha = 0.7f
-        } else {
-            binding.tvDeviceOwnerStatus.text = "Status: Standard Protection"
-            binding.tvDeviceOwnerStatus.setTextColor(getColor(R.color.text_secondary))
-            binding.btnDeviceOwnerAdb.text = "Copy ADB Setup Command"
-            binding.btnDeviceOwnerAdb.isEnabled = true
-            binding.btnDeviceOwnerAdb.alpha = 1.0f
-        }
-
-        val bDark = bindingDark
-        if (bDark != null) {
-            if (isDeviceOwner) {
-                bDark.tvDeviceOwnerStatus.text = "Active (OS-Level Uninstall Blocked)"
-                bDark.tvDeviceOwnerStatus.setTextColor(getColor(R.color.pixel_dark_accent_mint))
-                bDark.btnDeviceOwnerAdb.text = "Active ✅"
-                bDark.btnDeviceOwnerAdb.isEnabled = false
-                bDark.btnDeviceOwnerAdb.alpha = 0.7f
-            } else {
-                bDark.tvDeviceOwnerStatus.text = "Blocks uninstalling, even through ADB."
-                bDark.tvDeviceOwnerStatus.setTextColor(getColor(R.color.pixel_dark_ink_muted))
-                bDark.btnDeviceOwnerAdb.text = "Set up"
-                bDark.btnDeviceOwnerAdb.isEnabled = true
-                bDark.btnDeviceOwnerAdb.alpha = 1.0f
-            }
-        }
-    }
-
 
     // -------------------------------------------------------------------------
-
+    // ADS & PAYWALL TIMING
     // -------------------------------------------------------------------------
-    // 8-BIT ARCADE (DARK THEME) Implementation
-    // -------------------------------------------------------------------------
-    private fun setupDarkMode() {
-        val b = bindingDark ?: return
-        previewedTheme = dataManager.kittyTheme
-        updateDarkModeCatUI()
-        updateDashboard()
 
-        b.switchInstagram.tag = "PROGRAMMATIC"
-        b.switchInstagram.isChecked = dataManager.isInstagramMonitored
-        b.switchInstagram.tag = null
+    private fun isPremiumUser(): Boolean =
+        dataManager.isCosmeticPackUnlocked || dataManager.hasPaidParentalSubscription
 
-        b.switchYouTube.tag = "PROGRAMMATIC"
-        b.switchYouTube.isChecked = dataManager.isYouTubeMonitored
-        b.switchYouTube.tag = null
-
-        b.switchSnapchat.tag = "PROGRAMMATIC"
-        b.switchSnapchat.isChecked = dataManager.isSnapchatMonitored
-        b.switchSnapchat.tag = null
-
-        b.switchFacebook.tag = "PROGRAMMATIC"
-        b.switchFacebook.isChecked = dataManager.isFacebookMonitored
-        b.switchFacebook.tag = null
-
-        b.badgeHeaderStatus.setOnClickListener { showPermissionSetupDialog() }
-        b.btnMenu.setOnClickListener { showMainMenuSheet() }
-        b.cardPermissionFloater.setOnClickListener { showPermissionSetupDialog() }
-        b.btnEnablePermissionsFloater.setOnClickListener { showPermissionSetupDialog() }
-
-        b.btnProgressChart.setOnClickListener {
-            ProgressHistoryBottomSheetDialog.newInstance()
-                .show(supportFragmentManager, ProgressHistoryBottomSheetDialog.TAG)
-        }
-
-        b.btnUnlockBreeds.setOnClickListener {
-            showPaywallDialog(BillingManager.PRODUCT_COSMETIC_PACK)
-        }
-
-        // Cat Card clicks in 3x2 grid + Casper
-        b.cardCatGinger.setOnClickListener { selectDarkCat(ScrollDataManager.THEME_GINGER) }
-        b.cardCatTabby.setOnClickListener { selectDarkCat(ScrollDataManager.THEME_TABBY) }
-        b.cardCatSaturn.setOnClickListener { selectDarkCat(ScrollDataManager.THEME_SATURN) }
-        b.cardCatRolex.setOnClickListener { selectDarkCat(ScrollDataManager.THEME_ROLEX) }
-        b.cardCatSalmon.setOnClickListener { selectDarkCat(ScrollDataManager.THEME_SALMON) }
-        b.cardCatKatrina.setOnClickListener { selectDarkCat(ScrollDataManager.THEME_KATRINA) }
-        b.cardCatCasper.setOnClickListener { selectDarkCat(ScrollDataManager.THEME_CASPER) }
-
-
-
-        // Idle sway animation on the peeking cat companion
-        b.ivHeroCatPreview.post {
-            b.ivHeroCatPreview.pivotX = b.ivHeroCatPreview.width / 2f
-            b.ivHeroCatPreview.pivotY = 0f
-            catSwayAnimator?.cancel()
-            val sway = ObjectAnimator.ofFloat(b.ivHeroCatPreview, View.ROTATION, -3f, 3f).apply {
-                duration = 1800
-                repeatMode = ValueAnimator.REVERSE
-                repeatCount = ValueAnimator.INFINITE
-                interpolator = AccelerateDecelerateInterpolator()
-            }
-            catSwayAnimator = sway
-            sway.start()
-        }
-
-        // Setup 3 Protection panels (PIN Security & Daily Limit, Guardian Alerts, Device Owner)
-        b.etCustomLimit.setText(dataManager.maxDailyScrolls.toString())
-        b.tvCurrentLimitLabel.text = "Active Cap: ${dataManager.maxDailyScrolls} Reels / day"
-
-        b.btnSetCustomLimit.setOnClickListener {
-            val text = b.etCustomLimit.text.toString().trim()
-            val newLimit = text.toIntOrNull()
-            if (newLimit != null && newLimit in 5..1000) {
-                dataManager.maxDailyScrolls = newLimit
-                b.tvCurrentLimitLabel.text = "Active Cap: $newLimit Reels / day"
-                updateDashboard()
-                Toast.makeText(this, "Daily limit set to $newLimit reels.", Toast.LENGTH_SHORT).show()
-                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-                imm.hideSoftInputFromWindow(b.etCustomLimit.windowToken, 0)
-                b.etCustomLimit.clearFocus()
-            } else {
-                Toast.makeText(this, "Please enter a valid limit between 5 and 1000.", Toast.LENGTH_SHORT).show()
-            }
-        }
-
-        b.btnGuardianResetToday.setOnClickListener {
-            dataManager.resetDailyCount()
-            updateDashboard()
-            Toast.makeText(this, "Today's scroll counter reset by Guardian.", Toast.LENGTH_SHORT).show()
-        }
-
-        b.btnSetGuardianPin.setOnClickListener {
-            if (!dataManager.isGuardianLockEnabled) {
-                showSetPinDialog()
-            } else if (dataManager.isMaintenanceModeActive()) {
-                dataManager.lockMaintenanceNow()
-                updateGuardianUI()
-                Toast.makeText(this, "Settings locked now.", Toast.LENGTH_SHORT).show()
-            } else {
-                showUnlockPinDialog()
-            }
-        }
-
-        b.btnUnlockGuardian.setOnClickListener {
-            if (dataManager.isMaintenanceModeActive()) {
-                dataManager.lockMaintenanceNow()
-                updateGuardianUI()
-                Toast.makeText(this, "Settings locked now.", Toast.LENGTH_SHORT).show()
-            } else {
-                showUnlockPinDialog()
-            }
-        }
-
-        b.btnConfigGuardianEndpoint.setOnClickListener {
-            showConfigureGuardianEndpointDialog()
-        }
-
-        b.btnDeviceOwnerAdb.setOnClickListener {
-            val adbCmd = "adb shell dpm set-device-owner " + packageName + "/com.antiscroller.kitty.admin.KittyAdminReceiver"
-            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val clip = ClipData.newPlainText("Clawse ADB Command", adbCmd)
-            clipboard.setPrimaryClip(clip)
-            Toast.makeText(this, "ADB command copied to clipboard!", Toast.LENGTH_SHORT).show()
-
-            MaterialAlertDialogBuilder(this)
-                .setTitle("Hardcore Un-uninstallable Mode")
-                .setMessage(
-                    "Command copied to clipboard!\n\n" +
-                    "To activate OS-level uninstallation block via ADB:\n\n" +
-                    "1. Connect phone to PC with USB Debugging enabled.\n" +
-                    "2. Run in terminal:\n" + adbCmd + "\n\n" +
-                    "Note: Ensure no other secondary work profiles exist before running."
-                )
-                .setPositiveButton("Got It", null)
-                .show()
-        }
-
-        // Cat Purr Audio Settings
-        b.switchPurrSound.isChecked = dataManager.isPurrSoundEnabled
-        b.switchPurrSound.setOnCheckedChangeListener { _, isChecked ->
-            dataManager.isPurrSoundEnabled = isChecked
-            Toast.makeText(
-                this,
-                if (isChecked) "Cat purr audio enabled" else "Cat purr audio disabled",
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-        b.btnTestNormalPurr.setOnClickListener {
-            purrSoundManager.playNormalPurr()
-            Toast.makeText(this, "Playing 50% gentle purr preview", Toast.LENGTH_SHORT).show()
-        }
-        b.btnTestAngryPurr.setOnClickListener {
-            purrSoundManager.playAngryPurr()
-            Toast.makeText(this, "Playing 75% angry growl preview", Toast.LENGTH_SHORT).show()
-        }
-
-        setupDarkAppSwitches()
-        updateDarkGuardianUI()
-        updateDeviceOwnerUI()
-        updateGuardianChildModeUI()
+    private fun hideAndDestroyBannerAd() {
+        handler.removeCallbacks(bannerRetry)
+        bannerAdView?.pause()
+        bannerAdView?.destroy()
+        bannerAdView = null
+        bannerLoaded = false
+        binding.layoutAdContainer.removeAllViews()
+        binding.layoutAdContainer.visibility = View.GONE
     }
 
-    private fun setupDarkAppSwitches() {
-        val b = bindingDark ?: return
-
-        b.switchInstagram.setOnCheckedChangeListener { _, isChecked ->
-            if (b.switchInstagram.tag == "PROGRAMMATIC") return@setOnCheckedChangeListener
-            if (isChecked) {
-                dataManager.isInstagramMonitored = true
-                dataManager.pendingDisableInstagram = false
-                Toast.makeText(this, "Instagram Reels protection active.", Toast.LENGTH_SHORT).show()
-            } else {
-                if (checkGuardianLocked()) {
-                    b.switchInstagram.tag = "PROGRAMMATIC"
-                    b.switchInstagram.isChecked = true
-                    b.switchInstagram.tag = null
-                    return@setOnCheckedChangeListener
-                }
-                if (dataManager.isMaintenanceModeActive()) {
-                    dataManager.isInstagramMonitored = false
-                    dataManager.pendingDisableInstagram = false
-                    Toast.makeText(this, "Instagram monitoring disabled by Guardian.", Toast.LENGTH_SHORT).show()
-                    return@setOnCheckedChangeListener
-                }
-
-                b.switchInstagram.tag = "PROGRAMMATIC"
-                b.switchInstagram.isChecked = true
-                b.switchInstagram.tag = null
-
-                if (dataManager.isLimitReached()) {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("Today's Limit Reached")
-                        .setMessage("You have completed your daily scroll budget today!\n\nTo break compulsive doomscrolling loops, protection stays active until tomorrow at midnight (00:00).")
-                        .setPositiveButton("I'll Respect My Limit", null)
-                        .show()
-                } else {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("Anti-Doomscroll Cooling-Off")
-                        .setMessage("To stop impulsive binge scrolling, turning off protection for Instagram cannot be done instantly during an active day.\n\nWould you like to schedule turning off protection starting tomorrow at midnight (00:00)?")
-                        .setPositiveButton("Schedule for Tomorrow") { _, _ ->
-                            dataManager.pendingDisableInstagram = true
-                            Toast.makeText(this, "Protection stays active today and will turn off tomorrow at midnight.", Toast.LENGTH_LONG).show()
-                        }
-                        .setNegativeButton("Keep Active Today", null)
-                        .show()
-                }
-            }
-        }
-
-        b.switchYouTube.setOnCheckedChangeListener { _, isChecked ->
-            if (b.switchYouTube.tag == "PROGRAMMATIC") return@setOnCheckedChangeListener
-            if (isChecked) {
-                dataManager.isYouTubeMonitored = true
-                dataManager.pendingDisableYouTube = false
-                Toast.makeText(this, "YouTube Shorts protection active.", Toast.LENGTH_SHORT).show()
-            } else {
-                if (checkGuardianLocked()) {
-                    b.switchYouTube.tag = "PROGRAMMATIC"
-                    b.switchYouTube.isChecked = true
-                    b.switchYouTube.tag = null
-                    return@setOnCheckedChangeListener
-                }
-                if (dataManager.isMaintenanceModeActive()) {
-                    dataManager.isYouTubeMonitored = false
-                    dataManager.pendingDisableYouTube = false
-                    Toast.makeText(this, "YouTube Shorts monitoring disabled by Guardian.", Toast.LENGTH_SHORT).show()
-                    return@setOnCheckedChangeListener
-                }
-
-                b.switchYouTube.tag = "PROGRAMMATIC"
-                b.switchYouTube.isChecked = true
-                b.switchYouTube.tag = null
-
-                if (dataManager.isLimitReached()) {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("Today's Limit Reached")
-                        .setMessage("You have completed your daily scroll budget today!\n\nProtection stays active until tomorrow at midnight (00:00).")
-                        .setPositiveButton("I'll Respect My Limit", null)
-                        .show()
-                } else {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("Anti-Doomscroll Cooling-Off")
-                        .setMessage("Turning off protection for YouTube Shorts cannot be done instantly during an active day.\n\nSchedule turning off protection starting tomorrow at midnight (00:00)?")
-                        .setPositiveButton("Schedule for Tomorrow") { _, _ ->
-                            dataManager.pendingDisableYouTube = true
-                            Toast.makeText(this, "Protection stays active today and will turn off tomorrow at midnight.", Toast.LENGTH_LONG).show()
-                        }
-                        .setNegativeButton("Keep Active Today", null)
-                        .show()
-                }
-            }
-        }
-
-        b.switchSnapchat.setOnCheckedChangeListener { _, isChecked ->
-            if (b.switchSnapchat.tag == "PROGRAMMATIC") return@setOnCheckedChangeListener
-            if (isChecked) {
-                dataManager.isSnapchatMonitored = true
-                dataManager.pendingDisableSnapchat = false
-                Toast.makeText(this, "Snapchat Spotlight protection active.", Toast.LENGTH_SHORT).show()
-            } else {
-                if (checkGuardianLocked()) {
-                    b.switchSnapchat.tag = "PROGRAMMATIC"
-                    b.switchSnapchat.isChecked = true
-                    b.switchSnapchat.tag = null
-                    return@setOnCheckedChangeListener
-                }
-                if (dataManager.isMaintenanceModeActive()) {
-                    dataManager.isSnapchatMonitored = false
-                    dataManager.pendingDisableSnapchat = false
-                    Toast.makeText(this, "Snapchat Spotlight monitoring disabled by Guardian.", Toast.LENGTH_SHORT).show()
-                    return@setOnCheckedChangeListener
-                }
-
-                b.switchSnapchat.tag = "PROGRAMMATIC"
-                b.switchSnapchat.isChecked = true
-                b.switchSnapchat.tag = null
-
-                if (dataManager.isLimitReached()) {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("Today's Limit Reached")
-                        .setMessage("You have completed your daily scroll budget today!\n\nProtection stays active until tomorrow at midnight (00:00).")
-                        .setPositiveButton("I'll Respect My Limit", null)
-                        .show()
-                } else {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("Anti-Doomscroll Cooling-Off")
-                        .setMessage("Turning off protection for Snapchat Spotlight cannot be done instantly during an active day.\n\nSchedule turning off protection starting tomorrow at midnight (00:00)?")
-                        .setPositiveButton("Schedule for Tomorrow") { _, _ ->
-                            dataManager.pendingDisableSnapchat = true
-                            Toast.makeText(this, "Protection stays active today and will turn off tomorrow at midnight.", Toast.LENGTH_LONG).show()
-                        }
-                        .setNegativeButton("Keep Active Today", null)
-                        .show()
-                }
-            }
-        }
-
-        b.switchFacebook.setOnCheckedChangeListener { _, isChecked ->
-            if (b.switchFacebook.tag == "PROGRAMMATIC") return@setOnCheckedChangeListener
-            if (isChecked) {
-                dataManager.isFacebookMonitored = true
-                dataManager.pendingDisableFacebook = false
-                Toast.makeText(this, "Facebook Reels protection active.", Toast.LENGTH_SHORT).show()
-            } else {
-                if (checkGuardianLocked()) {
-                    b.switchFacebook.tag = "PROGRAMMATIC"
-                    b.switchFacebook.isChecked = true
-                    b.switchFacebook.tag = null
-                    return@setOnCheckedChangeListener
-                }
-                if (dataManager.isMaintenanceModeActive()) {
-                    dataManager.isFacebookMonitored = false
-                    dataManager.pendingDisableFacebook = false
-                    Toast.makeText(this, "Facebook Reels monitoring disabled by Guardian.", Toast.LENGTH_SHORT).show()
-                    return@setOnCheckedChangeListener
-                }
-
-                b.switchFacebook.tag = "PROGRAMMATIC"
-                b.switchFacebook.isChecked = true
-                b.switchFacebook.tag = null
-
-                if (dataManager.isLimitReached()) {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("Today's Limit Reached")
-                        .setMessage("You have completed your daily scroll budget today!\n\nProtection stays active until tomorrow at midnight (00:00).")
-                        .setPositiveButton("I'll Respect My Limit", null)
-                        .show()
-                } else {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("Anti-Doomscroll Cooling-Off")
-                        .setMessage("Turning off protection for Facebook Reels cannot be done instantly during an active day.\n\nSchedule turning off protection starting tomorrow at midnight (00:00)?")
-                        .setPositiveButton("Schedule for Tomorrow") { _, _ ->
-                            dataManager.pendingDisableFacebook = true
-                            Toast.makeText(this, "Protection stays active today and will turn off tomorrow at midnight.", Toast.LENGTH_LONG).show()
-                        }
-                        .setNegativeButton("Keep Active Today", null)
-                        .show()
-                }
-            }
-        }
-    }
-
-    private fun selectDarkCat(theme: String) {
-        val wasPreviewing = (previewedTheme == theme)
-        previewedTheme = theme
-        updateDarkModeCatUI()
-
-        val isUnlocked = dataManager.isThemeUnlocked(theme)
-        val breedName = getBreedDisplayName(theme)
-        if (isUnlocked) {
-            dataManager.kittyTheme = theme
-            Toast.makeText(this, "$breedName equipped! 🐾", Toast.LENGTH_SHORT).show()
-            updateDashboard()
-        } else {
-            if (wasPreviewing) {
-                showPaywallDialog(BillingManager.PRODUCT_COSMETIC_PACK)
-            } else {
-                Toast.makeText(this, "Previewing $breedName. Tap again or tap 'Unlock breeds' to unlock! ✨", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    private fun updateDarkDashboard(count: Int, max: Int, pct: Float) {
-        val b = bindingDark ?: return
-        b.tvScrollCount.text = count.toString()
-        b.tvScrollLimit.text = "/ $max reels"
-
-        val pctInt = (pct * 100).toInt()
-        b.tvPercentDown.text = "$pctInt% down"
-        b.tvCurrentLimitLabel.text = "Active Cap: $max Reels / day"
-        b.segmentedProgressBar.setProgress(pct)
-        b.segmentedProgressBar.filledColor = getColor(R.color.pixel_dark_awning_yellow)
-        b.segmentedProgressBar.emptyColor = getColor(R.color.pixel_dark_tally_empty)
-    }
-
-    private fun updateDarkPermissions(isAccessibilityEnabled: Boolean, isOverlayEnabled: Boolean) {
-        val b = bindingDark ?: return
-        if (isOverlayEnabled && isAccessibilityEnabled) {
-            b.tvHeaderStatus.text = "ON GUARD"
-            b.tvHeaderStatus.setTextColor(getColor(R.color.pixel_dark_awning_yellow))
-            b.badgeHeaderStatus.setBackgroundResource(R.drawable.bg_pixel_dark_badge_onguard)
-            b.cardPermissionFloater.visibility = View.GONE
-        } else {
-            b.tvHeaderStatus.text = "! SETUP"
-            b.tvHeaderStatus.setTextColor(getColor(R.color.accent_red))
-            b.badgeHeaderStatus.setBackgroundResource(R.drawable.bg_pixel_dark_cat_card_selected)
-            b.cardPermissionFloater.visibility = View.VISIBLE
-        }
-    }
-
-    private fun updateDarkModeCatUI() {
-        val b = bindingDark ?: return
-
-        // 1. Prominently show previewed cat on the hero card (hanging sprite!)
-        b.ivHeroCatPreview.setImageResource(getCatStickerRes(previewedTheme))
-
-        // 2. Personality speech bubble
-        b.tvSpeechBubble.text = when (previewedTheme) {
-            ScrollDataManager.THEME_TABBY, ScrollDataManager.THEME_BLACK -> "Tabby judges every scroll."
-            ScrollDataManager.THEME_SATURN -> "Saturn: nap through the noise."
-            ScrollDataManager.THEME_ROLEX -> "Rolex: time is ticking. Put it down."
-            ScrollDataManager.THEME_SALMON -> "Salmon: have a fishy alibi!"
-            ScrollDataManager.THEME_KATRINA -> "Katrina: knock that reel off the shelf!"
-            ScrollDataManager.THEME_CASPER -> "Casper: quietly haunts your feed 👾"
-            else -> when {
-                dataManager.dailyScrollCount == 0 -> "Clear mind. Go conquer your day."
-                dataManager.dailyScrollCount < dataManager.maxDailyScrolls / 2 -> "Looking good. Keep it mindful."
-                !dataManager.isLimitReached() -> "Halfway. I'm watching you."
-                else -> "Daily limit reached! Nap o'clock 😴"
-            }
-        }
-
-        // 3. Highlight previewed card with glowing gold border
-        b.cardCatGinger.setBackgroundResource(if (previewedTheme == ScrollDataManager.THEME_GINGER) R.drawable.bg_pixel_dark_cat_card_selected else R.drawable.bg_pixel_dark_cat_card_unselected)
-        b.cardCatTabby.setBackgroundResource(if (previewedTheme == ScrollDataManager.THEME_TABBY || previewedTheme == ScrollDataManager.THEME_BLACK) R.drawable.bg_pixel_dark_cat_card_selected else R.drawable.bg_pixel_dark_cat_card_unselected)
-        b.cardCatSaturn.setBackgroundResource(if (previewedTheme == ScrollDataManager.THEME_SATURN) R.drawable.bg_pixel_dark_cat_card_selected else R.drawable.bg_pixel_dark_cat_card_unselected)
-        b.cardCatRolex.setBackgroundResource(if (previewedTheme == ScrollDataManager.THEME_ROLEX) R.drawable.bg_pixel_dark_cat_card_selected else R.drawable.bg_pixel_dark_cat_card_unselected)
-        b.cardCatSalmon.setBackgroundResource(if (previewedTheme == ScrollDataManager.THEME_SALMON) R.drawable.bg_pixel_dark_cat_card_selected else R.drawable.bg_pixel_dark_cat_card_unselected)
-        b.cardCatKatrina.setBackgroundResource(if (previewedTheme == ScrollDataManager.THEME_KATRINA) R.drawable.bg_pixel_dark_cat_card_selected else R.drawable.bg_pixel_dark_cat_card_unselected)
-        b.cardCatCasper.setBackgroundResource(if (previewedTheme == ScrollDataManager.THEME_CASPER) R.drawable.bg_pixel_dark_cat_card_selected else R.drawable.bg_pixel_dark_cat_card_unselected)
-    }
-
-    private fun getCatStickerRes(theme: String): Int = when (theme) {
-        ScrollDataManager.THEME_TABBY, ScrollDataManager.THEME_BLACK -> R.drawable.kitty_tabby_sticker
-        ScrollDataManager.THEME_SATURN -> R.drawable.kitty_saturn_sticker
-        ScrollDataManager.THEME_ROLEX -> R.drawable.kitty_rolex_sticker
-        ScrollDataManager.THEME_SALMON -> R.drawable.kitty_salmon_sticker
-        ScrollDataManager.THEME_KATRINA -> R.drawable.kitty_katrina_sticker
-        ScrollDataManager.THEME_CASPER -> R.drawable.kitty_casper_sticker
-        else -> R.drawable.kitty_ginger_sticker
-    }
-
-    private fun updateDarkGuardianUI() {
-        val b = bindingDark ?: return
-        val isUnlocked = dataManager.isMaintenanceModeActive()
-        b.llGuardianProtectedSettings.visibility = if (isUnlocked) View.VISIBLE else View.GONE
-
-        if (!dataManager.isGuardianLockEnabled) {
-            b.tvGuardianStatus.text = "Locks your settings behind a PIN."
-            b.tvGuardianStatus.setTextColor(getColor(R.color.pixel_dark_ink_muted))
-            b.btnSetGuardianPin.text = "Set PIN"
-            b.btnUnlockGuardian.visibility = View.GONE
-            setDarkSettingsLocked(false)
-        } else {
-            if (isUnlocked) {
-                val mins = (dataManager.getRemainingMaintenanceSeconds() / 60) + 1
-                b.tvGuardianStatus.text = "🔓 Unlocked by Guardian (${mins}m remaining)"
-                b.tvGuardianStatus.setTextColor(getColor(R.color.pixel_dark_accent_mint))
-                b.btnSetGuardianPin.text = "Change PIN"
-                b.btnUnlockGuardian.visibility = View.VISIBLE
-                b.btnUnlockGuardian.text = "Lock Now"
-                setDarkSettingsLocked(false)
-            } else {
-                b.tvGuardianStatus.text = "🔒 Locked by Guardian PIN"
-                b.tvGuardianStatus.setTextColor(getColor(R.color.pixel_dark_awning_yellow))
-                b.btnSetGuardianPin.text = "Change PIN"
-                b.btnUnlockGuardian.visibility = View.VISIBLE
-                b.btnUnlockGuardian.text = "Unlock (5m)"
-                setDarkSettingsLocked(true)
-            }
-        }
-    }
-
-    private fun setDarkSettingsLocked(locked: Boolean) {
-        val b = bindingDark ?: return
-        val alpha = if (locked) 0.55f else 1.0f
-        b.etCustomLimit.alpha = alpha
-        b.btnSetCustomLimit.alpha = alpha
-        b.btnSetCustomLimit.isEnabled = !locked
-        b.switchInstagram.alpha = alpha
-        b.switchYouTube.alpha = alpha
-        b.switchSnapchat.alpha = alpha
-        b.switchFacebook.alpha = alpha
-    }
-
-    // LIGHT THEME (Sticker Pop - Default) Implementation
-    // -------------------------------------------------------------------------
-    private fun setupLightMode() {
-        val b = bindingLight ?: return
-        previewedTheme = dataManager.kittyTheme
-        updateThemeChips()
-        updateEquipButtonState()
-        updateDashboard()
-
-        b.etCustomLimit.setText(dataManager.maxDailyScrolls.toString())
-        b.tvCurrentLimitLabel.text = "Active Cap: ${dataManager.maxDailyScrolls} Reels / day"
-
-        b.switchInstagram.tag = "PROGRAMMATIC"
-        b.switchInstagram.isChecked = dataManager.isInstagramMonitored
-        b.switchInstagram.tag = null
-
-        b.switchYouTube.tag = "PROGRAMMATIC"
-        b.switchYouTube.isChecked = dataManager.isYouTubeMonitored
-        b.switchYouTube.tag = null
-
-        b.switchSnapchat.tag = "PROGRAMMATIC"
-        b.switchSnapchat.isChecked = dataManager.isSnapchatMonitored
-        b.switchSnapchat.tag = null
-
-        b.switchFacebook.tag = "PROGRAMMATIC"
-        b.switchFacebook.isChecked = dataManager.isFacebookMonitored
-        b.switchFacebook.tag = null
-
-        // Start hanging cat gentle sway animation (reproducing CSS @keyframes wiggle)
-        b.ivHeroCat.post {
-            b.ivHeroCat.pivotX = b.ivHeroCat.width / 2f
-            b.ivHeroCat.pivotY = 0f
-            catSwayAnimator?.cancel()
-            val sway = ObjectAnimator.ofFloat(b.ivHeroCat, View.ROTATION, -3f, 3f).apply {
-                duration = 1600
-                repeatMode = ValueAnimator.REVERSE
-                repeatCount = ValueAnimator.INFINITE
-                interpolator = AccelerateDecelerateInterpolator()
-            }
-            catSwayAnimator = sway
-            sway.start()
-        }
-
-        b.badgeHeaderStatus.setOnClickListener { showPermissionSetupDialog() }
-        b.btnMenu.setOnClickListener { showMainMenuSheet() }
-
-        b.cardPermissionFloater.setOnClickListener { showPermissionSetupDialog() }
-        b.btnEnablePermissionsFloater.setOnClickListener { showPermissionSetupDialog() }
-
-        b.btnViewProgress.setOnClickListener {
-            ProgressHistoryBottomSheetDialog.newInstance()
-                .show(supportFragmentManager, ProgressHistoryBottomSheetDialog.TAG)
-        }
-
-        b.btnSetCustomLimit.setOnClickListener {
-            val textLimit = b.etCustomLimit.text?.toString()?.trim() ?: ""
-            val parsed = textLimit.toIntOrNull()
-            if (parsed == null) {
-                Toast.makeText(this, "Please type a valid number of reels.", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            attemptChangeDailyLimit(parsed)
-        }
-
-                b.switchInstagram.setOnCheckedChangeListener { _, isChecked ->
-            if (b.switchInstagram.tag == "PROGRAMMATIC") return@setOnCheckedChangeListener
-            if (isChecked) {
-                dataManager.isInstagramMonitored = true
-                dataManager.pendingDisableInstagram = false
-                Toast.makeText(this, "Instagram Reels protection active.", Toast.LENGTH_SHORT).show()
-            } else {
-                if (checkGuardianLocked()) {
-                    b.switchInstagram.tag = "PROGRAMMATIC"
-                    b.switchInstagram.isChecked = true
-                    b.switchInstagram.tag = null
-                    return@setOnCheckedChangeListener
-                }
-                if (dataManager.isMaintenanceModeActive()) {
-                    dataManager.isInstagramMonitored = false
-                    dataManager.pendingDisableInstagram = false
-                    Toast.makeText(this, "Instagram monitoring disabled by Guardian.", Toast.LENGTH_SHORT).show()
-                    return@setOnCheckedChangeListener
-                }
-
-                // Solo mode: Revert switch back to ON and offer cooling-off schedule
-                b.switchInstagram.tag = "PROGRAMMATIC"
-                b.switchInstagram.isChecked = true
-                b.switchInstagram.tag = null
-
-                if (dataManager.isLimitReached()) {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("Today's Limit Reached")
-                        .setMessage("You have completed your daily scroll budget today!\n\nTo break compulsive doomscrolling loops, you cannot turn off app protection to bypass the curtain. Protection stays active until tomorrow at midnight (00:00).")
-                        .setPositiveButton("I'll Respect My Limit", null)
-                        .show()
-                } else {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("Anti-Doomscroll Cooling-Off")
-                        .setMessage("To stop impulsive binge scrolling, turning off protection for Instagram cannot be done instantly during an active day.\n\nWould you like to schedule turning off protection starting tomorrow at midnight (00:00)?")
-                        .setPositiveButton("Schedule for Tomorrow") { _, _ ->
-                            dataManager.pendingDisableInstagram = true
-                            Toast.makeText(this, "Protection stays active today and will turn off tomorrow at midnight.", Toast.LENGTH_LONG).show()
-                        }
-                        .setNegativeButton("Keep Active Today", null)
-                        .show()
-                }
-            }
-        }
-
-        b.switchYouTube.setOnCheckedChangeListener { _, isChecked ->
-            if (b.switchYouTube.tag == "PROGRAMMATIC") return@setOnCheckedChangeListener
-            if (isChecked) {
-                dataManager.isYouTubeMonitored = true
-                dataManager.pendingDisableYouTube = false
-                Toast.makeText(this, "YouTube Shorts protection active.", Toast.LENGTH_SHORT).show()
-            } else {
-                if (checkGuardianLocked()) {
-                    b.switchYouTube.tag = "PROGRAMMATIC"
-                    b.switchYouTube.isChecked = true
-                    b.switchYouTube.tag = null
-                    return@setOnCheckedChangeListener
-                }
-                if (dataManager.isMaintenanceModeActive()) {
-                    dataManager.isYouTubeMonitored = false
-                    dataManager.pendingDisableYouTube = false
-                    Toast.makeText(this, "YouTube monitoring disabled by Guardian.", Toast.LENGTH_SHORT).show()
-                    return@setOnCheckedChangeListener
-                }
-
-                // Solo mode: Revert switch back to ON and offer cooling-off schedule
-                b.switchYouTube.tag = "PROGRAMMATIC"
-                b.switchYouTube.isChecked = true
-                b.switchYouTube.tag = null
-
-                if (dataManager.isLimitReached()) {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("Today's Limit Reached")
-                        .setMessage("You have completed your daily scroll budget today!\n\nTo break compulsive doomscrolling loops, you cannot turn off app protection to bypass the curtain. Protection stays active until tomorrow at midnight (00:00).")
-                        .setPositiveButton("I'll Respect My Limit", null)
-                        .show()
-                } else {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("Anti-Doomscroll Cooling-Off")
-                        .setMessage("To stop impulsive binge scrolling, turning off protection for YouTube cannot be done instantly during an active day.\n\nWould you like to schedule turning off protection starting tomorrow at midnight (00:00)?")
-                        .setPositiveButton("Schedule for Tomorrow") { _, _ ->
-                            dataManager.pendingDisableYouTube = true
-                            Toast.makeText(this, "Protection stays active today and will turn off tomorrow at midnight.", Toast.LENGTH_LONG).show()
-                        }
-                        .setNegativeButton("Keep Active Today", null)
-                        .show()
-                }
-            }
-        }
-
-        b.switchSnapchat.setOnCheckedChangeListener { _, isChecked ->
-            if (b.switchSnapchat.tag == "PROGRAMMATIC") return@setOnCheckedChangeListener
-            if (isChecked) {
-                dataManager.isSnapchatMonitored = true
-                dataManager.pendingDisableSnapchat = false
-                Toast.makeText(this, "Snapchat Spotlight protection active.", Toast.LENGTH_SHORT).show()
-            } else {
-                if (checkGuardianLocked()) {
-                    b.switchSnapchat.tag = "PROGRAMMATIC"
-                    b.switchSnapchat.isChecked = true
-                    b.switchSnapchat.tag = null
-                    return@setOnCheckedChangeListener
-                }
-                if (dataManager.isMaintenanceModeActive()) {
-                    dataManager.isSnapchatMonitored = false
-                    dataManager.pendingDisableSnapchat = false
-                    Toast.makeText(this, "Snapchat monitoring disabled by Guardian.", Toast.LENGTH_SHORT).show()
-                    return@setOnCheckedChangeListener
-                }
-
-                b.switchSnapchat.tag = "PROGRAMMATIC"
-                b.switchSnapchat.isChecked = true
-                b.switchSnapchat.tag = null
-
-                if (dataManager.isLimitReached()) {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("Today's Limit Reached")
-                        .setMessage("You have completed your daily scroll budget today!\n\nTo break compulsive doomscrolling loops, you cannot turn off app protection to bypass the curtain. Protection stays active until tomorrow at midnight (00:00).")
-                        .setPositiveButton("I'll Respect My Limit", null)
-                        .show()
-                } else {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("Anti-Doomscroll Cooling-Off")
-                        .setMessage("To stop impulsive binge scrolling, turning off protection for Snapchat Spotlight cannot be done instantly during an active day.\n\nWould you like to schedule turning off protection starting tomorrow at midnight (00:00)?")
-                        .setPositiveButton("Schedule for Tomorrow") { _, _ ->
-                            dataManager.pendingDisableSnapchat = true
-                            Toast.makeText(this, "Protection stays active today and will turn off tomorrow at midnight.", Toast.LENGTH_LONG).show()
-                        }
-                        .setNegativeButton("Keep Active Today", null)
-                        .show()
-                }
-            }
-        }
-
-        b.switchFacebook.setOnCheckedChangeListener { _, isChecked ->
-            if (b.switchFacebook.tag == "PROGRAMMATIC") return@setOnCheckedChangeListener
-            if (isChecked) {
-                dataManager.isFacebookMonitored = true
-                dataManager.pendingDisableFacebook = false
-                Toast.makeText(this, "Facebook Reels protection active.", Toast.LENGTH_SHORT).show()
-            } else {
-                if (checkGuardianLocked()) {
-                    b.switchFacebook.tag = "PROGRAMMATIC"
-                    b.switchFacebook.isChecked = true
-                    b.switchFacebook.tag = null
-                    return@setOnCheckedChangeListener
-                }
-                if (dataManager.isMaintenanceModeActive()) {
-                    dataManager.isFacebookMonitored = false
-                    dataManager.pendingDisableFacebook = false
-                    Toast.makeText(this, "Facebook monitoring disabled by Guardian.", Toast.LENGTH_SHORT).show()
-                    return@setOnCheckedChangeListener
-                }
-
-                b.switchFacebook.tag = "PROGRAMMATIC"
-                b.switchFacebook.isChecked = true
-                b.switchFacebook.tag = null
-
-                if (dataManager.isLimitReached()) {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("Today's Limit Reached")
-                        .setMessage("You have completed your daily scroll budget today!\n\nTo break compulsive doomscrolling loops, you cannot turn off app protection to bypass the curtain. Protection stays active until tomorrow at midnight (00:00).")
-                        .setPositiveButton("I'll Respect My Limit", null)
-                        .show()
-                } else {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle("Anti-Doomscroll Cooling-Off")
-                        .setMessage("To stop impulsive binge scrolling, turning off protection for Facebook Reels cannot be done instantly during an active day.\n\nWould you like to schedule turning off protection starting tomorrow at midnight (00:00)?")
-                        .setPositiveButton("Schedule for Tomorrow") { _, _ ->
-                            dataManager.pendingDisableFacebook = true
-                            Toast.makeText(this, "Protection stays active today and will turn off tomorrow at midnight.", Toast.LENGTH_LONG).show()
-                        }
-                        .setNegativeButton("Keep Active Today", null)
-                        .show()
-                }
-            }
-        }
-
-        b.btnGuardianResetToday.setOnClickListener {
-            dataManager.resetDailyCount()
-            updateDashboard()
-            Toast.makeText(this, "Today's scroll counter reset by Guardian.", Toast.LENGTH_SHORT).show()
-        }
-
-        b.btnSetGuardianPin.setOnClickListener {
-            if (!dataManager.isGuardianLockEnabled) {
-                showSetPinDialog()
-            } else if (dataManager.isMaintenanceModeActive()) {
-                dataManager.lockMaintenanceNow()
-                updateGuardianUI()
-                Toast.makeText(this, "Settings locked now.", Toast.LENGTH_SHORT).show()
-            } else {
-                showUnlockPinDialog()
-            }
-        }
-
-        b.btnConfigGuardianEndpoint.setOnClickListener {
-            showConfigureGuardianEndpointDialog()
-        }
-
-                b.btnDeviceOwnerAdb.setOnClickListener {
-            val adbCmd = "adb shell dpm set-device-owner " + packageName + "/com.antiscroller.kitty.admin.KittyAdminReceiver"
-            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val clip = ClipData.newPlainText("Clawse ADB Command", adbCmd)
-            clipboard.setPrimaryClip(clip)
-            Toast.makeText(this, "ADB command copied to clipboard!", Toast.LENGTH_SHORT).show()
-
-            MaterialAlertDialogBuilder(this)
-                .setTitle("Hardcore Un-uninstallable Mode")
-                .setMessage(
-                    "Command copied to clipboard!\n\n" +
-                    "To activate OS-level uninstallation block via ADB:\n\n" +
-                    "1. Connect phone to PC with USB Debugging enabled.\n" +
-                    "2. Run in terminal:\n" + adbCmd + "\n\n" +
-                    "Note: Ensure no other secondary work profiles exist before running."
-                )
-                .setPositiveButton("Got It", null)
-                .show()
-        }
-
-        // Cat Purr Audio Settings
-        b.switchPurrSound.isChecked = dataManager.isPurrSoundEnabled
-        b.switchPurrSound.setOnCheckedChangeListener { _, isChecked ->
-            dataManager.isPurrSoundEnabled = isChecked
-            Toast.makeText(
-                this,
-                if (isChecked) "Cat purr audio enabled" else "Cat purr audio disabled",
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-        b.btnTestNormalPurr.setOnClickListener {
-            purrSoundManager.playNormalPurr()
-            Toast.makeText(this, "Playing 50% gentle purr preview", Toast.LENGTH_SHORT).show()
-        }
-        b.btnTestAngryPurr.setOnClickListener {
-            purrSoundManager.playAngryPurr()
-            Toast.makeText(this, "Playing 75% angry growl preview", Toast.LENGTH_SHORT).show()
-        }
-
-        b.btnUnlockCosmeticsBanner.setOnClickListener {
-            showPaywallDialog()
-        }
-
-        // Cat Card clicks in 3x2 grid
-        b.cardCatGinger.setOnClickListener { selectLightCat(ScrollDataManager.THEME_GINGER) }
-        b.cardCatTabby.setOnClickListener { selectLightCat(ScrollDataManager.THEME_TABBY) }
-        b.cardCatSaturn.setOnClickListener { selectLightCat(ScrollDataManager.THEME_SATURN) }
-        b.cardCatRolex.setOnClickListener { selectLightCat(ScrollDataManager.THEME_ROLEX) }
-        b.cardCatSalmon.setOnClickListener { selectLightCat(ScrollDataManager.THEME_SALMON) }
-        b.cardCatKatrina.setOnClickListener { selectLightCat(ScrollDataManager.THEME_KATRINA) }
-        b.cardCatCasper.setOnClickListener { selectLightCat(ScrollDataManager.THEME_CASPER) }
-
-        b.btnEquipOrUnlock.setOnClickListener {
-            val isEquipped = (previewedTheme == dataManager.kittyTheme)
-            val isUnlocked = dataManager.isThemeUnlocked(previewedTheme)
-            val breedName = getBreedDisplayName(previewedTheme)
-            if (isEquipped) {
-                Toast.makeText(this, "$breedName is already on duty! 🐾", Toast.LENGTH_SHORT).show()
-            } else if (isUnlocked) {
-                dataManager.kittyTheme = previewedTheme
-                Toast.makeText(this, "$breedName equipped! 🐾", Toast.LENGTH_SHORT).show()
-                updateThemeChips()
-                updateEquipButtonState()
-            } else {
-                showPaywallDialog()
-            }
-        }
-    }
-
-    private fun selectLightCat(theme: String) {
-        previewedTheme = theme
-        updateThemeChips()
-        updateEquipButtonState()
-    }
-
-    private fun updateLightDashboard(count: Int, max: Int, pct: Float) {
-        val b = bindingLight ?: return
-        b.tvScrollCount.text = count.toString()
-        b.tvMaxScrolls.text = "/ $max"
-        b.tvDropPercentage.text = "${(pct * 100).toInt()}% covered"
-
-        val remaining = (max - count).coerceAtLeast(0)
-        b.tvSpeechBubble.text = when {
-            count == 0 -> "A fresh day! Ready when you are."
-            remaining > 0 -> "$remaining left, then it's nap o'clock!"
-            else -> "All $max reels watched! Nap o'clock 😴"
-        }
-
-        b.frameProgressContainer.post {
-            val containerWidth = b.frameProgressContainer.width
-            val progressFraction = (count.toFloat() / max.toFloat()).coerceIn(0f, 1f)
-            val fillWidth = (containerWidth * progressFraction).toInt()
-            val lp = b.viewStickerProgressFill.layoutParams
-            lp.width = fillWidth
-            b.viewStickerProgressFill.layoutParams = lp
-        }
-
-        val pending = dataManager.pendingMaxDailyScrolls
-        if (pending > 0) {
-            b.tvCurrentLimitLabel.text = "Active Cap: $max Reels / day (Tomorrow: $pending Reels)"
-        } else {
-            b.tvCurrentLimitLabel.text = "Active Cap: $max Reels / day"
-        }
-
-        val currentInput = b.etCustomLimit.text?.toString()?.trim()
-        if (currentInput.isNullOrEmpty() || currentInput.toIntOrNull() != max) {
-            b.etCustomLimit.setText(max.toString())
-        }
-    }
-
-    private fun updateLightPermissions(isAccessibilityEnabled: Boolean, isOverlayEnabled: Boolean) {
-        val b = bindingLight ?: return
-        if (isOverlayEnabled && isAccessibilityEnabled) {
-            b.badgeHeaderStatus.setBackgroundResource(R.drawable.bg_sticker_active_pill)
-            b.dotHeaderStatus.setBackgroundResource(R.drawable.dot_green)
-            b.tvHeaderStatus.text = "Active"
-            b.tvHeaderStatus.setTextColor(getColor(R.color.sticker_ink))
-            b.cardPermissionFloater.visibility = View.GONE
-        } else {
-            b.badgeHeaderStatus.setBackgroundResource(R.drawable.bg_sticker_circle_btn_yellow)
-            b.dotHeaderStatus.setBackgroundResource(R.drawable.dot_orange)
-            b.tvHeaderStatus.text = "Setup"
-            b.tvHeaderStatus.setTextColor(getColor(R.color.sticker_ink))
-            b.cardPermissionFloater.visibility = View.VISIBLE
-        }
-    }
-
-    private fun updateLightModeCatUI() {
-        val b = bindingLight ?: return
-        val isUnlocked = dataManager.isCosmeticPackUnlocked
-        b.btnUnlockCosmeticsBanner.visibility = if (isUnlocked) View.GONE else View.VISIBLE
-
-        val stickerRes = when (previewedTheme) {
-            ScrollDataManager.THEME_TABBY, ScrollDataManager.THEME_BLACK -> R.drawable.kitty_tabby_sticker
-            ScrollDataManager.THEME_SATURN -> R.drawable.kitty_saturn_sticker
-            ScrollDataManager.THEME_ROLEX -> R.drawable.kitty_rolex_sticker
-            ScrollDataManager.THEME_SALMON -> R.drawable.kitty_salmon_sticker
-            ScrollDataManager.THEME_KATRINA -> R.drawable.kitty_katrina_sticker
-            ScrollDataManager.THEME_CASPER -> R.drawable.kitty_casper_sticker
-            else -> R.drawable.kitty_ginger_sticker
-        }
-        b.ivHeroCat.setImageResource(stickerRes)
-
-        val equippedTheme = dataManager.kittyTheme
-        updateLightCardBadge(b.badgeCatGinger, ScrollDataManager.THEME_GINGER, equippedTheme)
-        updateLightCardBadge(b.badgeCatTabby, ScrollDataManager.THEME_TABBY, equippedTheme)
-        updateLightCardBadge(b.badgeCatSaturn, ScrollDataManager.THEME_SATURN, equippedTheme)
-        updateLightCardBadge(b.badgeCatRolex, ScrollDataManager.THEME_ROLEX, equippedTheme)
-        updateLightCardBadge(b.badgeCatSalmon, ScrollDataManager.THEME_SALMON, equippedTheme)
-        updateLightCardBadge(b.badgeCatKatrina, ScrollDataManager.THEME_KATRINA, equippedTheme)
-        updateLightCardBadge(b.badgeCatCasper, ScrollDataManager.THEME_CASPER, equippedTheme)
-
-        updateLightModeEquipState()
-    }
-
-    private fun updateLightCardBadge(badgeView: ImageView, breedTheme: String, equippedTheme: String) {
-        val isEquipped = (breedTheme == equippedTheme)
-        val isUnlocked = dataManager.isThemeUnlocked(breedTheme)
-
-        if (isEquipped) {
-            badgeView.visibility = View.VISIBLE
-            badgeView.setBackgroundResource(R.drawable.bg_sticker_cat_badge_equipped)
-            badgeView.setImageResource(R.drawable.ic_check_24)
-            badgeView.imageTintList = ColorStateList.valueOf(getColor(R.color.sticker_mint))
-        } else if (isUnlocked) {
-            badgeView.visibility = View.GONE
-        } else {
-            badgeView.visibility = View.VISIBLE
-            badgeView.setBackgroundResource(R.drawable.bg_sticker_cat_badge_locked)
-            badgeView.setImageResource(R.drawable.ic_sec_lock)
-            badgeView.imageTintList = ColorStateList.valueOf(getColor(R.color.sticker_ink))
-        }
-    }
-
-    private fun updateLightModeEquipState() {
-        val b = bindingLight ?: return
-        val isEquipped = (previewedTheme == dataManager.kittyTheme)
-        val isUnlocked = dataManager.isThemeUnlocked(previewedTheme)
-        val breedName = getBreedDisplayName(previewedTheme)
-
-        when {
-            isEquipped -> {
-                b.btnEquipOrUnlock.text = "✓ $breedName's on duty"
-                b.btnEquipOrUnlock.alpha = 1.0f
-            }
-            isUnlocked -> {
-                b.btnEquipOrUnlock.text = "Equip $breedName"
-                b.btnEquipOrUnlock.alpha = 1.0f
-            }
-            else -> {
-                b.btnEquipOrUnlock.text = "✨ Unlock $breedName"
-                b.btnEquipOrUnlock.alpha = 1.0f
-            }
-        }
-    }
-
-    private fun updateLightGuardianUI() {
-        val b = bindingLight ?: return
-        val isUnlocked = dataManager.isMaintenanceModeActive()
-        b.llGuardianProtectedSettings.visibility = if (isUnlocked) View.VISIBLE else View.GONE
-
-        if (!dataManager.isGuardianLockEnabled) {
-            b.tvGuardianStatus.text = "Locks your settings behind a PIN."
-            b.btnSetGuardianPin.text = "Set up"
-            setLightSettingsLocked(false)
-        } else {
-            if (isUnlocked) {
-                val mins = (dataManager.getRemainingMaintenanceSeconds() / 60) + 1
-                b.tvGuardianStatus.text = "🔓 Unlocked by Parent/Partner (${mins}m remaining)"
-                b.btnSetGuardianPin.text = "Lock Now"
-                setLightSettingsLocked(false)
-            } else {
-                b.tvGuardianStatus.text = "🔒 Locked by Guardian PIN"
-                b.btnSetGuardianPin.text = "Unlock (5m)"
-                setLightSettingsLocked(true)
-            }
-        }
-    }
-
-    private fun setLightSettingsLocked(locked: Boolean) {
-        val b = bindingLight ?: return
-        val alpha = if (locked) 0.55f else 1.0f
-        b.etCustomLimit.alpha = alpha
-        b.btnSetCustomLimit.alpha = alpha
-        b.btnSetCustomLimit.isEnabled = !locked
-        b.switchInstagram.alpha = alpha
-        b.switchYouTube.alpha = alpha
-        b.switchSnapchat.alpha = alpha
-        b.switchFacebook.alpha = alpha
-    }
-
-    private fun showThemeSelectionDialog() {
-        val themes = arrayOf(
-            "Sticker Pop (Light - Default)",
-            "8-Bit Arcade (Dark)"
-        )
-        val currentTheme = dataManager.getUiTheme()
-        val currentIndex = if (currentTheme == ScrollDataManager.UI_THEME_LIGHT) 0 else 1
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle("Theme & Appearance")
-            .setSingleChoiceItems(themes, currentIndex) { dialog, which ->
-                val chosenTheme = if (which == 0) {
-                    ScrollDataManager.UI_THEME_LIGHT
-                } else {
-                    ScrollDataManager.UI_THEME_DARK
-                }
-                if (chosenTheme != currentTheme) {
-                    dataManager.setUiTheme(chosenTheme)
-                    dialog.dismiss()
-                    recreate()
-                } else {
-                    dialog.dismiss()
-                }
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    private fun checkGuardianLocked(): Boolean {
-        if (dataManager.isGuardianLockEnabled && !dataManager.isMaintenanceModeActive()) {
-            Toast.makeText(
-                this,
-                "🔒 Locked by Guardian PIN. Tap 'Unlock (5m)' in Guardian section to make changes.",
-                Toast.LENGTH_LONG
-            ).show()
-            return true
-        }
-        return false
-    }
-
-    private fun getBreedDisplayName(theme: String): String {
-        return when (theme) {
-            ScrollDataManager.THEME_TABBY, ScrollDataManager.THEME_BLACK -> "Tabby 🐈‍⬛"
-            ScrollDataManager.THEME_SATURN -> "Saturn 🐱"
-            ScrollDataManager.THEME_ROLEX -> "Rolex 🕶️"
-            ScrollDataManager.THEME_SALMON -> "Salmon ⚔️"
-            ScrollDataManager.THEME_KATRINA -> "Katrina 🌸"
-            ScrollDataManager.THEME_CASPER -> "Casper 👻"
-            else -> "Ginger 🍊"
-        }
-    }
-
-    private fun getBreedLoafRes(theme: String): Int {
-        return when (theme) {
-            ScrollDataManager.THEME_TABBY, ScrollDataManager.THEME_BLACK -> R.drawable.kitty_tabby_loaf
-            ScrollDataManager.THEME_SATURN -> R.drawable.kitty_saturn_loaf
-            ScrollDataManager.THEME_ROLEX -> R.drawable.kitty_rolex_loaf
-            ScrollDataManager.THEME_SALMON -> R.drawable.kitty_salmon_loaf
-            ScrollDataManager.THEME_KATRINA -> R.drawable.kitty_katrina_loaf
-            ScrollDataManager.THEME_CASPER -> R.drawable.kitty_casper_loaf
-            else -> R.drawable.kitty_ginger_loaf
-        }
-    }
-
-
-    private fun updatePreviewModeBadge() {
-        if (isPreviewCurtainClosed) {
-            binding.tvPreviewModeBadge.text = "🌙 Closed (Tap to see hanging cat)"
-        } else {
-            binding.tvPreviewModeBadge.text = "🐾 Curtain Down (Tap to see closed)"
-        }
-    }
-
-    private fun updateEquipButtonState() {
-        if (isLightMode) {
-            updateLightModeEquipState()
+    private fun setupAdBanner() {
+        val container = binding.layoutAdContainer
+        if (isPremiumUser()) {
+            container.removeAllViews()
+            container.visibility = View.GONE
             return
         }
-        val isEquipped = (previewedTheme == dataManager.kittyTheme)
-        val isUnlocked = dataManager.isThemeUnlocked(previewedTheme)
-        val breedName = getBreedDisplayName(previewedTheme)
-
-        when {
-            isEquipped -> {
-                binding.btnEquipOrUnlock.text = "✓ Currently Equipped ($breedName)"
-                binding.btnEquipOrUnlock.isEnabled = false
-                binding.btnEquipOrUnlock.setBackgroundColor(getColor(R.color.surface_variant))
-                binding.btnEquipOrUnlock.setTextColor(getColor(R.color.text_secondary))
+        MobileAds.initialize(this) {
+            if (isPremiumUser()) {
+                hideAndDestroyBannerAd()
+                return@initialize
             }
-            isUnlocked -> {
-                binding.btnEquipOrUnlock.text = "Equip $breedName"
-                binding.btnEquipOrUnlock.isEnabled = true
-                binding.btnEquipOrUnlock.setBackgroundColor(getColor(R.color.secondary))
-                binding.btnEquipOrUnlock.setTextColor(getColor(R.color.on_secondary))
+            container.visibility = View.VISIBLE
+            val adView = AdView(this).apply {
+                adUnitId = if (BuildConfig.DEBUG) "ca-app-pub-3940256099942544/6300978111" else "ca-app-pub-3242087169838378/7535005851"
+                setAdSize(AdSize.BANNER)
             }
-            else -> {
-                binding.btnEquipOrUnlock.text = "✨ Unlock $breedName to Use"
-                binding.btnEquipOrUnlock.isEnabled = true
-                binding.btnEquipOrUnlock.setBackgroundColor(getColor(R.color.primary))
-                binding.btnEquipOrUnlock.setTextColor(getColor(R.color.on_primary))
-            }
-        }
-    }
-
-    private fun updateThemeChips() {
-        val isUnlocked = dataManager.isCosmeticPackUnlocked
-        if (isLightMode) {
-            updateLightModeCatUI()
-        } else {
-            updateDarkModeCatUI()
-        }
-        binding.btnUnlockCosmeticsBanner.visibility = if (isUnlocked) View.GONE else View.VISIBLE
-
-        binding.chipThemeGinger.text = if (isUnlocked) "🍊 Ginger" else "🍊 Ginger (Free)"
-        binding.chipThemeTabby.text = if (isUnlocked) "🐈‍⬛ Tabby" else "🔒 Tabby"
-        binding.chipThemeSaturn.text = if (isUnlocked) "🐱 Saturn" else "🔒 Saturn"
-        binding.chipThemeRolex.text = if (isUnlocked) "🕶️ Rolex" else "🔒 Rolex"
-        binding.chipThemeSalmon.text = if (isUnlocked) "⚔️ Salmon" else "🔒 Salmon"
-        binding.chipThemeKatrina.text = if (isUnlocked) "🌸 Katrina" else "🔒 Katrina"
-        binding.chipThemeCasper.text = "👻 Casper"
-
-        val targetChipId = when (previewedTheme) {
-            ScrollDataManager.THEME_TABBY, ScrollDataManager.THEME_BLACK -> R.id.chipThemeTabby
-            ScrollDataManager.THEME_SATURN -> R.id.chipThemeSaturn
-            ScrollDataManager.THEME_ROLEX -> R.id.chipThemeRolex
-            ScrollDataManager.THEME_SALMON -> R.id.chipThemeSalmon
-            ScrollDataManager.THEME_KATRINA -> R.id.chipThemeKatrina
-            ScrollDataManager.THEME_CASPER -> R.id.chipThemeCasper
-            else -> R.id.chipThemeGinger
-        }
-        if (binding.chipGroupKittyTheme.checkedChipId != targetChipId) {
-            binding.chipGroupKittyTheme.check(targetChipId)
-        }
-
-        updateEquipButtonState()
-    }
-
-    private fun updateGuardianChildModeUI() {
-        val isSubscribed = dataManager.isParentalSubscribed
-        binding.tvGuardianSubBadge.text = if (isSubscribed) "Active" else "Premium"
-
-        binding.switchChildMode.setOnCheckedChangeListener(null)
-        binding.switchChildMode.isChecked = dataManager.isChildModeEnabled
-        binding.switchChildMode.setOnCheckedChangeListener { _, isChecked ->
-            if (isChecked && !dataManager.isParentalSubscribed) {
-                binding.switchChildMode.isChecked = false
-                Toast.makeText(this, "Subscription required for Child Phone Guardian Alerts", Toast.LENGTH_LONG).show()
-                showPaywallDialog(BillingManager.PRODUCT_PARENTAL_MONTHLY)
-                return@setOnCheckedChangeListener
-            }
-
-            if (isChecked && !hasGuardianAlertTarget()) {
-                binding.switchChildMode.isChecked = false
-                showConfigureGuardianEndpointDialog {
-                    if (hasGuardianAlertTarget()) {
-                        dataManager.isChildModeEnabled = true
-                        binding.switchChildMode.isChecked = true
-                        GuardianHeartbeatWorker.scheduleHeartbeat(this)
-                        updateGuardianChildModeUI()
-                    }
+            adView.adListener = object : AdListener() {
+                override fun onAdLoaded() {
+                    bannerLoaded = true
+                    bannerRetryDelayMs = 15_000L
                 }
-                return@setOnCheckedChangeListener
+
+                override fun onAdFailedToLoad(error: LoadAdError) {
+                    if (bannerLoaded) return
+                    Log.w("MainActivity", "Banner failed to load (code ${error.code}): ${error.message}, retrying in ${bannerRetryDelayMs / 1000}s")
+                    handler.removeCallbacks(bannerRetry)
+                    handler.postDelayed(bannerRetry, bannerRetryDelayMs)
+                    bannerRetryDelayMs = (bannerRetryDelayMs * 2).coerceAtMost(120_000L)
+                }
             }
-
-            dataManager.isChildModeEnabled = isChecked
-            if (isChecked) {
-                GuardianHeartbeatWorker.scheduleHeartbeat(this)
-                Toast.makeText(this, "🛡️ Child Phone Protection active! Guardian will be alerted on uninstall attempts.", Toast.LENGTH_LONG).show()
-            } else {
-                GuardianHeartbeatWorker.cancelHeartbeat(this)
-                Toast.makeText(this, "Child Phone Protection paused.", Toast.LENGTH_SHORT).show()
-            }
-            updateGuardianChildModeUI()
-        }
-
-        val ep = dataManager.guardianAlertEndpoint
-        val code = dataManager.guardianLinkCode
-        val summary = when {
-            code.isNotEmpty() -> statusLine(true, "Linked to guardian's phone · code ${GuardianLinkManager.formatCode(code)}")
-            ep.isNotEmpty() -> statusLine(true, "Sending alerts to $ep")
-            else -> "A parent or partner gets a ping if Clawse is removed."
-        }
-        val btnText = if (hasGuardianAlertTarget()) "Change Code" else "Link"
-
-        binding.tvGuardianEndpointSummary.text = summary
-        binding.btnConfigGuardianEndpoint.text = btnText
-
-        val bDark = bindingDark
-        if (bDark != null) {
-            bDark.tvGuardianEndpointSummary.text = summary
-            bDark.btnConfigGuardianEndpoint.text = btnText
+            bannerAdView = adView
+            container.removeAllViews()
+            val lp = android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER_HORIZONTAL
+            )
+            container.addView(adView, lp)
+            adView.loadAd(AdRequest.Builder().build())
         }
     }
 
-    /** One status line with a colored dot: green when healthy, red when attention is needed. */
-    private fun statusLine(healthy: Boolean, text: String): CharSequence {
-        val line = android.text.SpannableStringBuilder("●  $text")
-        line.setSpan(
-            android.text.style.ForegroundColorSpan(getColor(if (healthy) R.color.accent_green else R.color.accent_red)),
-            0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+    private val paywallOpenDelayMs = 3L * 60 * 1000
+    private val paywallRunnable = Runnable {
+        if (isFinishing || isDestroyed || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@Runnable
+        if (pearl.isPermissionsPopupShowing() || !isPaywallDue()) return@Runnable
+        if (supportFragmentManager.findFragmentByTag(PaywallBottomSheetDialog.TAG) != null) return@Runnable
+        dataManager.lastPaywallPromptTs = System.currentTimeMillis()
+        showPaywallDialog()
+    }
+
+    private fun maybeShowPaywallOnOpen() {
+        if (skipPaywallThisLaunch) return
+        if (dataManager.hasPaidParentalSubscription && dataManager.isCosmeticPackUnlocked) return
+        if (pearl.isPermissionsPopupShowing() || !isPaywallDue()) return
+        handler.removeCallbacks(paywallRunnable)
+        handler.postDelayed(paywallRunnable, paywallOpenDelayMs)
+    }
+
+    private fun isPaywallDue(): Boolean {
+        val last = dataManager.lastPaywallPromptTs
+        return last == 0L || System.currentTimeMillis() - last >= 3L * 24 * 60 * 60 * 1000
+    }
+
+    // -------------------------------------------------------------------------
+    // PEARL HOST CALLBACKS
+    // -------------------------------------------------------------------------
+
+    override fun isOverlayGranted(): Boolean = isOverlayPermissionGranted()
+
+    override fun isAccessibilityGranted(): Boolean = isAccessibilityServiceEnabled(KittyAccessibilityService::class.java)
+
+    override fun isBatteryOptimizationIgnored(): Boolean {
+        val pm = getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager ?: return true
+        return pm.isIgnoringBatteryOptimizations(packageName)
+    }
+
+    override fun requestBatteryAndAutostart() {
+        val pm = getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+        if (pm != null && !pm.isIgnoringBatteryOptimizations(packageName)) {
+            try {
+                startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+                Toast.makeText(this, "Tap Allow, then open Autostart on Xiaomi/Vivo/Oppo/Realme if available.", Toast.LENGTH_LONG).show()
+                return
+            } catch (_: Exception) {
+                try {
+                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                    return
+                } catch (_: Exception) { }
+            }
+        }
+        // Try OEM-specific Autostart / Background launch screens (Xiaomi/MIUI, Oppo/Realme/OnePlus, Vivo, Huawei, Samsung)
+        val oemIntents = listOf(
+            Intent().setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")),
+            Intent().setComponent(ComponentName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity")),
+            Intent().setComponent(ComponentName("com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity")),
+            Intent().setComponent(ComponentName("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager")),
+            Intent().setComponent(ComponentName("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity")),
+            Intent().setComponent(ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity")),
+            Intent().setComponent(ComponentName("com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity"))
         )
-        return line
+        for (intent in oemIntents) {
+            try {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (packageManager.resolveActivity(intent, 0) != null) {
+                    startActivity(intent)
+                    Toast.makeText(this, "Enable Autostart / Allow background for Clawse.", Toast.LENGTH_LONG).show()
+                    return
+                }
+            } catch (_: Exception) { }
+        }
+        try {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            Toast.makeText(this, "Set Battery to Unrestricted so Android doesn't kill Clawse.", Toast.LENGTH_LONG).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Disable battery optimization for Clawse in Settings.", Toast.LENGTH_LONG).show()
+        }
     }
 
-    private fun hasGuardianAlertTarget(): Boolean =
-        dataManager.guardianLinkCode.isNotEmpty() || dataManager.guardianAlertEndpoint.isNotEmpty()
+    override fun isDeviceAdminActive(): Boolean =
+        try { devicePolicyManager.isAdminActive(adminComponent) } catch (_: Exception) { false }
 
-    private fun showConfigureGuardianEndpointDialog(onSaved: (() -> Unit)? = null) {
-        // EditText backgrounds inset their text by about 4dp, so the container is 4dp narrower
-        // than the dialog's 24dp text inset and labels add the 4dp back: everything lines up.
-        val density = resources.displayMetrics.density
-        val inset = (20 * density).toInt()
-        val labelInset = (4 * density).toInt()
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(inset, (8 * density).toInt(), inset, 0)
+    override fun requestOverlayPermission() {
+        try {
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+        } catch (_: Exception) {
+            try {
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+            } catch (_: Exception) {
+                Toast.makeText(this, "Please allow 'Display over other apps' in Settings", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    override fun openAccessibilitySettings() {
+        startActivity(KittyAccessibilityService.createAccessibilitySettingsIntent(this))
+        Toast.makeText(this, "Tap 'Clawse' under Downloaded / Installed apps and turn it ON", Toast.LENGTH_LONG).show()
+    }
+
+    override fun disableAccessibilityFromUi() {
+        if (KittyAccessibilityService.disableFromApp()) {
+            Toast.makeText(this, "Clawse Accessibility turned off.", Toast.LENGTH_SHORT).show()
+            handler.postDelayed({ pearl.refreshPermissionsUi() }, 250)
+            handler.postDelayed({ pearl.refreshPermissionsUi() }, 700)
+        } else {
+            openAccessibilitySettings()
+        }
+    }
+
+    override fun requestDeviceAdmin(onGranted: (() -> Unit)?) {
+        if (isDeviceAdminActive()) {
+            onGranted?.invoke()
+            return
+        }
+        onDeviceAdminGranted = onGranted
+        deviceAdminLauncher.launch(
+            Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+                .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, adminComponent)
+                .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, getString(R.string.device_admin_description))
+        )
+    }
+
+    override fun attemptChangeDailyLimit(newLimit: Int) {
+        if (checkGuardianLocked()) return
+        val currentLimit = dataManager.maxDailyScrolls
+        if (newLimit < 5) {
+            Toast.makeText(this, "Minimum allowed limit is 5 reels.", Toast.LENGTH_SHORT).show()
+            pearl.refreshHome()
+            return
+        }
+        if (newLimit > 250) {
+            Toast.makeText(this, "Maximum allowed limit is 250 reels.", Toast.LENGTH_SHORT).show()
+            pearl.refreshHome()
+            return
+        }
+        if (newLimit == currentLimit) return
+
+        if (newLimit < currentLimit) {
+            dataManager.maxDailyScrolls = newLimit
+            dataManager.pendingMaxDailyScrolls = 0
+            pearl.refreshHome()
+            Toast.makeText(this, "Daily limit tightened to $newLimit reels!", Toast.LENGTH_SHORT).show()
+            return
         }
 
-        val tvCodeLabel = TextView(this).apply {
-            text = "Pairing code"
-            setTextColor(getColor(R.color.text_secondary))
-            textSize = 12f
-            setPadding(labelInset, 0, 0, 0)
-        }
-        val etCode = EditText(this).apply {
-            hint = "e.g. ABCD-2345"
-            setText(GuardianLinkManager.formatCode(dataManager.guardianLinkCode))
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+        if (dataManager.isMaintenanceModeActive()) {
+            dataManager.maxDailyScrolls = newLimit
+            dataManager.pendingMaxDailyScrolls = 0
+            pearl.refreshHome()
+            Toast.makeText(this, "Daily limit updated to $newLimit reels by Guardian.", Toast.LENGTH_SHORT).show()
+            return
         }
 
-        val tvEpLabel = TextView(this).apply {
-            text = "Advanced (optional): webhook or ntfy topic"
-            setTextColor(getColor(R.color.text_secondary))
-            textSize = 12f
-            setPadding(labelInset, (16 * density).toInt(), 0, 0)
-        }
-        val etEndpoint = EditText(this).apply {
-            hint = "e.g. my-alerts-topic"
-            setText(dataManager.guardianAlertEndpoint)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+        val isReached = dataManager.isLimitReached()
+        val title = if (isReached) "Today's Limit Reached" else "24-Hour Cooling-Off"
+        val message = if (isReached) {
+            "You have already reached your limit of $currentLimit reels today!\n\nTo break the compulsive doomscrolling habit, you cannot increase your cap today.\n\nSchedule this increase ($newLimit reels) for tomorrow at midnight (00:00)?"
+        } else {
+            "To prevent impulsive binge scrolling, increasing your cap from $currentLimit to $newLimit reels takes effect tomorrow at midnight (00:00).\n\nTightening your limit is always applied immediately.\n\nSchedule this limit increase for tomorrow?"
         }
 
-        val tvDeviceLabel = TextView(this).apply {
-            text = "Name for this phone (shown to the guardian)"
-            setTextColor(getColor(R.color.text_secondary))
-            textSize = 12f
-            setPadding(labelInset, (16 * density).toInt(), 0, 0)
-        }
-        val etDeviceName = EditText(this).apply {
-            hint = "e.g. Timmy's Phone"
-            setText(dataManager.childDeviceName)
-            inputType = InputType.TYPE_CLASS_TEXT
-        }
+        themedDialog()
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton("Schedule for Tomorrow ($newLimit Reels)") { _, _ ->
+                dataManager.pendingMaxDailyScrolls = newLimit
+                pearl.refreshHome()
+                Toast.makeText(this, "Scheduled: Daily limit will increase to $newLimit reels tomorrow at midnight.", Toast.LENGTH_LONG).show()
+            }
+            .setNegativeButton("Keep Today's Cap ($currentLimit)", null)
+            .show()
+    }
 
-        layout.addView(tvCodeLabel)
-        layout.addView(etCode)
-        layout.addView(tvDeviceLabel)
-        layout.addView(etDeviceName)
-        layout.addView(tvEpLabel)
-        layout.addView(etEndpoint)
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle("Enter Guardian Code")
-            .setMessage("On the parent's or partner's phone, open Clawse → Guardian Alerts and tap \"Show Pairing Code\". Type that code here.")
-            .setView(layout)
-            .setPositiveButton("Save") { _, _ ->
-                val ep = etEndpoint.text.toString().trim()
-                val dev = etDeviceName.text.toString().trim()
-                val code = GuardianLinkManager.normalizeCode(etCode.text.toString())
-                dataManager.guardianAlertEndpoint = ep
-                if (dev.isNotEmpty()) {
-                    dataManager.childDeviceName = dev
-                }
-                if (code.isEmpty() || code == dataManager.guardianLinkCode) {
-                    if (code.isEmpty()) dataManager.guardianLinkCode = ""
-                    updateGuardianChildModeUI()
-                    onSaved?.invoke()
-                    Toast.makeText(this, "Guardian alert configuration saved!", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                Toast.makeText(this, "Linking to guardian phone...", Toast.LENGTH_SHORT).show()
-                GuardianLinkManager.claimLink(this, code, dataManager.childDeviceName) { ok, msg ->
-                    Toast.makeText(this, if (ok) "🛡️ $msg" else "Couldn't link: $msg", Toast.LENGTH_LONG).show()
-                    updateGuardianChildModeUI()
-                    updateGuardianPhoneUI()
-                    if (ok) onSaved?.invoke()
+    override fun showPromptNumberDialog(current: Int, onPicked: (Int) -> Unit) {
+        val builder = themedDialog()
+        val ctx = builder.context
+        val ink = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
+        val input = EditText(ctx).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            maxLines = 1
+            gravity = Gravity.CENTER
+            textSize = 22f
+            setPadding(40, 40, 40, 40)
+            setTextColor(ink)
+            setText(current.toString())
+            setSelection(text.length)
+        }
+        builder
+            .setTitle("Daily reel limit")
+            .setView(input)
+            .setPositiveButton("Set") { _, _ ->
+                val v = input.text.toString().trim().toIntOrNull()
+                if (v != null && v in 5..250) {
+                    onPicked(v)
+                } else {
+                    Toast.makeText(this, "Enter between 5 and 250 reels.", Toast.LENGTH_SHORT).show()
                 }
             }
             .setNegativeButton("Cancel", null)
             .show()
+    }
+
+    override fun toggleStrictModeFromUi(turnOn: Boolean) {
+        if (turnOn) {
+            promptStrictMode("Cancel")
+        } else if (ScrollDataManager.isUninstallWindowOpen() || dataManager.isMaintenanceModeActive()) {
+            dataManager.isStrictModeEnabled = false
+            pearl.refreshAll()
+            Toast.makeText(this, "Strict Mode off.", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(this, "Strict Mode can only be turned off between 5:50 and 6:00 AM.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun promptStrictMode(declineLabel: String) {
+        themedDialog()
+            .setTitle("Turn on Strict Mode?")
+            .setMessage(
+                "Clawse can then only be uninstalled, force stopped or switched off between 5:50 and 6:00 AM.\n\n" +
+                    "It also turns on Device Admin, so the home screen can't uninstall it.\n\n" +
+                    "You can only turn Strict Mode off in that same window."
+            )
+            .setPositiveButton("Turn on") { _, _ ->
+                requestDeviceAdmin {
+                    dataManager.isStrictModeEnabled = true
+                    pearl.refreshAll()
+                    Toast.makeText(this, "Strict Mode on. Removal opens 5:50 to 6:00 AM.", Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton(declineLabel, null)
+            .show()
+    }
+
+    private fun maybeOfferStrictModeAfterSetup() {
+        if (dataManager.isStrictModeOffered || dataManager.isStrictModeEnabled) return
+        if (!isAccessibilityGranted()) return
+        dataManager.isStrictModeOffered = true
+        promptStrictMode("Not now")
+    }
+
+    override fun toggleHideShortFormButtons(turnOn: Boolean, onDone: () -> Unit) {
+        if (turnOn) {
+            dataManager.isHideReelsButtonEnabled = true
+            dataManager.isPendingDisableHideReels = false
+            dataManager.pendingDisableHideReelsAt = 0L
+            Toast.makeText(this, "Short-form video buttons hidden across apps.", Toast.LENGTH_SHORT).show()
+            onDone()
+            return
+        }
+        if (checkGuardianLocked()) {
+            onDone()
+            return
+        }
+        if (dataManager.isMaintenanceModeActive()) {
+            dataManager.isHideReelsButtonEnabled = false
+            dataManager.isPendingDisableHideReels = false
+            dataManager.pendingDisableHideReelsAt = 0L
+            Toast.makeText(this, "Buttons restored by Guardian.", Toast.LENGTH_SHORT).show()
+            onDone()
+            return
+        }
+        if (dataManager.isPendingDisableHideReels) {
+            val remainingMs = dataManager.pendingDisableHideReelsAt - System.currentTimeMillis()
+            val hoursRemaining = if (remainingMs > 0) (remainingMs / (1000 * 60 * 60)).coerceAtLeast(1) else 0
+            themedDialog()
+                .setTitle("24-Hour Timer Active")
+                .setMessage("Short-form button hider is scheduled to turn OFF in approximately $hoursRemaining hour(s) (tomorrow at midnight).\n\nCancel the scheduled turn-off?")
+                .setPositiveButton("Keep Hiding Buttons") { _, _ -> onDone() }
+                .setNegativeButton("Cancel Scheduled Turn-Off") { _, _ ->
+                    dataManager.isPendingDisableHideReels = false
+                    dataManager.pendingDisableHideReelsAt = 0L
+                    Toast.makeText(this, "Scheduled turn-off cancelled.", Toast.LENGTH_SHORT).show()
+                    onDone()
+                }
+                .show()
+        } else {
+            themedDialog()
+                .setTitle("24-Hour Cooling-Off")
+                .setMessage("Turning off the Short-Form Button Hider cannot be done instantly during an active day.\n\nSchedule turning off for tomorrow at midnight (00:00)?")
+                .setPositiveButton("Schedule for Tomorrow") { _, _ ->
+                    dataManager.isPendingDisableHideReels = true
+                    dataManager.pendingDisableHideReelsAt = System.currentTimeMillis() + 24 * 60 * 60 * 1000L
+                    Toast.makeText(this, "Scheduled: Buttons stay hidden today and turn off tomorrow at midnight.", Toast.LENGTH_LONG).show()
+                    onDone()
+                }
+                .setNegativeButton("Keep Active Today") { _, _ -> onDone() }
+                .show()
+        }
+    }
+
+    override fun toggleAppMonitored(pkg: String, appName: String, turnOn: Boolean, onDone: () -> Unit) {
+        if (turnOn) {
+            dataManager.setAppMonitoredImmediate(pkg, true)
+            Toast.makeText(this, "$appName protection active immediately!", Toast.LENGTH_SHORT).show()
+            onDone()
+            return
+        }
+        if (checkGuardianLocked()) {
+            onDone()
+            return
+        }
+        if (dataManager.isMaintenanceModeActive()) {
+            dataManager.setAppMonitoredImmediate(pkg, false)
+            Toast.makeText(this, "$appName protection turned off by Guardian.", Toast.LENGTH_SHORT).show()
+            onDone()
+            return
+        }
+        if (dataManager.canTurnOffInstantly(pkg)) {
+            dataManager.consumeInstantOff(pkg)
+            dataManager.setAppMonitoredImmediate(pkg, false)
+            Toast.makeText(this, "$appName protection turned off.", Toast.LENGTH_SHORT).show()
+            onDone()
+            return
+        }
+        themedDialog()
+            .setTitle("Anti-Doomscroll Cooling-Off")
+            .setMessage("To stop impulsive binge scrolling, turning off protection for $appName cannot be done instantly during an active day.\n\nSchedule turning off protection starting tomorrow at midnight (00:00)?")
+            .setPositiveButton("Schedule for Tomorrow") { _, _ ->
+                dataManager.setAppPendingDisable(pkg, true)
+                Toast.makeText(this, "Protection stays active today and will turn off tomorrow at midnight.", Toast.LENGTH_LONG).show()
+                onDone()
+            }
+            .setNegativeButton("Keep Active Today") { _, _ -> onDone() }
+            .show()
+    }
+
+    override fun toggleYouTubeAllVideos(turnOn: Boolean, onDone: () -> Unit) {
+        if (!turnOn && checkGuardianLocked()) {
+            onDone()
+            return
+        }
+        dataManager.isYouTubeAllVideosEnabled = turnOn
+        val msg = if (turnOn) "YouTube protection set to entire app (feeds & videos)." else "YouTube protection set to Shorts only."
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        onDone()
+    }
+
+    override fun toggleWholeFeed(pkg: String, turnOn: Boolean, onDone: () -> Unit) {
+        if (!turnOn && checkGuardianLocked()) {
+            onDone()
+            return
+        }
+        dataManager.setWholeFeedEnabled(pkg, turnOn)
+        val name = ScrollDataManager.APP_NAMES.getValue(pkg)
+        val msg = if (turnOn) "$name: scrolling anywhere in the feed now counts." else "$name: only the full-screen video player counts."
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        onDone()
+    }
+
+    override fun checkGuardianLocked(): Boolean {
+        if (!dataManager.isLooseningLocked()) return false
+        val msg = if (dataManager.isGuardianLockEnabled) {
+            "Locked by Guardian PIN. Open Modes -> Guardian -> Unlock (5m) to make changes."
+        } else {
+            "Your guardian manages limits on this phone. They can change them from their Clawse app."
+        }
+        Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+        return true
+    }
+
+    override fun resetTodayCount() {
+        sendBroadcast(Intent(KittyAccessibilityService.ACTION_RESET_REELS).setPackage(packageName))
+        dataManager.resetDailyCount()
+        dataManager.resetAppUsage()
+        pearl.refreshHome()
+        Toast.makeText(this, "Today's scroll counter reset to 0.", Toast.LENGTH_SHORT).show()
+    }
+
+    override fun playNormalPurr() {
+        purrSoundManager.playNormalPurr()
+    }
+
+    override fun applyThemeChange(rawChoice: String) {
+        val currentRaw = dataManager.getStoredUiThemeRaw()
+        dataManager.setUiTheme(rawChoice)
+        applyThemeNightMode(this)
+        if (currentRaw != rawChoice) {
+            recreate()
+        } else {
+            pearl.refreshAll()
+        }
+    }
+
+    override fun getLastGuardianLinks(): List<GuardianLinkManager.LinkStatus> = lastGuardianLinks
+
+    override fun cancelPendingGuardianInvite(onDone: () -> Unit) {
+        val pairedCodes = lastGuardianLinks.filter { it.isPaired }.map { it.code }.toSet()
+        val unclaimedCodes = dataManager.guardianModeLinkCodes.filter { it !in pairedCodes }
+        dataManager.guardianModeLinkCodes = dataManager.guardianModeLinkCodes - unclaimedCodes.toSet()
+        lastGuardianLinks = lastGuardianLinks.filter { it.isPaired }
+        for (code in unclaimedCodes) {
+            GuardianLinkManager.unlink(this, code) {}
+        }
+        startGuardianLinksListener()
+        pearl.refreshAll()
+        onDone()
+    }
+
+    override fun requestPinWidget() {
+        val mgr = getSystemService(AppWidgetManager::class.java)
+        val provider = ComponentName(this, ClawseWidgetProvider::class.java)
+        if (mgr != null && mgr.isRequestPinAppWidgetSupported) {
+            mgr.requestPinAppWidget(provider, null, null)
+        } else {
+            Toast.makeText(this, "Press and hold your home screen, tap Widgets, and pick Clawse.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun showPaywallDialog(targetProduct: String?) {
+        val dialog = PaywallBottomSheetDialog.newInstance(targetProduct)
+        dialog.setBillingManager(billingManager)
+        dialog.onPurchaseCompletedListener = {
+            pearl.refreshAll()
+            if (isPremiumUser()) hideAndDestroyBannerAd()
+        }
+        dialog.show(supportFragmentManager, PaywallBottomSheetDialog.TAG)
+    }
+
+    // -------------------------------------------------------------------------
+    // STREAKS & LOANED CATS
+    // -------------------------------------------------------------------------
+
+    override fun showStreakDialog() {
+        val streak = dataManager.currentStreak
+        val nextGoal = ((streak / ScrollDataManager.STREAK_DAYS_FOR_SKIN) + 1) * ScrollDataManager.STREAK_DAYS_FOR_SKIN
+        val daysLeft = (nextGoal - streak).coerceAtLeast(1)
+        val reward = if (dataManager.isCosmeticPackUnlocked) "" else
+            "\n\nStay under ${ScrollDataManager.STREAK_MAX_REELS} reels and ${ScrollDataManager.STREAK_MAX_GAME_MINUTES}m of games for ${ScrollDataManager.STREAK_DAYS_FOR_SKIN} days in a row to permanently unlock a skin ($daysLeft day${if (daysLeft == 1) "" else "s"} to next unlock)."
+        themedDialog()
+            .setTitle("$streak-day streak")
+            .setMessage("A clean day is under ${ScrollDataManager.STREAK_MAX_REELS} reels and under ${ScrollDataManager.STREAK_MAX_GAME_MINUTES} min of games.\n\nBest: ${dataManager.bestStreak} days.$reward")
+            .setPositiveButton("OK", null)
+            .show()
+    }
+
+    private fun maybeAnnounceCatLoan() {
+        val unlocked = dataManager.lastStreakUnlockedTheme ?: return
+        val prefs = getSharedPreferences("clawse_ui_flags", MODE_PRIVATE)
+        val marker = "${dataManager.currentStreak}:$unlocked"
+        if (prefs.getString("announced_streak_unlock", "") == marker) return
+        prefs.edit().putString("announced_streak_unlock", marker).apply()
+        val name = PearlSkinsCatalog.byTheme(unlocked).displayName
+        themedDialog()
+            .setTitle("${dataManager.currentStreak}-day streak!")
+            .setMessage("You stayed under ${ScrollDataManager.STREAK_MAX_REELS} reels and ${ScrollDataManager.STREAK_MAX_GAME_MINUTES}m of games. $name is now permanently unlocked!")
+            .setPositiveButton("Meet them") { _, _ -> pearl.refreshAll() }
+            .show()
+    }
+
+    // -------------------------------------------------------------------------
+    // GUARDIAN PIN, LINKING & CHILD SUPERVISION
+    // -------------------------------------------------------------------------
+
+    private fun applyGuardianLinksUpdate(links: List<GuardianLinkManager.LinkStatus>) {
+        lastGuardianLinks = links
+        val paired = links.firstOrNull { it.isPaired }
+        if (paired != null) {
+            dataManager.saveCachedPairedChild(
+                code = paired.code,
+                deviceName = paired.childDeviceName,
+                todayScrollCount = paired.todayScrollCount,
+                dailyLimit = paired.dailyLimit,
+                isReelsAllowed = paired.isReelsAllowed,
+                isOffline = paired.isOffline
+            )
+            if (dataManager.isGuardianLockEnabled) {
+                val localHash = dataManager.guardianPinHash
+                val localSalt = dataManager.guardianPinSalt
+                val remotePin = ScrollDataManager.parseGuardianPinSync(paired.appLimits)
+                val syncKey = "${paired.code}:$localHash:$localSalt"
+                val remoteMatches = remotePin?.first == localHash && remotePin.second == localSalt
+                if (localHash.isNotEmpty() && localSalt.isNotEmpty() &&
+                    !remoteMatches && syncedPinKeys.add(syncKey)
+                ) {
+                    GuardianLinkManager.syncGuardianPinToChild(
+                        this, paired.code, paired.appLimits, localHash, localSalt
+                    ) { ok ->
+                        if (!ok) syncedPinKeys.remove(syncKey)
+                    }
+                }
+            }
+        } else if (dataManager.guardianModeLinkCodes.isEmpty() || links.none { it.isPaired }) {
+            dataManager.clearCachedPairedChild()
+        }
+        ClawseWidgetProvider.refresh(this)
+        pearl.refreshAll()
+    }
+
+    private fun startGuardianLinksListener() {
+        guardianLinksListener?.forEach { it.remove() }
+        guardianLinksListener = null
+        if (dataManager.guardianModeLinkCodes.isNotEmpty()) {
+            guardianLinksListener = GuardianLinkManager.listenToGuardianLinks(this) { links ->
+                if (isFinishing || isDestroyed) return@listenToGuardianLinks
+                applyGuardianLinksUpdate(links)
+            }
+        } else {
+            lastGuardianLinks = emptyList()
+            dataManager.clearCachedPairedChild()
+        }
     }
 
     private fun updateGuardianPhoneUI() {
-        if (dataManager.guardianModeLinkCodes.isEmpty()) {
-            binding.tvGuardianLinksStatus.text = "No phones linked yet"
-            binding.btnUnlinkChildPhone.visibility = View.GONE
-            binding.btnPairChildPhone.text = "Show Pairing Code"
-            return
-        }
         GuardianLinkManager.loadGuardianLinks(this) { links ->
             if (isFinishing || isDestroyed) return@loadGuardianLinks
-            val paired = links.filter { it.isPaired }
-            binding.btnUnlinkChildPhone.visibility = if (paired.isEmpty()) View.GONE else View.VISIBLE
-            binding.btnPairChildPhone.text = if (paired.isEmpty()) "Show Pairing Code" else "Link Another"
-            binding.tvGuardianLinksStatus.text = if (paired.isEmpty()) {
-                "No phones linked yet"
-            } else {
-                val status = android.text.SpannableStringBuilder()
-                paired.forEachIndexed { index, link ->
-                    if (index > 0) status.append("\n")
-                    val name = link.childDeviceName.ifEmpty { "Child phone" }
-                    val seen = link.lastHeartbeat?.let {
-                        DateUtils.getRelativeTimeSpanString(it.time, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
-                    } ?: "never"
-                    // Colored status dot: green while checking in, red once the phone went silent.
-                    val dotStart = status.length
-                    status.append("●  ")
-                    status.setSpan(
-                        android.text.style.ForegroundColorSpan(getColor(if (link.isOffline) R.color.accent_red else R.color.accent_green)),
-                        dotStart, dotStart + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                    )
-                    status.append(if (link.isOffline) "$name · not checked in since $seen" else "$name · last check-in $seen")
-                }
-                status
-            }
+            applyGuardianLinksUpdate(links)
         }
     }
 
@@ -1975,161 +1008,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showPairChildPhoneDialog() {
-        requestNotificationPermissionIfNeeded()
-        GuardianLinkManager.ensureNotificationChannel(this)
-
-        val density = resources.displayMetrics.density
-        val tvInstructions = TextView(this).apply {
-            text = "Creating a pairing code..."
-            setTextColor(getColor(R.color.text_secondary))
-            textSize = 15f
-            setLineSpacing(0f, 1.15f)
-        }
-        val tvCode = TextView(this).apply {
-            visibility = View.GONE
-            gravity = Gravity.CENTER
-            setTextColor(getColor(R.color.text_primary))
-            textSize = 34f
-            typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
-            letterSpacing = 0.12f
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(getColor(R.color.surface_variant))
-                cornerRadius = 12 * density
-            }
-            val pad = (16 * density).toInt()
-            setPadding(pad, pad, pad, pad)
-            contentDescription = "Pairing code. Tap to copy."
-        }
-        val tvFootnote = TextView(this).apply {
-            visibility = View.GONE
-            text = "Tap the code to copy it. It works for 15 minutes. Keep this screen open until the other phone is linked."
-            setTextColor(getColor(R.color.text_secondary))
-            textSize = 13f
-            setLineSpacing(0f, 1.15f)
-        }
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            val side = (24 * density).toInt()
-            setPadding(side, (8 * density).toInt(), side, 0)
-            addView(tvInstructions)
-            addView(tvCode, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (16 * density).toInt(); bottomMargin = (16 * density).toInt() })
-            addView(tvFootnote)
-        }
-
-        val progress = MaterialAlertDialogBuilder(this)
-            .setTitle("Pairing Code")
-            .setView(content)
-            .setNegativeButton("Close", null)
-            .show()
-        progress.setOnDismissListener {
-            pairingListener?.remove()
-            pairingListener = null
-            updateGuardianPhoneUI()
-        }
-
-        GuardianLinkManager.createLink(this, Build.MODEL) { code, error ->
-            if (!progress.isShowing) return@createLink
-            if (code == null) {
-                tvInstructions.text = "Couldn't create a code: $error"
-                return@createLink
-            }
-            val formatted = GuardianLinkManager.formatCode(code)
-            tvInstructions.text = "On the phone you want to protect, open Clawse → Guardian Alerts → Enter Code, and type this code:"
-            tvCode.text = formatted
-            tvCode.visibility = View.VISIBLE
-            tvFootnote.visibility = View.VISIBLE
-            tvCode.setOnClickListener {
-                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("Clawse pairing code", formatted))
-                Toast.makeText(this, "Code copied", Toast.LENGTH_SHORT).show()
-            }
-            pairingListener?.remove()
-            pairingListener = GuardianLinkManager.watchForPairing(code) { childName ->
-                Toast.makeText(this, "🛡️ Linked to ${childName.ifEmpty { "child phone" }}!", Toast.LENGTH_LONG).show()
-                progress.dismiss()
-            }
-        }
+    private fun requireGuardianSubscription(): Boolean {
+        if (dataManager.isParentalSubscribed) return true
+        showPaywallDialog(BillingManager.PRODUCT_PARENTAL_MONTHLY)
+        return false
     }
 
-    private fun showUnlinkChildPhoneDialog() {
-        GuardianLinkManager.loadGuardianLinks(this) { links ->
-            val paired = links.filter { it.isPaired }
-            if (paired.isEmpty() || isFinishing || isDestroyed) return@loadGuardianLinks
-            val names = paired.map { "${it.childDeviceName.ifEmpty { "Child phone" }} (${GuardianLinkManager.formatCode(it.code)})" }
-            MaterialAlertDialogBuilder(this)
-                .setTitle("Unlink which phone?")
-                .setItems(names.toTypedArray()) { _, which ->
-                    GuardianLinkManager.unlink(this, paired[which].code) { ok ->
-                        Toast.makeText(this, if (ok) "Phone unlinked." else "Couldn't unlink. Check your connection.", Toast.LENGTH_SHORT).show()
-                        updateGuardianPhoneUI()
-                    }
-                }
-                .setNegativeButton("Cancel", null)
-                .show()
-        }
-    }
-
-    private fun showPaywallDialog(targetProduct: String? = null) {
-        val dialog = PaywallBottomSheetDialog.newInstance(targetProduct)
-        dialog.setBillingManager(billingManager)
-        dialog.onPurchaseCompletedListener = {
-            updateThemeChips()
-            updateGuardianChildModeUI()
-        }
-        dialog.show(supportFragmentManager, PaywallBottomSheetDialog.TAG)
-    }
-
-    private fun updateGuardianUI() {
-        val isUnlocked = dataManager.isMaintenanceModeActive()
-        if (isLightMode) {
-            updateLightGuardianUI()
-        } else {
-            updateDarkGuardianUI()
-        }
-        binding.llGuardianProtectedSettings.visibility = if (isUnlocked) View.VISIBLE else View.GONE
-
-        if (!dataManager.isGuardianLockEnabled) {
-            binding.tvGuardianStatus.text = "Status: Inactive (Tap to set Parent/Partner PIN)"
-            binding.tvGuardianStatus.setTextColor(getColor(R.color.text_secondary))
-            binding.btnSetGuardianPin.text = "Set PIN"
-            binding.btnUnlockGuardian.visibility = View.GONE
-            setSettingsLocked(false)
-        } else {
-            val isUnlocked = dataManager.isMaintenanceModeActive()
-            if (isUnlocked) {
-                val mins = (dataManager.getRemainingMaintenanceSeconds() / 60) + 1
-                binding.tvGuardianStatus.text = "Status: 🔓 Unlocked by Parent/Partner (${mins}m remaining)"
-                binding.tvGuardianStatus.setTextColor(getColor(R.color.accent_green))
-                binding.btnSetGuardianPin.text = "Change PIN"
-                binding.btnUnlockGuardian.visibility = View.VISIBLE
-                binding.btnUnlockGuardian.text = "Lock Now"
-                binding.btnUnlockGuardian.setBackgroundColor(getColor(R.color.accent_red))
-                setSettingsLocked(false)
-            } else {
-                binding.tvGuardianStatus.text = "Status: 🔒 Locked by Guardian PIN"
-                binding.tvGuardianStatus.setTextColor(getColor(R.color.primary))
-                binding.btnSetGuardianPin.text = "Change PIN"
-                binding.btnUnlockGuardian.visibility = View.VISIBLE
-                binding.btnUnlockGuardian.text = "Unlock (5m)"
-                binding.btnUnlockGuardian.setBackgroundColor(getColor(R.color.secondary))
-                setSettingsLocked(true)
-            }
-        }
-    }
-
-    private fun setSettingsLocked(locked: Boolean) {
-        if (isLightMode) {
-            setLightSettingsLocked(locked)
-        } else {
-            setDarkSettingsLocked(locked)
-        }
-    }
-
-    private fun showSetPinDialog() {
-        if (dataManager.isGuardianLockEnabled) {
+    override fun showSetPinDialog() {
+        if (!requireGuardianSubscription()) return
+        if (dataManager.isGuardianLockEnabled && !dataManager.isMaintenanceModeActive()) {
             showPromptDialog("Enter Current Guardian PIN", isPassword = true) { currentPin ->
                 if (dataManager.verifyPin(currentPin)) {
                     showNewPinPromptDialog()
@@ -2143,24 +1030,55 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showNewPinPromptDialog() {
+        if (!requireGuardianSubscription()) return
         showPromptDialog("Create 4-Digit Guardian PIN", isPassword = true) { newPin ->
             if (newPin.length >= 4) {
                 dataManager.setGuardianPin(newPin)
                 dataManager.unlockMaintenance(5)
-                updateGuardianUI()
-                Toast.makeText(this, "🛡️ Guardian PIN set! Settings & uninstallation are now protected.", Toast.LENGTH_LONG).show()
+                val localHash = dataManager.guardianPinHash
+                val localSalt = dataManager.guardianPinSalt
+                val pairedChildren = lastGuardianLinks.filter { it.isPaired }
+                pearl.refreshAll()
+                if (pairedChildren.isNotEmpty() && localHash.isNotEmpty() && localSalt.isNotEmpty()) {
+                    var remaining = pairedChildren.size
+                    var anyFailed = false
+                    for (child in pairedChildren) {
+                        val syncKey = "${child.code}:$localHash:$localSalt"
+                        syncedPinKeys.add(syncKey)
+                        GuardianLinkManager.syncGuardianPinToChild(
+                            this, child.code, child.appLimits, localHash, localSalt
+                        ) { ok ->
+                            if (!ok) {
+                                syncedPinKeys.remove(syncKey)
+                                anyFailed = true
+                            }
+                            remaining--
+                            if (remaining == 0 && !isFinishing && !isDestroyed) {
+                                val msg = if (anyFailed) {
+                                    "Guardian PIN saved locally. Sync failed; will retry online."
+                                } else {
+                                    "Guardian PIN set and synced to linked child phone!"
+                                }
+                                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                } else {
+                    Toast.makeText(this, "Guardian PIN set! Settings & uninstallation are now protected.", Toast.LENGTH_LONG).show()
+                }
+                requestDeviceAdmin()
             } else {
                 Toast.makeText(this, "PIN must be at least 4 digits!", Toast.LENGTH_SHORT).show()
             }
         }
     }
 
-    private fun showUnlockPinDialog() {
+    override fun showUnlockPinDialog() {
         showPromptDialog("Enter Guardian Security PIN", isPassword = true) { inputPin ->
             if (dataManager.verifyPin(inputPin)) {
                 dataManager.unlockMaintenance(5)
-                updateGuardianUI()
-                Toast.makeText(this, "🔓 Settings unlocked for 5 minutes.", Toast.LENGTH_SHORT).show()
+                pearl.refreshAll()
+                Toast.makeText(this, "Settings unlocked for 5 minutes.", Toast.LENGTH_SHORT).show()
             } else {
                 Toast.makeText(this, wrongPinMessage("Incorrect PIN!"), Toast.LENGTH_SHORT).show()
             }
@@ -2173,635 +1091,621 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showPromptDialog(title: String, isPassword: Boolean, onConfirmed: (String) -> Unit) {
-        val input = EditText(this).apply {
+        val builder = themedDialog()
+        val ctx = builder.context
+        val ink = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
+        val input = EditText(ctx).apply {
             inputType = if (isPassword) InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD else InputType.TYPE_CLASS_TEXT
             maxLines = 1
             gravity = Gravity.CENTER
             textSize = 22f
             setPadding(40, 40, 40, 40)
-            setTextColor(getColor(R.color.text_primary))
+            setTextColor(ink)
         }
-
-        MaterialAlertDialogBuilder(this)
+        val dialog = builder
             .setTitle(title)
             .setView(input)
-            .setPositiveButton("Confirm") { _, _ ->
-                onConfirmed(input.text.toString().trim())
+            .setPositiveButton("Confirm") { _, _ -> onConfirmed(input.text.toString().trim()) }
+            .setNegativeButton("Cancel", null)
+            .create()
+        applyGlassBlur(dialog, transparentWindow = false)
+        dialog.show()
+    }
+
+    override fun showGuardianRoleChooserDialog() {
+        val layoutRes = themedLayout(this, R.layout.dialog_guardian_role_light, R.layout.dialog_guardian_role)
+        val dialogView = layoutInflater.inflate(layoutRes, null)
+        val dialog = themedDialog().setView(dialogView).create()
+        applyGlassBlur(dialog)
+
+        dialogView.findViewById<View>(R.id.btnRoleGuardian).setOnClickListener {
+            dialog.dismiss()
+            showPairChildPhoneDialog()
+        }
+        dialogView.findViewById<View>(R.id.btnRoleChild).setOnClickListener {
+            dialog.dismiss()
+            showConfigureGuardianEndpointDialog { pearl.refreshAll() }
+        }
+        dialogView.findViewById<View>(R.id.btnCancelRole).setOnClickListener { dialog.dismiss() }
+        dialog.show()
+    }
+
+    override fun showConfigureGuardianEndpointDialog(onSaved: (() -> Unit)?) {
+        val builder = themedDialog()
+        val ctx = builder.context
+        val ink = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
+        val inkSoft = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY)
+        val font = ResourcesCompat.getFont(ctx, R.font.nunito)
+        val density = resources.displayMetrics.density
+        val inset = (20 * density).toInt()
+        val labelInset = (4 * density).toInt()
+        val layout = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(inset, (8 * density).toInt(), inset, 0)
+        }
+
+        val tvCodeLabel = TextView(ctx).apply {
+            text = "Pairing code"
+            setTextColor(inkSoft)
+            textSize = 12f
+            setPadding(labelInset, 0, 0, 0)
+        }
+        val etCode = EditText(ctx).apply {
+            hint = "e.g. ABCD-2345"
+            setText(GuardianLinkManager.formatCode(dataManager.guardianLinkCode))
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+        }
+        val tvDeviceLabel = TextView(ctx).apply {
+            text = "Name for this phone (shown to the guardian)"
+            setTextColor(inkSoft)
+            textSize = 12f
+            setPadding(labelInset, (16 * density).toInt(), 0, 0)
+        }
+        val etDeviceName = EditText(ctx).apply {
+            hint = "e.g. Timmy's Phone"
+            setText(dataManager.childDeviceName)
+            inputType = InputType.TYPE_CLASS_TEXT
+        }
+        val tvEpLabel = TextView(ctx).apply {
+            text = "Advanced (optional): webhook or ntfy topic"
+            setTextColor(inkSoft)
+            textSize = 12f
+            setPadding(labelInset, (16 * density).toInt(), 0, 0)
+        }
+        val etEndpoint = EditText(ctx).apply {
+            hint = "e.g. my-alerts-topic"
+            setText(dataManager.guardianAlertEndpoint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+        }
+        val tvEpWarning = TextView(ctx).apply {
+            text = "A bare topic (no https://) posts via the public ntfy.sh service. Use a long random topic, or a full webhook URL you control."
+            setTextColor(inkSoft)
+            textSize = 11f
+            setPadding(labelInset, (4 * density).toInt(), 0, 0)
+        }
+
+        listOf(tvCodeLabel, etCode, tvEpLabel, etEndpoint, tvEpWarning, tvDeviceLabel, etDeviceName).forEach { it.typeface = font }
+        listOf(etCode, etEndpoint, etDeviceName).forEach { it.setTextColor(ink); it.setHintTextColor(ColorUtils.setAlphaComponent(inkSoft, 0x99)) }
+
+        layout.addView(tvCodeLabel)
+        layout.addView(etCode)
+        layout.addView(tvDeviceLabel)
+        layout.addView(etDeviceName)
+        layout.addView(tvEpLabel)
+        layout.addView(etEndpoint)
+        layout.addView(tvEpWarning)
+
+        val dialog = builder
+            .setTitle("Enter Guardian Code")
+            .setMessage("On the guardian's phone, open Modes -> Guardian and tap Send invite. Type the code it shows here.")
+            .setView(layout)
+            .setPositiveButton("Save") { _, _ ->
+                val ep = etEndpoint.text.toString().trim()
+                val dev = etDeviceName.text.toString().trim()
+                val code = GuardianLinkManager.normalizeCode(etCode.text.toString())
+                dataManager.guardianAlertEndpoint = ep
+                if (dev.isNotEmpty()) dataManager.childDeviceName = dev
+                if (code.isEmpty() || code == dataManager.guardianLinkCode) {
+                    if (code.isEmpty()) dataManager.guardianLinkCode = ""
+                    pearl.refreshAll()
+                    onSaved?.invoke()
+                    Toast.makeText(this, "Guardian configuration saved!", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                Toast.makeText(this, "Linking to guardian phone...", Toast.LENGTH_SHORT).show()
+                GuardianLinkManager.claimLink(this, code, dataManager.childDeviceName) { ok, msg ->
+                    Toast.makeText(this, if (ok) msg else "Couldn't link: $msg", Toast.LENGTH_LONG).show()
+                    pearl.refreshAll()
+                    updateGuardianPhoneUI()
+                    if (ok) onSaved?.invoke()
+                }
             }
             .setNegativeButton("Cancel", null)
-            .show()
+            .create()
+        applyGlassBlur(dialog, transparentWindow = false)
+        dialog.show()
     }
 
-    private fun updateDashboard() {
-        dataManager.checkAndPerformMidnightReset()
-        val count = dataManager.dailyScrollCount
-        val max = dataManager.maxDailyScrolls
-        val screenHeight = resources.displayMetrics.heightPixels
-        val pct = dataManager.getDropPercentage(screenHeight)
-
-        if (isLightMode) {
-            updateLightDashboard(count, max, pct)
-        } else {
-            updateDarkDashboard(count, max, pct)
-        }
-
-        binding.tvScrollCount.text = count.toString()
-        binding.tvMaxScrolls.text = "/ $max reels"
-        binding.tvDropPercentage.text = "${(pct * 100).toInt()}% covered"
-
-        val pending = dataManager.pendingMaxDailyScrolls
-        if (pending > 0) {
-            binding.tvCurrentLimitLabel.text = "Active Cap: $max Reels / day (Tomorrow: $pending Reels)"
-        } else {
-            binding.tvCurrentLimitLabel.text = "Active Cap: $max Reels / day"
-        }
-
-        val currentInput = binding.etCustomLimit.text?.toString()?.trim()
-        if (currentInput.isNullOrEmpty() || currentInput.toIntOrNull() != max) {
-            binding.etCustomLimit.setText(max.toString())
-        }
-
-        binding.progressScroll.max = max
-        binding.progressScroll.progress = count.coerceAtMost(max)
-    }
-
-    private fun attemptChangeDailyLimit(newLimit: Int) {
-        if (checkGuardianLocked()) return
-
-        val currentLimit = dataManager.maxDailyScrolls
-
-        if (newLimit < 5) {
-            Toast.makeText(this, "Minimum allowed limit is 5 reels.", Toast.LENGTH_SHORT).show()
-            updateDashboard()
-            return
-        }
-
-        if (newLimit == currentLimit) {
-            Toast.makeText(this, "Daily limit is already $newLimit reels.", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        // Tightening/reducing the limit is always allowed immediately
-        if (newLimit < currentLimit) {
-            dataManager.maxDailyScrolls = newLimit
-            dataManager.pendingMaxDailyScrolls = 0
-            updateDashboard()
-            Toast.makeText(this, "Daily limit tightened to $newLimit reels! 👏", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        // Guardian unlocked (maintenance mode): immediate increase
-        if (dataManager.isMaintenanceModeActive()) {
-            dataManager.maxDailyScrolls = newLimit
-            dataManager.pendingMaxDailyScrolls = 0
-            updateDashboard()
-            Toast.makeText(this, "Daily limit updated to $newLimit reels by Guardian.", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        // Solo Mode: Enforce 24-hour cooling-off (scheduled for tomorrow at midnight)
-        val isReached = dataManager.isLimitReached()
-        val title = if (isReached) "🔒 Today's Limit Reached" else "🛑 24-Hour Cooling-Off"
-        val message = if (isReached) {
-            "You have already reached your limit of $currentLimit reels today!\n\nTo break the compulsive doomscrolling habit, you cannot increase your cap today.\n\nWould you like to schedule this increase ($newLimit reels) to take effect tomorrow at midnight (00:00)?"
-        } else {
-            "To prevent impulsive binge scrolling, increasing your cap from $currentLimit to $newLimit reels takes effect tomorrow at midnight (00:00).\n\nTightening your limit is always applied immediately.\n\nSchedule this limit increase for tomorrow?"
-        }
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle(title)
-            .setMessage(message)
-            .setPositiveButton("Schedule for Tomorrow ($newLimit Reels)") { _, _ ->
-                dataManager.pendingMaxDailyScrolls = newLimit
-                updateDashboard()
-                Toast.makeText(
-                    this,
-                    "Scheduled: Daily limit will increase to $newLimit reels tomorrow at midnight.",
-                    Toast.LENGTH_LONG
-                ).show()
+    override fun showUpgradeUnlimitedHostPhonesDialog() {
+        val price = billingManager.getParentalUnlimitedFormattedPrice()
+        val cta = if (price != null) "Upgrade · $price" else "Upgrade plan"
+        val dialog = themedDialog()
+            .setTitle("Upgrade to Unlimited")
+            .setMessage("Add/upgrade the plan to get unlimited, to connect unlimited host phones.")
+            .setPositiveButton(cta) { _, _ ->
+                billingManager.launchParentalUnlimitedPurchase(this)
             }
-            .setNegativeButton("Keep Today's Cap ($currentLimit)", null)
-            .show()
+            .setNegativeButton("Cancel", null)
+            .create()
+        applyGlassBlur(dialog, transparentWindow = false)
+        dialog.show()
     }
 
-    data class OnboardingSlide(
-        val imageRes: Int,
-        val title: String,
-        val description: String
-    )
+    override fun showPairChildPhoneDialog() {
+        if (!requireGuardianSubscription()) return
+        val pairedCount = lastGuardianLinks.count { it.isPaired }
+        if (pairedCount >= 1 && !dataManager.isParentalUnlimited) {
+            showUpgradeUnlimitedHostPhonesDialog()
+            return
+        }
+        requestNotificationPermissionIfNeeded()
+        GuardianLinkManager.ensureNotificationChannel(this)
 
-    private var onboardingDialog: AlertDialog? = null
+        val builder = themedDialog()
+        val ctx = builder.context
+        val ink = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
+        val inkSoft = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY)
+        val font = ResourcesCompat.getFont(ctx, R.font.nunito)
+        val density = resources.displayMetrics.density
+        val tvInstructions = TextView(ctx).apply {
+            text = "Creating a pairing code..."
+            setTextColor(inkSoft)
+            textSize = 15f
+            setLineSpacing(0f, 1.15f)
+        }
+        val tvCode = TextView(ctx).apply {
+            visibility = View.GONE
+            gravity = Gravity.CENTER
+            setTextColor(ink)
+            textSize = 34f
+            typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
+            letterSpacing = 0.12f
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(ColorUtils.setAlphaComponent(ink, 0x14))
+                cornerRadius = 12 * density
+            }
+            val pad = (16 * density).toInt()
+            setPadding(pad, pad, pad, pad)
+        }
+        val tvFootnote = TextView(ctx).apply {
+            visibility = View.GONE
+            text = "Tap the code to copy it. Works for 15 minutes."
+            setTextColor(inkSoft)
+            textSize = 13f
+        }
+        tvInstructions.typeface = font
+        tvFootnote.typeface = font
+        val content = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            val side = (24 * density).toInt()
+            setPadding(side, (8 * density).toInt(), side, 0)
+            addView(tvInstructions)
+            addView(tvCode, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = (16 * density).toInt(); bottomMargin = (16 * density).toInt()
+            })
+            addView(tvFootnote)
+        }
+
+        val existingPendingCode = lastGuardianLinks.firstOrNull { !it.isPaired }?.code
+            ?: dataManager.guardianModeLinkCodes.firstOrNull { code ->
+                lastGuardianLinks.none { it.code == code && it.isPaired }
+            }
+
+        lateinit var progress: androidx.appcompat.app.AlertDialog
+        progress = builder
+            .setTitle("Pairing Code")
+            .setView(content)
+            .setNeutralButton("Change role") { _, _ ->
+                progress.dismiss()
+                cancelPendingGuardianInvite { showGuardianRoleChooserDialog() }
+            }
+            .setNegativeButton("Close", null)
+            .create()
+        applyGlassBlur(progress, transparentWindow = false) {
+            pairingListener?.remove()
+            pairingListener = null
+            updateGuardianPhoneUI()
+        }
+        progress.show()
+
+        fun showCodeInDialog(code: String) {
+            val formatted = GuardianLinkManager.formatCode(code)
+            pearl.refreshAll()
+            startGuardianLinksListener()
+            tvInstructions.text = "On the phone to protect, open Modes -> Guardian -> Link a phone -> Phone to protect and enter:"
+            tvCode.text = formatted
+            tvCode.visibility = View.VISIBLE
+            tvFootnote.visibility = View.VISIBLE
+            tvCode.setOnClickListener {
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("Clawse pairing code", formatted))
+                Toast.makeText(this, "Code copied", Toast.LENGTH_SHORT).show()
+            }
+            pairingListener?.remove()
+            pairingListener = GuardianLinkManager.watchForPairing(code) { childName ->
+                Toast.makeText(this, "Linked to ${childName.ifEmpty { "child phone" }}!", Toast.LENGTH_LONG).show()
+                progress.dismiss()
+            }
+        }
+
+        if (!existingPendingCode.isNullOrEmpty()) {
+            showCodeInDialog(existingPendingCode)
+        } else {
+            GuardianLinkManager.createLink(this, Build.MODEL) { code, error ->
+                if (!progress.isShowing) return@createLink
+                if (code == null) {
+                    tvInstructions.text = "Couldn't create a code: $error"
+                    return@createLink
+                }
+                showCodeInDialog(code)
+            }
+        }
+    }
+
+    override fun sendTestGuardianAlert() {
+        if (!requireGuardianSubscription()) return
+        if (dataManager.guardianLinkCode.isEmpty() && dataManager.guardianAlertEndpoint.isEmpty()) {
+            Toast.makeText(this, "Link a guardian phone first!", Toast.LENGTH_SHORT).show()
+            return
+        }
+        Toast.makeText(this, "Sending test alert to guardian...", Toast.LENGTH_SHORT).show()
+        GuardianAlertManager.sendAlert(this, GuardianAlertManager.EVENT_SETUP_TEST) { _, msg ->
+            Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun showUnlinkFromGuardianDialog() {
+        if (dataManager.isGuardianLockEnabled && !dataManager.isMaintenanceModeActive()) {
+            checkGuardianLocked()
+            return
+        }
+        val dialog = themedDialog()
+            .setTitle("Unlink from Guardian?")
+            .setMessage("Your guardian will be told, and this phone will stop reporting scrolling and sending alerts to them.")
+            .setPositiveButton("Unlink") { _, _ ->
+                val code = dataManager.guardianLinkCode
+                if (code.isNotEmpty()) {
+                    GuardianLinkManager.unlink(this, code) { ok ->
+                        pearl.refreshAll()
+                        val msg = if (ok) "Unlinked from guardian." else "Couldn't reach your guardian. Connect to the internet and try again."
+                        Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                    }
+                } else {
+                    dataManager.guardianLinkCode = ""
+                    dataManager.isChildModeEnabled = false
+                    pearl.refreshAll()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .create()
+        applyGlassBlur(dialog, transparentWindow = false)
+        dialog.show()
+    }
+
+    override fun confirmUnlinkChildPhone(paired: GuardianLinkManager.LinkStatus) {
+        val name = paired.childDeviceName.ifEmpty { "Child phone" }
+        val dialog = themedDialog()
+            .setTitle("Remove $name?")
+            .setMessage("Stop monitoring $name and unlink it from this phone.")
+            .setPositiveButton("Remove") { _, _ ->
+                GuardianLinkManager.unlink(this, paired.code) { ok ->
+                    Toast.makeText(
+                        this,
+                        if (ok) "Removed $name." else "Couldn't remove. Check your connection.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    updateGuardianPhoneUI()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .create()
+        applyGlassBlur(dialog, transparentWindow = false)
+        dialog.show()
+    }
+
+    private fun showUnlinkChildPhoneDialog() {
+        GuardianLinkManager.loadGuardianLinks(this) { links ->
+            val paired = links.filter { it.isPaired }
+            if (paired.isEmpty() || isFinishing || isDestroyed) return@loadGuardianLinks
+            val names = paired.map { "${it.childDeviceName.ifEmpty { "Child phone" }} (${GuardianLinkManager.formatCode(it.code)})" }
+            val dialog = themedDialog()
+                .setTitle("Unlink which phone?")
+                .setItems(names.toTypedArray()) { _, which ->
+                    GuardianLinkManager.unlink(this, paired[which].code) { ok ->
+                        Toast.makeText(this, if (ok) "Phone unlinked." else "Couldn't unlink. Check your connection.", Toast.LENGTH_SHORT).show()
+                        updateGuardianPhoneUI()
+                    }
+                }
+                .setNegativeButton("Cancel", null)
+                .create()
+            applyGlassBlur(dialog, transparentWindow = false)
+            dialog.show()
+        }
+    }
+
+    override fun showChangeLimitDialog(onSave: ((Int) -> Unit)?) {
+        val layoutRes = themedLayout(this, R.layout.dialog_change_limit_light, R.layout.dialog_change_limit)
+        val dialogView = layoutInflater.inflate(layoutRes, null)
+        val etLimit = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.etChangeLimit)
+        val btnSave = dialogView.findViewById<TextView>(R.id.btnSaveChangeLimit)
+        val btnCancel = dialogView.findViewById<TextView>(R.id.btnCancelChangeLimit)
+        etLimit.filters = max250InputFilters()
+        etLimit.setText("")
+        if (onSave != null) {
+            dialogView.findViewById<TextView>(R.id.tvChangeLimitTitle).text = "Child's daily reel limit"
+            dialogView.findViewById<TextView>(R.id.tvChangeLimitBody).text = "Applies on their phone right away, up or down."
+            btnSave.text = "Set limit"
+        }
+        val dialog = themedDialog().setView(dialogView).create()
+        applyGlassBlur(dialog)
+        btnCancel.setOnClickListener { dialog.dismiss() }
+        btnSave.setOnClickListener {
+            val parsed = etLimit.text?.toString()?.trim()?.toIntOrNull()
+            if (parsed == null || parsed !in 5..250) {
+                Toast.makeText(this, "Enter between 5 and 250 reels.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            dialog.dismiss()
+            if (onSave != null) onSave(parsed) else attemptChangeDailyLimit(parsed)
+        }
+        dialog.show()
+    }
+
+    override fun confirmResetChildToday(paired: GuardianLinkManager.LinkStatus) {
+        val name = paired.childDeviceName.ifEmpty { "their phone" }
+        val dialog = themedDialog()
+            .setTitle("Reset today's reels?")
+            .setMessage("$name goes back to 0 of ${if (paired.dailyLimit > 0) paired.dailyLimit else 100} reels for the rest of today.")
+            .setPositiveButton("Reset") { _, _ ->
+                GuardianLinkManager.pushChildAppLimits(
+                    paired.code, resetToday = true,
+                    onSuccess = { Toast.makeText(this, "Reset sent to $name.", Toast.LENGTH_SHORT).show() },
+                    onError = { msg -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show() }
+                )
+            }
+            .setNegativeButton("Cancel", null)
+            .create()
+        applyGlassBlur(dialog, transparentWindow = false)
+        dialog.show()
+    }
+
+    override fun showChildDowntimeDialog(paired: GuardianLinkManager.LinkStatus) {
+        val windows = dataManager.parseDowntimes(paired.downtimes ?: "[]")
+        fun push(next: List<Downtime>) {
+            GuardianLinkManager.pushChildAppLimits(
+                paired.code, downtimesJson = dataManager.serializeDowntimes(next),
+                onSuccess = { Toast.makeText(this, "Child downtime updated.", Toast.LENGTH_SHORT).show() },
+                onError = { msg -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show() }
+            )
+        }
+        val builder = themedDialog()
+            .setTitle("Child Downtime")
+            .setPositiveButton("Add") { _, _ -> pickChildDowntime(paired, windows) }
+            .setNegativeButton("Done", null)
+        if (windows.isEmpty()) {
+            builder.setMessage("During downtime the curtain closes fully on every app on ${paired.childDeviceName}.")
+        } else {
+            builder.setItems(windows.map { "${String.format("%02d:%02d", it.startMinute / 60, it.startMinute % 60)} - ${String.format("%02d:%02d", it.endMinute / 60, it.endMinute % 60)}" }.toTypedArray()) { _, which ->
+                val rmDialog = themedDialog()
+                    .setTitle("Remove this downtime?")
+                    .setPositiveButton("Remove") { _, _ ->
+                        val next = windows - windows[which]
+                        push(next)
+                        showChildDowntimeDialog(paired.copy(downtimes = dataManager.serializeDowntimes(next)))
+                    }
+                    .setNegativeButton("Keep", null)
+                    .create()
+                applyGlassBlur(rmDialog, transparentWindow = false)
+                rmDialog.show()
+            }
+        }
+        val dialog = builder.create()
+        applyGlassBlur(dialog, transparentWindow = false)
+        dialog.show()
+    }
+
+    private fun pickChildDowntime(paired: GuardianLinkManager.LinkStatus, existing: List<Downtime>) {
+        TimePickerDialog(this, { _, sh, sm ->
+            TimePickerDialog(this, { _, eh, em ->
+                val dayMasks = intArrayOf(Downtime.ALL_DAYS, Downtime.WEEKDAYS, Downtime.WEEKENDS)
+                val dayDialog = themedDialog()
+                    .setTitle("Which days?")
+                    .setItems(arrayOf("Every day", "Mon-Fri", "Sat-Sun")) { _, which ->
+                        if (sh * 60 + sm == eh * 60 + em) return@setItems
+                        val next = existing + Downtime(sh * 60 + sm, eh * 60 + em, dayMasks[which])
+                        GuardianLinkManager.pushChildAppLimits(
+                            paired.code, downtimesJson = dataManager.serializeDowntimes(next),
+                            onSuccess = { Toast.makeText(this, "Child downtime updated.", Toast.LENGTH_SHORT).show() },
+                            onError = { msg -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show() }
+                        )
+                        showChildDowntimeDialog(paired.copy(downtimes = dataManager.serializeDowntimes(next)))
+                    }
+                    .create()
+                applyGlassBlur(dayDialog, transparentWindow = false)
+                dayDialog.show()
+            }, 7, 0, android.text.format.DateFormat.is24HourFormat(this)).show()
+        }, 22, 0, android.text.format.DateFormat.is24HourFormat(this)).show()
+    }
+
+    // -------------------------------------------------------------------------
+    // FIRST-LAUNCH ONBOARDING, INITIAL SETUP & PERMISSIONS
+    // -------------------------------------------------------------------------
+
+    data class OnboardingSlide(val imageRes: Int, val title: String, val description: String)
 
     private fun showOnboardingCarousel(canDismiss: Boolean = false) {
         if (onboardingDialog?.isShowing == true) return
-
         val slides = listOf(
-            OnboardingSlide(
-                imageRes = R.mipmap.ic_kitty_launcher,
-                title = "Meet Clawse",
-                description = "A mindful focus companion that quietly watches over your scrolling so you enjoy Reels and Shorts without losing hours."
-            ),
-            OnboardingSlide(
-                imageRes = R.drawable.kitty_ginger_loaf,
-                title = "The Kitty Curtain",
-                description = "As you scroll Reels and Shorts, an animated kitten slowly lowers a curtain. When your daily budget is reached, doomscrolling is paused."
-            ),
-            OnboardingSlide(
-                imageRes = R.drawable.kitty_salmon_loaf,
-                title = "Security & Anti-Tamper",
-                description = "Protect your limits with an optional PIN, 60-second cooldown friction, and device admin shields against uninstalls or bypasses."
-            ),
-            OnboardingSlide(
-                imageRes = R.mipmap.ic_kitty_launcher,
-                title = "Private & Secure",
-                description = "Clawse runs with strict privacy: no accounts, no logins, and zero tracking of personal data. Only Reels and Shorts scroll distance is counted."
-            )
+            OnboardingSlide(R.mipmap.ic_kitty_launcher, "Meet Clawse", "A mindful focus companion that quietly watches over your scrolling so you enjoy Reels and Shorts without losing hours."),
+            OnboardingSlide(R.drawable.kitty_ginger_loaf, "The Kitty Curtain", "As you scroll Reels and Shorts, an animated kitten slowly lowers a curtain. When your daily budget is reached, doomscrolling is paused."),
+            OnboardingSlide(R.drawable.kitty_salmon_loaf, "Security & Anti-Tamper", "Protect your limits with an optional PIN, 60-second cooldown friction, and device admin shields."),
+            OnboardingSlide(R.mipmap.ic_kitty_launcher, "Private & Secure", "Clawse runs with strict privacy: your scrolling activity stays on your device with zero tracking or data selling.")
         )
-
-        val layoutRes = if (isLightMode) R.layout.dialog_onboarding_light else R.layout.dialog_onboarding
+        val layoutRes = themedLayout(this, R.layout.dialog_onboarding_light, R.layout.dialog_onboarding)
         val dialogView = layoutInflater.inflate(layoutRes, null)
-        val displayWidth = resources.displayMetrics.widthPixels
         val density = resources.displayMetrics.density
-        val dialogWidth = (displayWidth * 0.92f).toInt().coerceAtMost((420 * density).toInt())
+        val dialogWidth = (resources.displayMetrics.widthPixels * 0.92f).toInt().coerceAtMost((420 * density).toInt())
         dialogView.minimumWidth = dialogWidth
 
         val pager = dialogView.findViewById<ViewPager2>(R.id.pagerOnboarding)
         val btnSkip = dialogView.findViewById<View>(R.id.btnOnboardingSkip)
         val btnAction = dialogView.findViewById<TextView>(R.id.btnOnboardingAction)
-        val layoutDots = dialogView.findViewById<LinearLayout>(R.id.layoutDots)
-        layoutDots.removeAllViews()
-        val dots = mutableListOf<View>()
-        for (i in slides.indices) {
-            val dot = View(this).apply {
-                val w = if (i == 0) (24 * density).toInt() else (8 * density).toInt()
-                val h = (8 * density).toInt()
-                val lp = LinearLayout.LayoutParams(w, h).apply {
-                    if (i < slides.size - 1) marginEnd = (6 * density).toInt()
-                }
-                layoutParams = lp
-                val activeDot = if (isLightMode) R.drawable.bg_sticker_dot_active else R.drawable.bg_onboarding_dot_active
-                val inactiveDot = if (isLightMode) R.drawable.bg_sticker_dot_inactive else R.drawable.bg_onboarding_dot_inactive
-                setBackgroundResource(if (i == 0) activeDot else inactiveDot)
-            }
-            layoutDots.addView(dot)
-            dots.add(dot)
-        }
 
-        fun updateDots(position: Int) {
-            dots.forEachIndexed { index, dot ->
-                val params = dot.layoutParams
-                val activeDot = if (isLightMode) R.drawable.bg_sticker_dot_active else R.drawable.bg_onboarding_dot_active
-                val inactiveDot = if (isLightMode) R.drawable.bg_sticker_dot_inactive else R.drawable.bg_onboarding_dot_inactive
-                if (index == position) {
-                    dot.setBackgroundResource(activeDot)
-                    params.width = (24 * resources.displayMetrics.density).toInt()
-                } else {
-                    dot.setBackgroundResource(inactiveDot)
-                    params.width = (8 * resources.displayMetrics.density).toInt()
-                }
-                dot.layoutParams = params
-            }
-
-            if (position == slides.size - 1) {
-                btnAction.text = "Get Started"
-                btnSkip.visibility = View.INVISIBLE
-            } else {
-                btnAction.text = "Continue"
-                btnSkip.visibility = View.VISIBLE
-            }
-        }
-
-        class OnboardingAdapter : RecyclerView.Adapter<OnboardingAdapter.SlideViewHolder>() {
-            inner class SlideViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-                val ivImage: ImageView = itemView.findViewById(R.id.ivSlideImage)
-                val tvTitle: TextView = itemView.findViewById(R.id.tvSlideTitle)
-                val tvDesc: TextView = itemView.findViewById(R.id.tvSlideDesc)
-            }
-
-            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SlideViewHolder {
-                val slideLayout = if (isLightMode) R.layout.item_onboarding_slide_light else R.layout.item_onboarding_slide
+        pager.adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+                val slideLayout = themedLayout(this@MainActivity, R.layout.item_onboarding_slide_light, R.layout.item_onboarding_slide)
                 val v = layoutInflater.inflate(slideLayout, parent, false)
-                v.layoutParams = ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-                return SlideViewHolder(v)
+                v.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                return object : RecyclerView.ViewHolder(v) {}
             }
 
-            override fun onBindViewHolder(holder: SlideViewHolder, position: Int) {
-                val slide = slides[position]
-                holder.ivImage.setImageResource(slide.imageRes)
-                holder.tvTitle.text = slide.title
-                holder.tvDesc.text = slide.description
+            override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+                val s = slides[position]
+                holder.itemView.findViewById<ImageView>(R.id.ivSlideImage).setImageResource(s.imageRes)
+                holder.itemView.findViewById<TextView>(R.id.tvSlideTitle).text = s.title
+                holder.itemView.findViewById<TextView>(R.id.tvSlideDesc).text = s.description
             }
 
             override fun getItemCount(): Int = slides.size
         }
-
-        pager.adapter = OnboardingAdapter()
         pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
-                super.onPageSelected(position)
-                updateDots(position)
+                if (position == slides.size - 1) {
+                    btnAction.text = "Get Started"
+                    btnSkip.visibility = View.INVISIBLE
+                } else {
+                    btnAction.text = "Continue"
+                    btnSkip.visibility = View.VISIBLE
+                }
             }
         })
 
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setView(dialogView)
-            .setCancelable(canDismiss)
-            .create()
-
-        applyGlassBlur(dialog) {
-            onboardingDialog = null
-        }
+        val dialog = themedDialog().setView(dialogView).setCancelable(canDismiss).create()
+        applyGlassBlur(dialog) { onboardingDialog = null }
         onboardingDialog = dialog
+        dialog.setOnShowListener { dialog.window?.setLayout(dialogWidth, WindowManager.LayoutParams.WRAP_CONTENT) }
 
-        dialog.setOnShowListener {
-            dialog.window?.setLayout(dialogWidth, WindowManager.LayoutParams.WRAP_CONTENT)
-            pager.post {
-                pager.requestLayout()
-                (pager.getChildAt(0) as? RecyclerView)?.adapter?.notifyDataSetChanged()
-            }
-        }
-
-        val completeOnboarding = {
+        val complete = {
             dataManager.isOnboardingCompleted = true
             dialog.dismiss()
             onboardingDialog = null
-            if (!dataManager.isInitialSetupDone) {
-                showInitialSetupDialog()
-            } else {
-                checkAndPromptPermissions()
-            }
+            if (!dataManager.isInitialSetupDone) showInitialSetupDialog() else checkAndPromptPermissions()
         }
-
-        btnSkip.setOnClickListener { completeOnboarding() }
-
+        btnSkip.setOnClickListener { complete() }
         btnAction.setOnClickListener {
-            if (pager.currentItem < slides.size - 1) {
-                pager.currentItem = pager.currentItem + 1
-            } else {
-                completeOnboarding()
-            }
+            if (pager.currentItem < slides.size - 1) pager.currentItem += 1 else complete()
         }
-
         dialog.show()
     }
 
     private fun showInitialSetupDialog() {
-        if (initialSetupDialog?.isShowing == true) return
-        if (dataManager.isInitialSetupDone) return
-
-        val layoutRes = if (isLightMode) R.layout.dialog_initial_setup_light else R.layout.dialog_initial_setup
+        if (initialSetupDialog?.isShowing == true || dataManager.isInitialSetupDone) return
+        val layoutRes = themedLayout(this, R.layout.dialog_initial_setup_light, R.layout.dialog_initial_setup)
         val dialogView = layoutInflater.inflate(layoutRes, null)
-        val displayWidth = resources.displayMetrics.widthPixels
         val density = resources.displayMetrics.density
-        val dialogWidth = (displayWidth * 0.92f).toInt().coerceAtMost((420 * density).toInt())
+        val dialogWidth = (resources.displayMetrics.widthPixels * 0.92f).toInt().coerceAtMost((420 * density).toInt())
         dialogView.minimumWidth = dialogWidth
 
         val etLimit = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.etSetupLimit)
-        val switchInsta = dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.switchSetupInstagram)
-        val switchYt = dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.switchSetupYouTube)
-        val switchSnap = dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.switchSetupSnapchat)
-        val switchFb = dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.switchSetupFacebook)
+        val rowDrawer = dialogView.findViewById<View?>(R.id.rowSetupAppsDrawer)
+        val layoutDrawer = dialogView.findViewById<LinearLayout?>(R.id.layoutSetupAppsDrawer)
+        val tvAppsCount = dialogView.findViewById<TextView?>(R.id.tvSetupAppsCount)
+        val ivChevron = dialogView.findViewById<View?>(R.id.ivSetupAppsChevron)
         val btnLock = dialogView.findViewById<TextView>(R.id.btnLockInSetup)
 
-        // Empty text so the translucent "Example: 25" placeholder shows cleanly
+        etLimit.filters = max250InputFilters()
         etLimit.setText("")
-        switchInsta.isChecked = dataManager.isInstagramMonitored
-        switchYt.isChecked = dataManager.isYouTubeMonitored
-        switchSnap?.isChecked = dataManager.isSnapchatMonitored
-        switchFb?.isChecked = dataManager.isFacebookMonitored
 
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setView(dialogView)
-            .setCancelable(false)
-            .create()
-
-        applyGlassBlur(dialog) {
-            initialSetupDialog = null
+        val appSwitches = LinkedHashMap<String, com.google.android.material.switchmaterial.SwitchMaterial>()
+        val updateAppsCount = {
+            val enabled = appSwitches.values.count { it.isChecked }
+            tvAppsCount?.text = "$enabled of ${appSwitches.size}"
         }
+        val switchCtx = dialogView.context
+        val switchColor = etLimit.currentTextColor
+        val switchTypeface = etLimit.typeface
+        for (pkg in ScrollDataManager.MONITORED_APPS) {
+            val sw = com.google.android.material.switchmaterial.SwitchMaterial(switchCtx).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+                text = ScrollDataManager.APP_NAMES[pkg] ?: pkg
+                isChecked = dataManager.getAppRule(pkg).isEnabled
+                setTextColor(switchColor)
+                textSize = 14.5f
+                if (switchTypeface != null) typeface = switchTypeface
+                setOnCheckedChangeListener { _, _ -> updateAppsCount() }
+            }
+            appSwitches[pkg] = sw
+            layoutDrawer?.addView(sw)
+        }
+        updateAppsCount()
+
+        rowDrawer?.setOnClickListener {
+            val opening = layoutDrawer?.visibility != View.VISIBLE
+            layoutDrawer?.visibility = if (opening) View.VISIBLE else View.GONE
+            ivChevron?.animate()?.rotation(if (opening) 180f else 0f)?.setDuration(180L)?.start()
+        }
+
+        val dialog = themedDialog().setView(dialogView).setCancelable(false).create()
+        applyGlassBlur(dialog) { initialSetupDialog = null }
         initialSetupDialog = dialog
-
-        dialog.setOnShowListener {
-            dialog.window?.setLayout(dialogWidth, WindowManager.LayoutParams.WRAP_CONTENT)
-        }
+        dialog.setOnShowListener { dialog.window?.setLayout(dialogWidth, WindowManager.LayoutParams.WRAP_CONTENT) }
 
         btnLock.setOnClickListener {
-            val inputStr = etLimit.text?.toString()?.trim() ?: ""
-            val parsedLimit = inputStr.toIntOrNull() ?: 25
-            val finalLimit = parsedLimit.coerceIn(5, 500)
-
+            val raw = etLimit.text?.toString()?.trim().orEmpty()
+            val finalLimit = if (raw.isEmpty()) {
+                25
+            } else {
+                val parsed = raw.toIntOrNull()
+                if (parsed == null || parsed !in 5..250) {
+                    Toast.makeText(this, "Enter between 5 and 250 reels.", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                parsed
+            }
             dataManager.maxDailyScrolls = finalLimit
-            dataManager.isInstagramMonitored = switchInsta.isChecked
-            dataManager.isYouTubeMonitored = switchYt.isChecked
-            dataManager.isSnapchatMonitored = switchSnap?.isChecked ?: true
-            dataManager.isFacebookMonitored = switchFb?.isChecked ?: true
+            for ((pkg, sw) in appSwitches) {
+                dataManager.setAppMonitoredImmediate(pkg, sw.isChecked)
+            }
             dataManager.isInitialSetupDone = true
-
-            updateDashboard()
-            checkPermissions()
+            pearl.refreshAll()
             Toast.makeText(this, "Daily focus boundary locked in ($finalLimit reels)!", Toast.LENGTH_LONG).show()
-
             dialog.dismiss()
             initialSetupDialog = null
-
-            // Prompt permissions step only after daily boundary is locked in
             checkAndPromptPermissions()
         }
-
         dialog.show()
     }
+
+    private fun max250InputFilters(): Array<android.text.InputFilter> = arrayOf(
+        android.text.InputFilter.LengthFilter(3),
+        android.text.InputFilter { source, start, end, dest, dstart, dend ->
+            val candidate = dest.subSequence(0, dstart).toString() +
+                source.subSequence(start, end).toString() +
+                dest.subSequence(dend, dest.length).toString()
+            if (candidate.isEmpty()) return@InputFilter null
+            val num = candidate.toIntOrNull()
+            if (num == null || num > 250) "" else null
+        }
+    )
 
     private fun checkAndPromptPermissions() {
-        val isOverlayGranted = isOverlayPermissionGranted()
-        val isAccessibilityGranted = isAccessibilityServiceEnabled(KittyAccessibilityService::class.java)
-
-        if (!isOverlayGranted || !isAccessibilityGranted) {
-            showPermissionSetupDialog()
-        }
-    }
-
-    private fun showPermissionSetupDialog() {
-        if (permissionSetupDialog?.isShowing == true) return
-
-        val layoutRes = if (isLightMode) R.layout.dialog_permission_setup_light else R.layout.dialog_permission_setup
-        val dialogView = layoutInflater.inflate(layoutRes, null)
-        val btnClose = dialogView.findViewById<android.widget.ImageView>(R.id.btnClosePermDialog)
-        val btnSetupOverlay = dialogView.findViewById<TextView>(R.id.btnSetupOverlay)
-        val btnSetupAccessibility = dialogView.findViewById<TextView>(R.id.btnSetupAccessibility)
-        val btnDone = dialogView.findViewById<TextView>(R.id.btnDonePermissions)
-        val btnSkip = dialogView.findViewById<TextView>(R.id.btnSkipPermissions)
-
-        fun updatePermButtons() {
-            val isOver = isOverlayPermissionGranted()
-            val isAcc = isAccessibilityServiceEnabled(KittyAccessibilityService::class.java)
-
-            if (isLightMode) {
-                if (isOver) {
-                    btnSetupOverlay.text = "Granted ✓"
-                    btnSetupOverlay.setBackgroundResource(R.drawable.bg_sticker_btn_pill_mint)
-                    btnSetupOverlay.setTextColor(getColor(R.color.sticker_ink))
-                    btnSetupOverlay.isEnabled = false
-                } else {
-                    btnSetupOverlay.text = "Enable"
-                    btnSetupOverlay.setBackgroundResource(R.drawable.bg_sticker_card_yellow)
-                    btnSetupOverlay.setTextColor(getColor(R.color.sticker_ink))
-                    btnSetupOverlay.isEnabled = true
-                }
-
-                if (isAcc) {
-                    btnSetupAccessibility.text = "Granted ✓"
-                    btnSetupAccessibility.setBackgroundResource(R.drawable.bg_sticker_btn_pill_mint)
-                    btnSetupAccessibility.setTextColor(getColor(R.color.sticker_ink))
-                    btnSetupAccessibility.isEnabled = false
-                } else {
-                    btnSetupAccessibility.text = "Enable"
-                    btnSetupAccessibility.setBackgroundResource(R.drawable.bg_sticker_card_yellow)
-                    btnSetupAccessibility.setTextColor(getColor(R.color.sticker_ink))
-                    btnSetupAccessibility.isEnabled = true
-                }
-
-                if (isOver && isAcc) {
-                    btnDone.text = "All Set! Enter Clawse 🐾"
-                    btnDone.setBackgroundResource(R.drawable.bg_sticker_card_mint)
-                    btnDone.setTextColor(getColor(R.color.sticker_ink))
-                } else {
-                    btnDone.text = "Done / Go to Dashboard"
-                    btnDone.setBackgroundResource(R.drawable.bg_sticker_action_dark)
-                    btnDone.setTextColor(getColor(R.color.sticker_paper))
-                }
-            } else {
-                if (isOver) {
-                    btnSetupOverlay.text = "Granted ✓"
-                    (btnSetupOverlay as? MaterialButton)?.backgroundTintList = ColorStateList.valueOf(getColor(R.color.accent_green))
-                    btnSetupOverlay.isEnabled = false
-                } else {
-                    btnSetupOverlay.text = "Enable"
-                    (btnSetupOverlay as? MaterialButton)?.backgroundTintList = ColorStateList.valueOf(getColor(R.color.primary))
-                    btnSetupOverlay.isEnabled = true
-                }
-
-                if (isAcc) {
-                    btnSetupAccessibility.text = "Granted ✓"
-                    (btnSetupAccessibility as? MaterialButton)?.backgroundTintList = ColorStateList.valueOf(getColor(R.color.accent_green))
-                    btnSetupAccessibility.isEnabled = false
-                } else {
-                    btnSetupAccessibility.text = "Enable"
-                    (btnSetupAccessibility as? MaterialButton)?.backgroundTintList = ColorStateList.valueOf(getColor(R.color.primary))
-                    btnSetupAccessibility.isEnabled = true
-                }
-
-                if (isOver && isAcc) {
-                    btnDone.text = "All Set! Enter Clawse 🐾"
-                    (btnDone as? MaterialButton)?.backgroundTintList = ColorStateList.valueOf(getColor(R.color.accent_green))
-                } else {
-                    btnDone.text = "Done / Go to Dashboard"
-                    (btnDone as? MaterialButton)?.backgroundTintList = ColorStateList.valueOf(getColor(R.color.primary))
-                }
-            }
-        }
-
-        updatePermButtons()
-
-        btnSetupOverlay.setOnClickListener {
-            requestOverlayPermission()
-        }
-
-        btnSetupAccessibility.setOnClickListener {
-            val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-            startActivity(intent)
-            Toast.makeText(
-                this,
-                "Tap 'Clawse' under Downloaded / Installed apps and turn it ON",
-                Toast.LENGTH_LONG
-            ).show()
-        }
-
-        val displayWidth = resources.displayMetrics.widthPixels
-        val density = resources.displayMetrics.density
-        val dialogWidth = (displayWidth * 0.92f).toInt().coerceAtMost((420 * density).toInt())
-        dialogView.minimumWidth = dialogWidth
-
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setView(dialogView)
-            .setCancelable(true)
-            .create()
-
-        applyGlassBlur(dialog) {
-            permissionSetupDialog = null
-            activeSetupDialogUpdate = null
-            checkPermissions()
-        }
-        permissionSetupDialog = dialog
-        dialog.setOnShowListener {
-            dialog.window?.setLayout(dialogWidth, WindowManager.LayoutParams.WRAP_CONTENT)
-        }
-        activeSetupDialogUpdate = { updatePermButtons() }
-
-        val dismissAction = {
-            dialog.dismiss()
-        }
-
-        btnClose.setOnClickListener { dismissAction() }
-        btnSkip.setOnClickListener { dismissAction() }
-        btnDone.setOnClickListener { dismissAction() }
-
-        dialog.show()
-    }
-
-    private fun showMainMenuSheet() {
-        val sheet = BottomSheetDialog(this)
-        val sheetView = layoutInflater.inflate(R.layout.sheet_main_menu, null)
-        sheet.setContentView(sheetView)
-
-        sheet.setOnShowListener {
-            val bottomSheet = sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-            bottomSheet?.setBackgroundResource(android.R.color.transparent)
-        }
-        applyGlassBlur(sheet)
-
-        val itemChangeLimit = sheetView.findViewById<View>(R.id.menuItemChangeLimit)
-        val itemPermissions = sheetView.findViewById<View>(R.id.menuItemPermissions)
-        val itemHowItWorks = sheetView.findViewById<View>(R.id.menuItemHowItWorks)
-
-        itemChangeLimit.setOnClickListener {
-            sheet.dismiss()
-            showChangeLimitDialog()
-        }
-
-        itemPermissions.setOnClickListener {
-            sheet.dismiss()
-            showPermissionSetupDialog()
-        }
-
-        itemHowItWorks?.setOnClickListener {
-            sheet.dismiss()
-            showOnboardingCarousel(canDismiss = true)
-        }
-
-        val itemThemeMode = sheetView.findViewById<View>(R.id.menuItemThemeMode)
-        val tvCurrentThemeValue = sheetView.findViewById<TextView>(R.id.tvCurrentThemeValue)
-
-        val currentTheme = dataManager.getUiTheme()
-        tvCurrentThemeValue?.text = if (currentTheme == ScrollDataManager.UI_THEME_LIGHT) {
-            "Sticker Pop (Light)"
-        } else {
-            "8-Bit Arcade (Dark)"
-        }
-
-        itemThemeMode?.setOnClickListener {
-            sheet.dismiss()
-            showThemeSelectionDialog()
-        }
-
-        sheet.show()
-    }
-
-    private fun showChangeLimitDialog() {
-        val layoutRes = if (isLightMode) R.layout.dialog_change_limit_light else R.layout.dialog_change_limit
-        val dialogView = layoutInflater.inflate(layoutRes, null)
-        val etLimit = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.etChangeLimit)
-        val btnSave = dialogView.findViewById<TextView>(R.id.btnSaveChangeLimit)
-        val btnCancel = dialogView.findViewById<TextView>(R.id.btnCancelChangeLimit)
-
-        // Empty text so the translucent "Example: 25" placeholder shows cleanly
-        etLimit.setText("")
-
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setView(dialogView)
-            .create()
-
-        applyGlassBlur(dialog)
-
-        btnCancel.setOnClickListener { dialog.dismiss() }
-
-        btnSave.setOnClickListener {
-            val text = etLimit.text?.toString()?.trim() ?: ""
-            val parsed = text.toIntOrNull()
-            if (parsed == null || parsed < 5) {
-                Toast.makeText(this, "Please enter at least 5 reels.", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            dialog.dismiss()
-            attemptChangeDailyLimit(parsed)
-        }
-
-        dialog.show()
-    }
-
-    private fun applyGlassBlur(dialog: android.app.Dialog, onDismissExtra: (() -> Unit)? = null) {
-        dialog.window?.apply {
-            setBackgroundDrawableResource(android.R.color.transparent)
-            setDimAmount(0.40f)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                attributes = attributes?.apply {
-                    blurBehindRadius = 60
-                }
-            }
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            activeBlurCount++
-            // Real, hardware GPU Gaussian blur directly on the activity dashboard behind the modal
-            val blur = RenderEffect.createBlurEffect(50f, 50f, Shader.TileMode.CLAMP)
-            val root = if (isLightMode) bindingLight?.root else bindingDark?.root
-            root?.setRenderEffect(blur)
-        }
-
-        dialog.setOnDismissListener {
-            onDismissExtra?.invoke()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                activeBlurCount = (activeBlurCount - 1).coerceAtLeast(0)
-                if (activeBlurCount == 0) {
-                    val root = if (isLightMode) bindingLight?.root else bindingDark?.root
-                    root?.setRenderEffect(null)
-                }
-            }
-        }
-    }
-
-    private fun checkPermissions() {
-        val isAccessibilityEnabled = isAccessibilityServiceEnabled(KittyAccessibilityService::class.java)
-        val isOverlayEnabled = isOverlayPermissionGranted()
-
-        if (isLightMode) {
-            updateLightPermissions(isAccessibilityEnabled, isOverlayEnabled)
-        } else {
-            updateDarkPermissions(isAccessibilityEnabled, isOverlayEnabled)
-        }
-
-        // Header active status badge & floating permission notification
-        if (isOverlayEnabled && isAccessibilityEnabled) {
-            binding.badgeHeaderStatus.setBackgroundResource(R.drawable.bg_status_badge)
-            binding.dotHeaderStatus.setBackgroundResource(R.drawable.dot_green)
-            binding.tvHeaderStatus.text = "Active"
-            binding.tvHeaderStatus.setTextColor(getColor(R.color.accent_green))
-            binding.cardPermissionFloater.visibility = View.GONE
-        } else {
-            binding.badgeHeaderStatus.setBackgroundResource(R.drawable.bg_status_badge_warning)
-            binding.dotHeaderStatus.setBackgroundResource(R.drawable.dot_orange)
-            binding.tvHeaderStatus.text = "Setup"
-            binding.tvHeaderStatus.setTextColor(getColor(R.color.kitty_orange))
-            binding.cardPermissionFloater.visibility = View.VISIBLE
-        }
-    }
-
-    private fun requestOverlayPermission() {
-        try {
-            val intent = Intent(
-                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.parse("package:$packageName")
-            )
-            startActivity(intent)
-        } catch (e: Exception) {
-            try {
-                val fallbackIntent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
-                startActivity(fallbackIntent)
-            } catch (e2: Exception) {
-                Toast.makeText(this, "Please allow 'Display over other apps' in Settings", Toast.LENGTH_SHORT).show()
-            }
+        if ((!isOverlayGranted() || !isAccessibilityGranted()) && !pearl.isPermissionsPopupShowing()) {
+            pearl.openPermissionsPopup()
+        } else if (isOverlayGranted() && isAccessibilityGranted()) {
+            maybeOfferStrictModeAfterSetup()
         }
     }
 
@@ -2810,21 +1714,13 @@ class MainActivity : AppCompatActivity() {
         return try {
             val appOps = getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager
             val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                appOps?.unsafeCheckOpNoThrow(
-                    AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW,
-                    Process.myUid(),
-                    packageName
-                )
+                appOps?.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, Process.myUid(), packageName)
             } else {
                 @Suppress("DEPRECATION")
-                appOps?.checkOpNoThrow(
-                    AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW,
-                    Process.myUid(),
-                    packageName
-                )
+                appOps?.checkOpNoThrow(AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, Process.myUid(), packageName)
             }
             mode == AppOpsManager.MODE_ALLOWED
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             false
         }
     }
@@ -2832,32 +1728,53 @@ class MainActivity : AppCompatActivity() {
     private fun isAccessibilityServiceEnabled(serviceClass: Class<*>): Boolean {
         val expectedComponentName = ComponentName(this, serviceClass)
         val enabledServicesSetting = Settings.Secure.getString(
-            contentResolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+            contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
         ) ?: ""
         if (enabledServicesSetting.isNotEmpty()) {
-            val colonSplitter = TextUtils.SimpleStringSplitter(':')
-            colonSplitter.setString(enabledServicesSetting)
-            while (colonSplitter.hasNext()) {
-                val componentNameString = colonSplitter.next()
-                val enabledComponent = ComponentName.unflattenFromString(componentNameString)
-                if (enabledComponent != null &&
-                    enabledComponent.packageName == expectedComponentName.packageName &&
-                    enabledComponent.className == expectedComponentName.className
+            val splitter = TextUtils.SimpleStringSplitter(':')
+            splitter.setString(enabledServicesSetting)
+            while (splitter.hasNext()) {
+                val enabled = ComponentName.unflattenFromString(splitter.next())
+                if (enabled != null &&
+                    enabled.packageName == expectedComponentName.packageName &&
+                    enabled.className == expectedComponentName.className
                 ) {
                     return true
                 }
             }
         }
-
         val am = getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
         val enabledServices = am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
-        for (service in enabledServices) {
-            if (service.id.contains(expectedComponentName.packageName) &&
-                service.id.contains(expectedComponentName.className)) {
-                return true
+        return enabledServices.any {
+            it.id.contains(expectedComponentName.packageName) && it.id.contains(expectedComponentName.className)
+        }
+    }
+
+    private fun applyGlassBlur(
+        dialog: android.app.Dialog,
+        transparentWindow: Boolean = true,
+        onDismissExtra: (() -> Unit)? = null
+    ) {
+        dialog.window?.apply {
+            if (transparentWindow) {
+                setBackgroundDrawableResource(android.R.color.transparent)
+            }
+            setDimAmount(0.40f)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                attributes = attributes?.apply { blurBehindRadius = 60 }
             }
         }
-        return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            activeBlurCount++
+            binding.root.setRenderEffect(RenderEffect.createBlurEffect(50f, 50f, Shader.TileMode.CLAMP))
+        }
+        dialog.setOnDismissListener {
+            onDismissExtra?.invoke()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                activeBlurCount = (activeBlurCount - 1).coerceAtLeast(0)
+                if (activeBlurCount == 0) binding.root.setRenderEffect(null)
+            }
+        }
     }
 }

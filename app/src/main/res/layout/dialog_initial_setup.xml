@@ -19,36 +19,15 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Welcome to Clawse 🐾"
+            android:text="Daily reel limit"
             android:textColor="@color/pixel_dark_ink_bright"
             android:textSize="20sp"
-            android:fontFamily="@font/silkscreen_bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="Choose your daily reel boundary before you start. Once locked in, this budget protects your focus."
-            android:textColor="@color/pixel_dark_ink_muted"
-            android:textSize="13sp"
-            android:lineSpacingExtra="2dp"
-            android:fontFamily="@font/bricolage_grotesque" />
-
-        <!-- 1. Limit -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="1. DAILY REEL LIMIT"
-            android:textColor="@color/pixel_dark_awning_yellow"
-            android:textSize="11.5sp"
-            android:letterSpacing="0.06"
-            android:fontFamily="@font/silkscreen_bold" />
+            android:fontFamily="@font/tiny5" />
 
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="50dp"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="12dp"
             android:background="@drawable/bg_pixel_dark_input_box">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -59,78 +38,78 @@
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
                 android:inputType="number"
-                android:maxLength="4"
-                android:hint="Example: 25"
+                android:maxLength="3"
+                android:hint="25 (5 - 250)"
                 android:textColorHint="@color/pixel_dark_ink_muted"
                 android:textColor="@color/pixel_dark_ink_bright"
                 android:textSize="15sp"
-                android:fontFamily="@font/silkscreen_regular" />
+                android:fontFamily="@font/tiny5" />
         </FrameLayout>
 
-        <!-- 2. Protected Apps -->
-        <TextView
+        <!-- Protected Apps Drawer (borderless inline toggle) -->
+        <LinearLayout
+            android:id="@+id/rowSetupAppsDrawer"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            android:text="2. PROTECTED APPS"
-            android:textColor="@color/pixel_dark_awning_yellow"
-            android:textSize="11.5sp"
-            android:letterSpacing="0.06"
-            android:fontFamily="@font/silkscreen_bold" />
+            android:minHeight="36dp"
+            android:layout_marginTop="12dp"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
+            android:paddingEnd="8dp">
 
-        <com.google.android.material.switchmaterial.SwitchMaterial
-            android:id="@+id/switchSetupInstagram"
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Protected apps"
+                android:textColor="@color/pixel_dark_ink_bright"
+                android:textSize="13sp"
+                android:fontFamily="@font/space_grotesk" />
+
+            <TextView
+                android:id="@+id/tvSetupAppsCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_marginEnd="6dp"
+                android:text="8 of 8"
+                android:textColor="@color/pixel_dark_ink_muted"
+                android:textSize="12sp"
+                android:fontFamily="@font/space_grotesk" />
+
+            <ImageView
+                android:id="@+id/ivSetupAppsChevron"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_pearl_chevron_down"
+                app:tint="@color/pixel_dark_ink_muted" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/layoutSetupAppsDrawer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:checked="true"
-            android:text="Instagram (Reels &amp; Feed)"
-            android:textColor="@color/pixel_dark_ink_bright"
-            android:textSize="14sp"
-            android:fontFamily="@font/bricolage_grotesque" />
-
-        <com.google.android.material.switchmaterial.SwitchMaterial
-            android:id="@+id/switchSetupYouTube"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:checked="true"
-            android:text="YouTube (Shorts)"
-            android:textColor="@color/pixel_dark_ink_bright"
-            android:textSize="14sp"
-            android:fontFamily="@font/bricolage_grotesque" />
-
-        <com.google.android.material.switchmaterial.SwitchMaterial
-            android:id="@+id/switchSetupSnapchat"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:checked="true"
-            android:text="Snapchat (Spotlight)"
-            android:textColor="@color/pixel_dark_ink_bright"
-            android:textSize="14sp"
-            android:fontFamily="@font/bricolage_grotesque" />
-
-        <com.google.android.material.switchmaterial.SwitchMaterial
-            android:id="@+id/switchSetupFacebook"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:checked="true"
-            android:text="Facebook (Reels)"
-            android:textColor="@color/pixel_dark_ink_bright"
-            android:textSize="14sp"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:orientation="vertical"
+            android:paddingTop="6dp"
+            android:visibility="gone" />
 
         <!-- Lock In Button -->
         <TextView
             android:id="@+id/btnLockInSetup"
             android:layout_width="match_parent"
             android:layout_height="48dp"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="18dp"
             android:gravity="center"
-            android:text="Lock In Daily Boundary 🔒"
+            android:text="Continue"
             android:textColor="@color/pixel_dark_bg"
             android:textSize="13sp"
             android:background="@drawable/bg_pixel_dark_btn_action"
-            android:fontFamily="@font/silkscreen_bold"
+            android:fontFamily="@font/tiny5"
             android:clickable="true"
             android:focusable="true" />
 

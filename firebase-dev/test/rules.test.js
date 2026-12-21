@@ -17,7 +17,8 @@ let env;
 before(async () => {
   env = await initializeTestEnvironment({
     projectId: "clawse-rules-test",
-    firestore: { rules: fs.readFileSync(path.join(__dirname, "../../firestore.rules"), "utf8") },
+    // RULES_FILE lets you check another ruleset, e.g. the one currently deployed.
+    firestore: { rules: fs.readFileSync(process.env.RULES_FILE || path.join(__dirname, "../../firestore.rules"), "utf8") },
   });
 });
 after(async () => env.cleanup());
@@ -93,4 +94,31 @@ test("either linked phone can unlink, others cannot", async () => {
   await seedLink(newLink("g", { createdAt: Timestamp.now(), childUid: "c" }));
   await assertFails(deleteDoc(doc(db("x"), "links", CODE)));
   await assertSucceeds(deleteDoc(doc(db("c"), "links", CODE)));
+});
+
+test("limits belong to the guardian; the child only reports what it enforces", async () => {
+  await seedLink(newLink("g", { createdAt: Timestamp.now(), childUid: "c", lastHeartbeat: Timestamp.now(), dailyLimit: 20 }));
+  const child = doc(db("c"), "links", CODE);
+  const telemetry = { lastHeartbeat: serverTimestamp(), childDeviceName: "Sam", todayScrollCount: 4, lastScrollTime: serverTimestamp() };
+  await assertSucceeds(updateDoc(child, { ...telemetry, childDailyLimit: 20 }));
+  await assertFails(updateDoc(child, { ...telemetry, dailyLimit: 999 }));
+  await assertFails(updateDoc(child, { ...telemetry, appLimits: "{}" }));
+  await assertSucceeds(updateDoc(doc(db("g"), "links", CODE), { dailyLimit: 10, appLimits: "{}", lastLimitsUpdate: serverTimestamp() }));
+});
+
+test("only the guardian may ask the child to reset today, at server time", async () => {
+  await seedLink(newLink("g", { createdAt: Timestamp.now(), childUid: "c", lastHeartbeat: Timestamp.now() }));
+  const guardian = doc(db("g"), "links", CODE);
+  await assertSucceeds(updateDoc(guardian, { resetRequestedAt: serverTimestamp(), lastLimitsUpdate: serverTimestamp() }));
+  await assertFails(updateDoc(guardian, { resetRequestedAt: Timestamp.fromMillis(Date.now() + 86400000) }));
+  await assertSucceeds(updateDoc(guardian, { dailyLimit: 30 })); // later edits keep the stored reset time
+  await assertFails(updateDoc(doc(db("c"), "links", CODE), { lastHeartbeat: serverTimestamp(), childDeviceName: "Sam", resetRequestedAt: serverTimestamp() }));
+});
+
+test("guardian may set downtimes; child may not write them", async () => {
+  await seedLink(newLink("g", { createdAt: Timestamp.now(), childUid: "c", lastHeartbeat: Timestamp.now() }));
+  await assertSucceeds(updateDoc(doc(db("g"), "links", CODE), { downtimes: "[]", lastLimitsUpdate: serverTimestamp() }));
+  const child = doc(db("c"), "links", CODE);
+  // Child must not change downtimes to its own value (an identical write is a no-op and not an attack).
+  await assertFails(updateDoc(child, { lastHeartbeat: serverTimestamp(), childDeviceName: "Sam", downtimes: "[{\"start\":1320,\"end\":420,\"days\":127}]" }));
 });

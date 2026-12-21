@@ -2,16 +2,23 @@ package com.antiscroller.kitty.overlay
 
 import android.content.Context
 import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.graphics.drawable.BitmapDrawable
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import android.widget.ImageView
+import com.antiscroller.kitty.R
 import com.antiscroller.kitty.audio.CatPurrSoundManager
 import com.antiscroller.kitty.data.ScrollDataManager
 import com.antiscroller.kitty.ui.KittyCurtainView
+import com.antiscroller.kitty.ui.pearl.GPayEdgeTrayView
+import com.antiscroller.kitty.widget.ClawseWidgetProvider
 
 /**
  * Manages the floating WindowManager overlay that shows the kitty sliding down.
@@ -39,8 +46,12 @@ class KittyOverlayManager(private val context: Context) {
     // events during a fling (each Instagram check blocks on cross-process node queries), which froze the
     // curtain's animation for 600-800ms at a time. All view work below runs on this thread.
     private val overlayHandler = Handler(HandlerThread("ClawseOverlay").apply { start() }.looper)
+    private val mainHandler = Handler(Looper.getMainLooper())
     private var overlayView: View? = null
     private var kittyCurtainView: KittyCurtainView? = null
+    private var gpayTrayView: GPayEdgeTrayView? = null
+    @Volatile
+    private var isGPayTrayAttached = false
     @Volatile
     private var isOverlayAttached = false
     private var currentDropPercentage: Float = 0f
@@ -80,8 +91,14 @@ class KittyOverlayManager(private val context: Context) {
             return
         }
 
+        val clampedDrop = dropPercentage.coerceIn(0f, 1f)
+        if (clampedDrop <= 0.0001f) {
+            hideOverlay()
+            return
+        }
+
         val theme = ScrollDataManager.getInstance(context).kittyTheme
-        currentDropPercentage = dropPercentage.coerceIn(0f, 1f)
+        currentDropPercentage = clampedDrop
 
         overlayHandler.post {
             val wasAttached = isOverlayAttached && overlayView != null
@@ -180,4 +197,158 @@ class KittyOverlayManager(private val context: Context) {
     }
 
     fun isAttached(): Boolean = isOverlayAttached
+
+    private var reelsMaskView: ImageView? = null
+    private var reelsMaskTheme: String? = null
+
+    /** Shows the equipped cat's sleeping pixel loaf on the mask, kept crisp (no bitmap smoothing). */
+    private fun ImageView.showEquippedCat(boxHeight: Int) {
+        val pad = boxHeight / 6
+        setPadding(pad, pad, pad, pad)
+        val theme = ScrollDataManager.getInstance(context).kittyTheme
+        if (theme == reelsMaskTheme) return
+        reelsMaskTheme = theme
+        val loaf = context.getDrawable(ClawseWidgetProvider.loafRes(theme))?.mutate()
+        (loaf as? BitmapDrawable)?.isFilterBitmap = false
+        setImageDrawable(loaf)
+    }
+    @Volatile
+    private var isReelsMaskAttached = false
+    private var lastReelsBounds: Rect? = null
+
+    /**
+     * Shows a touch-consuming mask overlay directly over the Instagram Reels tab button.
+     * Prevents visual display and touch events on the Reels tab.
+     */
+    @Synchronized
+    fun showReelsMask(bounds: Rect, targetColor: Int = 0xFF0C1014.toInt()) {
+        if (!canDrawOverlay() || bounds.isEmpty) return
+        overlayHandler.post {
+            if (isReelsMaskAttached && reelsMaskView != null) {
+                reelsMaskView?.setBackgroundColor(targetColor)
+                reelsMaskView?.showEquippedCat(bounds.height())
+                if (lastReelsBounds != bounds) {
+                    lastReelsBounds = Rect(bounds)
+                    try {
+                        val params = reelsMaskView?.layoutParams as? WindowManager.LayoutParams
+                        if (params != null) {
+                            params.x = bounds.left
+                            params.y = bounds.top
+                            params.width = bounds.width()
+                            params.height = bounds.height()
+                            windowManager.updateViewLayout(reelsMaskView, params)
+                        }
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Error updating reels mask bounds: ${e.message}")
+                    }
+                }
+                return@post
+            }
+
+            try {
+                lastReelsBounds = Rect(bounds)
+                reelsMaskTheme = null
+                val mask = ImageView(context).apply {
+                    isClickable = true
+                    isFocusable = false
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    contentDescription = "Reels hidden by Clawse"
+                    setBackgroundColor(targetColor)
+                    showEquippedCat(bounds.height())
+                }
+                val layoutParams = WindowManager.LayoutParams(
+                    bounds.width(),
+                    bounds.height(),
+                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                    PixelFormat.TRANSLUCENT
+                ).apply {
+                    gravity = Gravity.TOP or Gravity.START
+                    x = bounds.left
+                    y = bounds.top
+                }
+                windowManager.addView(mask, layoutParams)
+                reelsMaskView = mask
+                isReelsMaskAttached = true
+                Log.i(TAG, "Reels mask overlay attached at $bounds with color $targetColor")
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to attach reels mask overlay: ${e.message}")
+            }
+        }
+    }
+
+    /**
+     * Hides and removes the reels mask overlay.
+     */
+    @Synchronized
+    fun hideReelsMask() {
+        overlayHandler.post {
+            if (isReelsMaskAttached && reelsMaskView != null) {
+                try {
+                    windowManager.removeView(reelsMaskView)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error removing reels mask overlay: ${e.message}")
+                }
+                reelsMaskView = null
+                isReelsMaskAttached = false
+                lastReelsBounds = null
+            }
+        }
+    }
+
+    /**
+     * Shows the right-edge concave black notch over Google Pay so the user can turn off
+     * Clawse's Accessibility Service in one tap when UPI payments are blocked.
+     */
+    @Synchronized
+    fun showGPayEdgeTray(onTurnOff: () -> Unit, onKeepOn: () -> Unit) {
+        if (!canDrawOverlay()) return
+        overlayHandler.post {
+            if (isGPayTrayAttached && gpayTrayView != null) return@post
+            try {
+                val tray = GPayEdgeTrayView(context).apply {
+                    this.onTurnOffClick = { mainHandler.post { onTurnOff() } }
+                    this.onKeepOnClick = { mainHandler.post { onKeepOn() } }
+                    translationX = 150f * resources.displayMetrics.density
+                }
+                val params = WindowManager.LayoutParams(
+                    WindowManager.LayoutParams.WRAP_CONTENT,
+                    WindowManager.LayoutParams.WRAP_CONTENT,
+                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                    PixelFormat.TRANSLUCENT
+                ).apply {
+                    gravity = Gravity.END or Gravity.CENTER_VERTICAL
+                    x = 0
+                    y = (-20f * context.resources.displayMetrics.density).toInt()
+                }
+                windowManager.addView(tray, params)
+                gpayTrayView = tray
+                isGPayTrayAttached = true
+                tray.animate().translationX(0f).setDuration(240L).start()
+                Log.i(TAG, "GPay edge tray attached.")
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to attach GPay edge tray: ${e.message}")
+            }
+        }
+    }
+
+    @Synchronized
+    fun hideGPayEdgeTray() {
+        overlayHandler.post {
+            if (isGPayTrayAttached && gpayTrayView != null) {
+                try {
+                    windowManager.removeView(gpayTrayView)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error removing GPay edge tray: ${e.message}")
+                }
+                gpayTrayView = null
+                isGPayTrayAttached = false
+            }
+        }
+    }
 }

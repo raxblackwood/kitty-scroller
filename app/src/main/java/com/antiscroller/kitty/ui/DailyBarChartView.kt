@@ -48,8 +48,28 @@ class DailyBarChartView @JvmOverloads constructor(
     private var colorBarBg = Color.parseColor("#252525")
     private val colorSelectedGlow = Color.parseColor("#44FFFFFF")
 
+    /** Clawse (calm): ink tones only, drawn from the day/night aware calm colours. */
+    var isCalm: Boolean = false
+        set(value) {
+            field = value
+            updateThemePaints()
+            invalidate()
+        }
+
     private fun updateThemePaints() {
-        if (isLightMode) {
+        if (isCalm) {
+            colorBarBg = context.getColor(R.color.calm_hairline)
+            barBgPaint.color = colorBarBg
+            colorNormal = context.getColor(R.color.calm_ok_dot)
+            colorWarning = context.getColor(R.color.calm_warn_dot)
+            colorLimitExceeded = context.getColor(R.color.calm_bad_dot)
+            colorLimitLine = context.getColor(R.color.calm_ink)
+            colorTextPrimary = context.getColor(R.color.calm_ink)
+            colorTextSecondary = context.getColor(R.color.calm_ink_soft)
+            selectedPaint.color = context.getColor(R.color.calm_ink)
+            limitLinePaint.color = context.getColor(R.color.calm_ink)
+            androidx.core.content.res.ResourcesCompat.getFont(context, R.font.nunito)?.let { textPaint.typeface = it }
+        } else if (isLightMode) {
             val stickerMint = Color.parseColor("#5FD9A6")
             val stickerYellow = Color.parseColor("#FFD43B")
             val stickerPink = Color.parseColor("#FF9AC9")
@@ -70,7 +90,7 @@ class DailyBarChartView @JvmOverloads constructor(
             selectedPaint.color = stickerInk
             limitLinePaint.color = stickerInk
 
-            val typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.bricolage_grotesque)
+            val typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.nunito)
             if (typeface != null) {
                 textPaint.typeface = typeface
             }
@@ -179,7 +199,7 @@ class DailyBarChartView @JvmOverloads constructor(
 
             // Determine bar color
             barPaint.color = when {
-                item.count == 0 -> if (isLightMode) Color.parseColor("#D4C7F2") else Color.parseColor("#383838")
+                item.count == 0 -> if (isCalm) colorBarBg else if (isLightMode) Color.parseColor("#D4C7F2") else Color.parseColor("#383838")
                 item.count >= item.limit -> colorLimitExceeded
                 item.count >= (item.limit * 0.85f) -> colorWarning
                 else -> colorNormal
@@ -196,7 +216,7 @@ class DailyBarChartView @JvmOverloads constructor(
             // Value text above the bar
             if (animProgress > 0.6f) {
                 textPaint.textSize = 11f * density
-                textPaint.color = if (i == selectedIndex) (if (isLightMode) Color.parseColor("#1A1325") else Color.WHITE) else colorTextPrimary
+                textPaint.color = if (i == selectedIndex) (if (isCalm) colorTextPrimary else if (isLightMode) Color.parseColor("#1A1325") else Color.WHITE) else colorTextPrimary
                 textPaint.isFakeBoldText = (i == selectedIndex || item.isToday)
                 val textY = if (item.count == 0) bottomY - (10f * density) else (barTop - (6f * density)).coerceAtLeast(paddingTop - 4f * density)
                 canvas.drawText(item.count.toString(), centerX, textY, textPaint)
@@ -204,7 +224,7 @@ class DailyBarChartView @JvmOverloads constructor(
 
             // Day label below the bar
             textPaint.textSize = 11f * density
-            textPaint.color = if (item.isToday) (if (isLightMode) Color.parseColor("#1A1325") else colorWarning) else colorTextSecondary
+            textPaint.color = if (item.isToday) (if (isCalm) colorTextPrimary else if (isLightMode) Color.parseColor("#1A1325") else colorWarning) else colorTextSecondary
             textPaint.isFakeBoldText = item.isToday
 
             val dayLabel = when {

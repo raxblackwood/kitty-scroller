@@ -332,12 +332,6 @@ ClawBack deploys a 3-tier defense system against impulsive uninstallation and se
   - When the countdown finishes, tapping proceed activates a 5-minute temporary maintenance window (`dataManager.unlockMaintenance(5)`).
   - Pressing Back or tapping "Keep My Focus" immediately returns the user to the phone Home screen.
 
-### 7.3 Layer 3: Hardcore Device Owner Mode (OS-Level Lock)
-- Supports enterprise Device Owner provisioning via Android `DevicePolicyManager`.
-- Provisioning command:
-  `adb shell dpm set-device-owner com.clawse.app/com.antiscroller.kitty.admin.KittyAdminReceiver`
-- When provisioned as Device Owner:
-  - ClawBack activates `devicePolicyManager.setUninstallBlocked(adminComponent, packageName, true)`.
-  - Android operating system itself greys out and disables the "Uninstall" button across all system settings, launchers, and package installers.
-  - Even Safe Mode cannot bypass the block.
-  - The in-app dashboard dynamically displays an active green status badge confirming the OS hardware lock.
+### 7.3 Layer 3: Strict Mode
+- The Device Owner (ADB provisioning) option was removed in v1.0.90: Strict Mode covers the same need without a computer.
+- Strict Mode turns on Device Admin, so launchers can't uninstall Clawse, and only opens removal from 5:50 to 6:00 AM.

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="10dp"
+    android:background="@drawable/bg_pearl_tile"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="14dp">
+
+    <TextView
+        android:id="@+id/tvAppBadge"
+        android:layout_width="38dp"
+        android:layout_height="38dp"
+        android:background="@drawable/bg_pearl_icon_circle"
+        android:fontFamily="@font/nunito"
+        android:gravity="center"
+        android:text="IG"
+        android:textColor="@color/pearl_icon_tint"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="10dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvAppRowTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/nunito"
+            android:text="Instagram Reels"
+            android:textColor="@color/pearl_ink"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvAppRowSub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="@font/nunito"
+            android:maxLines="2"
+            android:text="Counts toward daily limit"
+            android:textColor="@color/pearl_ink_faint"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <com.antiscroller.kitty.ui.pearl.PearlToggleView
+        android:id="@+id/toggleAppRow"
+        android:layout_width="56dp"
+        android:layout_height="30dp" />
+</LinearLayout>

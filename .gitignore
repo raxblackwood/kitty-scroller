@@ -16,3 +16,10 @@ google-services.json
 *firebase-adminsdk*.json
 *service-account*.json
 firebase-debug.log
+keystore/promo_ed25519_private.pem
+google secrets/
+.lavish/
+.kotlin/
+brag-output/
+clawse-ad/
+firestore-debug.log

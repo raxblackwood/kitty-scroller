@@ -15,9 +15,8 @@ import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
 /**
- * Receives guardian alerts pushed by Cloud Functions on the guardian phone.
- * When the app is in the background the system shows the notification itself
- * (via the payload's channel); this handles the foreground case and token refreshes.
+ * Receives guardian alerts pushed by the Cloudflare Worker relay on the guardian phone.
+ * Handles both foreground delivery and token refreshes.
  */
 class GuardianMessagingService : FirebaseMessagingService() {
 
@@ -49,6 +48,7 @@ class GuardianMessagingService : FirebaseMessagingService() {
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setAutoCancel(true)
             .setContentIntent(openApp)
             .build()

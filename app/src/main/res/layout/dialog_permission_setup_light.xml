@@ -25,11 +25,11 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Enable Kitty Curtain 🐾"
+                android:text="Enable Kitty Curtain"
                 android:textColor="@color/sticker_ink"
                 android:textSize="22sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
 
             <ImageView
                 android:id="@+id/btnClosePermDialog"
@@ -50,7 +50,7 @@
             android:textColor="@color/sticker_ink_soft"
             android:textSize="13.5sp"
             android:lineSpacingExtra="2dp"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/nunito" />
 
         <!-- 1. Display Over Other Apps -->
         <LinearLayout
@@ -73,7 +73,7 @@
                     android:textColor="@color/sticker_ink"
                     android:textSize="15sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -82,7 +82,7 @@
                     android:text="Lowers the Kitty Curtain over reels"
                     android:textColor="@color/sticker_ink_soft"
                     android:textSize="12sp"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
             </LinearLayout>
 
             <TextView
@@ -99,7 +99,7 @@
                 android:background="@drawable/bg_sticker_card_yellow"
                 android:clickable="true"
                 android:focusable="true"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
         </LinearLayout>
 
         <!-- 2. Accessibility Service -->
@@ -123,16 +123,16 @@
                     android:textColor="@color/sticker_ink"
                     android:textSize="15sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Tracks reels &amp; stops uninstalls"
+                    android:text="Counts reels (and Shorts in your browser, from the address bar) on this phone, and stops uninstalls"
                     android:textColor="@color/sticker_ink_soft"
                     android:textSize="12sp"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/nunito" />
             </LinearLayout>
 
             <TextView
@@ -149,7 +149,7 @@
                 android:background="@drawable/bg_sticker_card_yellow"
                 android:clickable="true"
                 android:focusable="true"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
         </LinearLayout>
 
         <!-- Actions -->
@@ -166,7 +166,7 @@
             android:textStyle="bold"
             android:clickable="true"
             android:focusable="true"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/nunito" />
 
         <TextView
             android:id="@+id/btnSkipPermissions"
@@ -180,7 +180,7 @@
             android:textStyle="bold"
             android:clickable="true"
             android:focusable="true"
-            android:fontFamily="@font/bricolage_grotesque" />
+            android:fontFamily="@font/nunito" />
 
     </LinearLayout>
 </ScrollView>

@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/bg_calm_dialog_paper"
+    android:paddingStart="22dp" android:paddingTop="22dp" android:paddingEnd="22dp" android:paddingBottom="8dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Which phone is this?"
+        android:textColor="@color/calm_ink"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:fontFamily="@font/nunito" />
+
+
+    <!-- Role 1: Guardian Phone -->
+    <LinearLayout
+        android:id="@+id/btnRoleGuardian"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:background="@drawable/bg_calm_card_yellow"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:padding="16dp"
+        android:clickable="true"
+        android:focusable="true">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="👑"
+            android:textSize="28sp" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Guardian's Phone"
+                android:textColor="@color/calm_ink"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/nunito" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Gets alerts"
+                android:textColor="@color/calm_ink"
+                android:textSize="12sp"
+                android:fontFamily="@font/nunito" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Role 2: Phone to Protect -->
+    <LinearLayout
+        android:id="@+id/btnRoleChild"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_calm_card_mint"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:padding="16dp"
+        android:clickable="true"
+        android:focusable="true">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🔒"
+            android:textSize="28sp" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Phone to Protect"
+                android:textColor="@color/calm_ink"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/nunito" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Enter the guardian's code"
+                android:textColor="@color/calm_ink"
+                android:textSize="12sp"
+                android:fontFamily="@font/nunito" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Cancel button -->
+    <TextView
+        android:id="@+id/btnCancelRole"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:layout_marginTop="16dp"
+        android:gravity="center"
+        android:text="Cancel"
+        android:textColor="@color/calm_ink_muted"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:fontFamily="@font/nunito" />
+</LinearLayout>

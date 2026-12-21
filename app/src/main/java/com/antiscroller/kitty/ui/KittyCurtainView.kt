@@ -30,6 +30,27 @@ class KittyCurtainView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     companion object {
+        // Preview-mode geometry in dp, the same on every skin and for every breed
+        private const val PREVIEW_POLE_DP = 28f
+        private const val PREVIEW_POLE_THICKNESS_DP = 7f
+        private const val PREVIEW_VISIBLE_CAT_H_DP = 68f
+        private const val PREVIEW_CAT_MAX_H_DP = 75f
+        private const val PREVIEW_CAT_MAX_W_DP = 48f
+        private const val PREVIEW_BASE_PROGRESS = 0.42f
+        private const val PREVIEW_BOUNCE_SPAN_DP = 250f
+
+        /** Width and height in pixels of a preview cat: the largest size with this width / height [aspect] that fits the shared box. */
+        fun previewCatSize(aspect: Float, density: Float): Pair<Float, Float> {
+            val h = minOf(PREVIEW_CAT_MAX_H_DP * density, PREVIEW_CAT_MAX_W_DP * density / aspect)
+            return Pair(h * aspect, h)
+        }
+
+        /** Normalized preview size so every breed shares the same visible pixel height regardless of transparent padding or aspect ratio. */
+        fun previewNormalizedCatSize(imgAspect: Float, visibleHeightFraction: Float, density: Float): Pair<Float, Float> {
+            val catH = (PREVIEW_VISIBLE_CAT_H_DP * density) / visibleHeightFraction.coerceIn(0.5f, 1.0f)
+            return Pair(catH * imgAspect, catH)
+        }
+
         // omega = 12 rad/s: ~88% of a jump covered in 300ms, critically damped (damping = 2 * omega)
         private const val SPRING_K = 144f
         private const val SPRING_DAMPING = 24f
@@ -198,6 +219,44 @@ class KittyCurtainView @JvmOverloads constructor(
             speechTextColor = Color.parseColor("#1E1C2E"),
             poleWoodColor = Color.parseColor("#76513A"),
             poleOutlineColor = Color.parseColor("#1E1C2E")
+        ),
+        TONI(
+            key = "toni",
+            displayName = "Toni",
+            furColor = Color.parseColor("#1C1A24"),
+            furDarkColor = Color.parseColor("#121118"),
+            innerEarColor = Color.parseColor("#76FF03"),
+            pawColor = Color.parseColor("#1C1A24"),
+            pawPadColor = Color.parseColor("#121118"),
+            curtainBodyColor = Color.parseColor("#181622"),
+            curtainStripeColor = Color.parseColor("#3376FF03"),
+            eyeColor = Color.parseColor("#76FF03"),
+            eyeHighlightColor = Color.WHITE,
+            noseColor = Color.parseColor("#76FF03"),
+            strokeColor = Color.parseColor("#0C0A10"),
+            speechBubbleBg = Color.parseColor("#1C1A24"),
+            speechTextColor = Color.parseColor("#76FF03"),
+            poleWoodColor = Color.parseColor("#423229"),
+            poleOutlineColor = Color.parseColor("#0C0A10")
+        ),
+        CYPHER(
+            key = "cypher",
+            displayName = "Cypher",
+            furColor = Color.parseColor("#FCEBD2"),
+            furDarkColor = Color.parseColor("#3E3330"),
+            innerEarColor = Color.parseColor("#00E676"),
+            pawColor = Color.parseColor("#FCEBD2"),
+            pawPadColor = Color.parseColor("#3E3330"),
+            curtainBodyColor = Color.parseColor("#212121"),
+            curtainStripeColor = Color.parseColor("#3300E676"),
+            eyeColor = Color.parseColor("#00E676"),
+            eyeHighlightColor = Color.WHITE,
+            noseColor = Color.parseColor("#00E676"),
+            strokeColor = Color.parseColor("#1A1A1A"),
+            speechBubbleBg = Color.parseColor("#212121"),
+            speechTextColor = Color.parseColor("#00E676"),
+            poleWoodColor = Color.parseColor("#5A453A"),
+            poleOutlineColor = Color.parseColor("#14100D")
         )
     }
 
@@ -205,6 +264,37 @@ class KittyCurtainView @JvmOverloads constructor(
     private var dropPercentage: Float = 0f
     private var animatedProgress: Float = 0f
     private var progressVelocity: Float = 0f
+
+    /**
+     * Horizontal placement of the hanging cat along the stick (0.0 = left, 0.5 = center, 1.0 = right).
+     * Defaults to 0.5 (center) for full-screen reel overlay. Set to ~0.80 for hero dashboard card.
+     */
+    var catHorizontalBias: Float = 0.5f
+        set(value) {
+            field = value.coerceIn(0f, 1f)
+            invalidate()
+        }
+
+    /**
+     * Optional corner radius for the top of the curtain fabric (matching rounded hero card borders).
+     */
+    var cornerRadius: Float = 0f
+        set(value) {
+            field = value.coerceAtLeast(0f)
+            invalidate()
+        }
+
+    /**
+     * Preview mode is for the home-screen hero and the cat drawer. It draws every cat in the same bounding box and the
+     * pole at the same height, whatever the skin, the view's height or the breed, so switching skins or cats never
+     * changes the curtain length or the cat's size. The live curtain keeps its progress-based geometry.
+     */
+    var previewMode: Boolean = false
+        set(value) {
+            field = value
+            invalidate()
+        }
+
 
     // Critically damped spring: retargets mid-flight without losing velocity, so bursty coalesced
     // scroll events (Instagram sends ~2500px jumps 100-500ms apart on a hard fling) read as one continuous drop
@@ -233,6 +323,8 @@ class KittyCurtainView @JvmOverloads constructor(
     private var salmonBitmap: Bitmap? = null
     private var katrinaBitmap: Bitmap? = null
     private var casperBitmap: Bitmap? = null
+    private var toniBitmap: Bitmap? = null
+    private var cypherBitmap: Bitmap? = null
 
     // Loaf bitmap for full curtain lock (custom per-breed pixel-art cat loaf)
     private var loafBitmap: Bitmap? = null
@@ -302,6 +394,8 @@ class KittyCurtainView @JvmOverloads constructor(
             "salmon" -> CatBreed.SALMON
             "katrina" -> CatBreed.KATRINA
             "casper" -> CatBreed.CASPER
+            "toni" -> CatBreed.TONI
+            "cypher" -> CatBreed.CYPHER
             else -> CatBreed.GINGER
         }
 
@@ -312,7 +406,9 @@ class KittyCurtainView @JvmOverloads constructor(
             (newBreed == CatBreed.SALMON && salmonBitmap == null) ||
             (newBreed == CatBreed.KATRINA && katrinaBitmap == null) ||
             (newBreed == CatBreed.CASPER && casperBitmap == null) ||
-            (newBreed != CatBreed.SATURN && newBreed != CatBreed.ROLEX && newBreed != CatBreed.SALMON && newBreed != CatBreed.KATRINA && newBreed != CatBreed.CASPER && bodyBitmap == null)
+            (newBreed == CatBreed.TONI && toniBitmap == null) ||
+            (newBreed == CatBreed.CYPHER && cypherBitmap == null) ||
+            (newBreed != CatBreed.SATURN && newBreed != CatBreed.ROLEX && newBreed != CatBreed.SALMON && newBreed != CatBreed.KATRINA && newBreed != CatBreed.CASPER && newBreed != CatBreed.TONI && newBreed != CatBreed.CYPHER && bodyBitmap == null)
 
         currentBreed = newBreed
 
@@ -366,6 +462,10 @@ class KittyCurtainView @JvmOverloads constructor(
             katrinaBitmap = BitmapFactory.decodeResource(resources, R.drawable.kitty_katrina_0, options)
         } else if (currentBreed == CatBreed.CASPER) {
             casperBitmap = BitmapFactory.decodeResource(resources, R.drawable.kitty_casper_0, options)
+        } else if (currentBreed == CatBreed.TONI) {
+            toniBitmap = BitmapFactory.decodeResource(resources, R.drawable.kitty_toni_0, options)
+        } else if (currentBreed == CatBreed.CYPHER) {
+            cypherBitmap = BitmapFactory.decodeResource(resources, R.drawable.kitty_cypher_0, options)
         } else {
             val isTabby = currentBreed == CatBreed.TABBY
             val bodyRes = if (isTabby) R.drawable.kitty_black_body else R.drawable.kitty_orange_body
@@ -384,6 +484,8 @@ class KittyCurtainView @JvmOverloads constructor(
             CatBreed.SALMON -> R.drawable.kitty_salmon_loaf
             CatBreed.KATRINA -> R.drawable.kitty_katrina_loaf
             CatBreed.CASPER -> R.drawable.kitty_casper_loaf
+            CatBreed.TONI -> R.drawable.kitty_toni_loaf
+            CatBreed.CYPHER -> R.drawable.kitty_cypher_loaf
         }
         loafBitmap = BitmapFactory.decodeResource(resources, loafRes, options)
     }
@@ -462,7 +564,7 @@ class KittyCurtainView @JvmOverloads constructor(
         super.onDraw(canvas)
 
         val progress = animatedProgress
-        if (progress <= 0.0001f) return
+        if (progress <= 0.0001f && !previewMode) return
 
         val totalW = width.toFloat()
         val totalH = height.toFloat()
@@ -471,7 +573,7 @@ class KittyCurtainView @JvmOverloads constructor(
         val centerX = totalW / 2f
 
         // 100% full screen lock: curtain covers entire screen, cat loaf in center
-        if (progress >= 0.96f) {
+        if (!previewMode && progress >= 0.96f) {
             drawCurtainBody(canvas, totalW, totalH)
             drawFullSleepyCat(canvas, totalH, centerX, totalW)
             drawSpeechBubble(canvas, totalH * 0.45f - 40f, centerX, progress)
@@ -484,36 +586,72 @@ class KittyCurtainView @JvmOverloads constructor(
         val isSalmon = currentBreed == CatBreed.SALMON
         val isKatrina = currentBreed == CatBreed.KATRINA
         val isCasper = currentBreed == CatBreed.CASPER
-        val catW = if (isSaturn) (totalW * 0.28f).coerceIn(240f, 320f) else (totalW * 0.22f).coerceIn(210f, 270f)
+        val isToni = currentBreed == CatBreed.TONI
+        val isCypher = currentBreed == CatBreed.CYPHER
+        val baseCatW = if (isSaturn) (totalW * 0.14f).coerceIn(120f, 160f) else (totalW * 0.11f).coerceIn(105f, 135f)
         // Aspect ratio:
         // Saturn is 588x587 (~1.0)
         // Rolex is 280x475 (~0.589)
         // Salmon & Katrina is 280x510 (~0.549, full-length tail)
         // Ginger/Tabby is 628x1162 (~0.540)
-        val catH = when {
-            isSaturn -> catW * (587f / 588f)
-            isRolex -> (catW / 0.589f)
-            isSalmon || isKatrina -> (catW / 0.549f)
-            else -> (catW / 0.540f)
+        // Toni is 850x1482 (~0.574)
+        // Cypher is 393x1066 (~0.369)
+        var catH = when {
+            isSaturn -> baseCatW * (587f / 588f)
+            isRolex -> (baseCatW / 0.589f)
+            isSalmon || isKatrina -> (baseCatW / 0.549f)
+            isCasper -> (baseCatW / 0.540f)
+            isToni -> (baseCatW / 0.574f)
+            isCypher -> (baseCatW / 0.540f)
+            else -> (baseCatW / 0.540f)
+        }
+        var catW = when {
+            isCypher -> catH * (393f / 1066f)
+            else -> baseCatW
+        }
+        if (previewMode) {
+            // Normalize visible cat height across all 9 breeds so transparent padding or aspect ratio never shrinks or enlarges any cat.
+            val density = resources.displayMetrics.density
+            val (imgAspect, visFrac) = when (currentBreed) {
+                CatBreed.GINGER -> (628f / 1162f) to (987f / 1162f)
+                CatBreed.TABBY -> (605f / 1162f) to (987f / 1162f)
+                CatBreed.SATURN -> (588f / 587f) to 1.0f
+                CatBreed.ROLEX -> (280f / 475f) to (441f / 475f)
+                CatBreed.SALMON -> (280f / 510f) to (465f / 510f)
+                CatBreed.KATRINA -> (280f / 510f) to (469f / 510f)
+                CatBreed.CASPER -> (219f / 310f) to (273f / 310f)
+                CatBreed.TONI -> (850f / 1482f) to (1481f / 1482f)
+                CatBreed.CYPHER -> (393f / 1066f) to (1065f / 1066f)
+            }
+            val size = previewNormalizedCatSize(imgAspect, visFrac, density)
+            catW = size.first
+            catH = size.second
         }
 
         // Stick offsets within the sprite coordinate space:
         // Saturn (pull-up): stick y=18..58 in 587 height space
         // Rolex: stick y=30..47 in 475 height space
         // Salmon & Katrina: stick y=30..47 in 510 height space
+        // Casper: stick y=18..38 in 310 height space
         // Ginger/Tabby: stick y=28..76 in 1162 height space
+        // Toni: stick y=40..110 in 1482 height space
+        // Cypher: stick y=28..75 in 1066 height space
         val stickTopRatio = when {
             isSaturn -> (18f / 587f)
             isRolex -> (30f / 475f)
             isSalmon || isKatrina -> (30f / 510f)
-            isCasper -> (14f / 622f)
+            isCasper -> (18f / 310f)
+            isToni -> (40f / 1482f)
+            isCypher -> (28f / 1066f)
             else -> (28f / 1162f)
         }
         val stickBotRatio = when {
             isSaturn -> (58f / 587f)
             isRolex -> (47f / 475f)
             isSalmon || isKatrina -> (47f / 510f)
-            isCasper -> (56f / 622f)
+            isCasper -> (38f / 310f)
+            isToni -> (110f / 1482f)
+            isCypher -> (75f / 1066f)
             else -> (76f / 1162f)
         }
 
@@ -522,8 +660,18 @@ class KittyCurtainView @JvmOverloads constructor(
         // As scroll begins: tail emerges first, followed by legs, body, head, and paws.
         // Once stick reaches y=0, the screen-wide wooden pole and curtain unroll behind it.
         val startStickTop = -catH * (1f - stickTopRatio)
-        val stickTop = startStickTop + progress * (totalH - startStickTop)
-        val stickBottom = stickTop + (catH * (stickBotRatio - stickTopRatio))
+        val stickTop = if (previewMode) {
+            // Fixed pole height; the small tap bounce (0.42 -> 0.48) still moves it a little.
+            val density = resources.displayMetrics.density
+            PREVIEW_POLE_DP * density + (progress - PREVIEW_BASE_PROGRESS) * PREVIEW_BOUNCE_SPAN_DP * density
+        } else {
+            startStickTop + progress * (totalH - startStickTop)
+        }
+        val stickBottom = if (previewMode) {
+            stickTop + PREVIEW_POLE_THICKNESS_DP * resources.displayMetrics.density
+        } else {
+            stickTop + (catH * (stickBotRatio - stickTopRatio))
+        }
 
         canvas.save()
         canvas.clipRect(0f, 0f, totalW, totalH)
@@ -538,10 +686,11 @@ class KittyCurtainView @JvmOverloads constructor(
         }
 
         // 3. Draw Hanging Cat sprite (stick stays rock-solid, cat sways like a pendulum)
+        val catCenterX = totalW * catHorizontalBias
         val catTop = stickTop - (catH * stickTopRatio)
-        drawHangingSpriteCat(canvas, centerX, catTop, catW, catH, stickTop, stickBottom)
+        drawHangingSpriteCat(canvas, catCenterX, catTop, catW, catH, stickTop, stickBottom)
 
-        drawPurrCue(canvas, centerX, catTop + catH * 0.55f, catW, progress)
+        if (!previewMode) drawPurrCue(canvas, catCenterX, catTop + catH * 0.55f, catW, progress)
 
         canvas.restore()
     }
@@ -567,11 +716,22 @@ class KittyCurtainView @JvmOverloads constructor(
         if (bottomY <= 0f) return
 
         curtainPath.reset()
-        curtainPath.moveTo(0f, 0f)
-        curtainPath.lineTo(w, 0f)
-        curtainPath.lineTo(w, bottomY)
-        curtainPath.lineTo(0f, bottomY)
-        curtainPath.close()
+        if (cornerRadius > 0f) {
+            val r = cornerRadius
+            val radii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+            curtainPath.addRoundRect(0f, 0f, w, bottomY, radii, Path.Direction.CW)
+        } else {
+            curtainPath.moveTo(0f, 0f)
+            curtainPath.lineTo(w, 0f)
+            curtainPath.lineTo(w, bottomY)
+            curtainPath.lineTo(0f, bottomY)
+            curtainPath.close()
+        }
+        // Almost transparent (~18%) while coming down so the feed remains clearly visible; solid at 100% lock.
+        val isLocked = !previewMode && animatedProgress >= 0.96f
+        curtainBodyPaint.alpha = if (isLocked) 255 else 46
+        stripePaint.alpha = if (isLocked) 51 else 20
+
         canvas.drawPath(curtainPath, curtainBodyPaint)
 
         // Vertical decorative pleats / stripes
@@ -638,6 +798,8 @@ class KittyCurtainView @JvmOverloads constructor(
             CatBreed.SALMON -> salmonBitmap
             CatBreed.KATRINA -> katrinaBitmap
             CatBreed.CASPER -> casperBitmap
+            CatBreed.TONI -> toniBitmap
+            CatBreed.CYPHER -> cypherBitmap
             else -> bodyBitmap
         }
 
@@ -655,11 +817,18 @@ class KittyCurtainView @JvmOverloads constructor(
             CatBreed.SALMON -> salmonBitmap
             CatBreed.KATRINA -> katrinaBitmap
             CatBreed.CASPER -> casperBitmap
+            CatBreed.TONI -> toniBitmap
+            CatBreed.CYPHER -> cypherBitmap
             else -> bodyBitmap
         }
         if (bmp != null) {
-            val bmpW = (totalW * 0.46f).coerceIn(240f, 360f)
-            val bmpH = bmpW * (bmp.height.toFloat() / bmp.width.toFloat())
+            val maxH = (totalH * 0.45f).coerceIn(240f, 440f)
+            var bmpW = (totalW * 0.46f).coerceIn(240f, 360f)
+            var bmpH = bmpW * (bmp.height.toFloat() / bmp.width.toFloat())
+            if (bmpH > maxH) {
+                bmpH = maxH
+                bmpW = bmpH * (bmp.width.toFloat() / bmp.height.toFloat())
+            }
             catRect.set(
                 centerX - (bmpW / 2f),
                 (totalH * 0.45f) - (bmpH / 2f),

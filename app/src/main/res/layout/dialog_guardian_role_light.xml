@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/bg_sticker_dialog_paper"
+    android:padding="22dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Which phone is this?"
+        android:textColor="@color/sticker_ink"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:fontFamily="@font/nunito" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="Guardian Alerts pairs two phones: one to watch and one to receive instant alerts."
+        android:textColor="@color/sticker_ink_soft"
+        android:textSize="13.5sp"
+        android:lineSpacingExtra="2dp"
+        android:fontFamily="@font/nunito" />
+
+    <!-- Role 1: Guardian Phone -->
+    <LinearLayout
+        android:id="@+id/btnRoleGuardian"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:background="@drawable/bg_sticker_card_yellow"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:padding="16dp"
+        android:clickable="true"
+        android:focusable="true">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="👑"
+            android:textSize="28sp" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Guardian's Phone"
+                android:textColor="@color/sticker_ink"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/nunito" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Generates pairing code. Receives notifications when limits are hit or tampering is detected."
+                android:textColor="@color/sticker_ink"
+                android:textSize="12sp"
+                android:fontFamily="@font/nunito" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Role 2: Phone to Protect -->
+    <LinearLayout
+        android:id="@+id/btnRoleChild"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_sticker_card_mint"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:padding="16dp"
+        android:clickable="true"
+        android:focusable="true">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🔒"
+            android:textSize="28sp" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Phone to Protect"
+                android:textColor="@color/sticker_ink"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/nunito" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Enter the pairing code shown on the guardian phone to connect and lock boundaries."
+                android:textColor="@color/sticker_ink"
+                android:textSize="12sp"
+                android:fontFamily="@font/nunito" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Cancel button -->
+    <TextView
+        android:id="@+id/btnCancelRole"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:layout_marginTop="16dp"
+        android:gravity="center"
+        android:text="Cancel"
+        android:textColor="@color/sticker_ink_muted"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:fontFamily="@font/nunito" />
+</LinearLayout>

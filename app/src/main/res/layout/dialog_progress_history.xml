@@ -56,7 +56,7 @@
                     android:text="Focus Progress &amp; Trends"
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="18sp"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -65,7 +65,7 @@
                     android:text="Past 7 days activity vs your daily boundary"
                     android:textColor="@color/pixel_dark_ink_muted"
                     android:textSize="12.5sp"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/space_grotesk" />
             </LinearLayout>
         </LinearLayout>
 
@@ -94,7 +94,7 @@
                     android:text="-- / 7"
                     android:textColor="@color/pixel_dark_awning_yellow"
                     android:textSize="18sp"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -104,7 +104,7 @@
                     android:textColor="@color/pixel_dark_ink_muted"
                     android:textSize="10sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/space_grotesk" />
             </LinearLayout>
 
             <!-- 2. Daily Average -->
@@ -122,7 +122,7 @@
                     android:text="--"
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="18sp"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -132,7 +132,7 @@
                     android:textColor="@color/pixel_dark_ink_muted"
                     android:textSize="10sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/space_grotesk" />
             </LinearLayout>
 
             <!-- 3. Active Cap -->
@@ -150,7 +150,7 @@
                     android:text="--"
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="18sp"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -160,7 +160,7 @@
                     android:textColor="@color/pixel_dark_ink_muted"
                     android:textSize="10sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/space_grotesk" />
             </LinearLayout>
         </LinearLayout>
 
@@ -203,7 +203,7 @@
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="16sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/space_grotesk" />
 
                 <TextView
                     android:id="@+id/tvSelectedBadge"
@@ -213,7 +213,7 @@
                     android:textColor="@color/pixel_dark_awning_yellow"
                     android:textSize="12.5sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/space_grotesk" />
             </LinearLayout>
 
             <TextView
@@ -224,7 +224,7 @@
                 android:text="0 of 25 reels watched"
                 android:textColor="@color/pixel_dark_ink_muted"
                 android:textSize="13.5sp"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/space_grotesk" />
         </LinearLayout>
 
         <!-- Done / Dismiss Button -->
@@ -237,7 +237,7 @@
             android:text="Back to Dashboard"
             android:textColor="@color/pixel_dark_bg"
             android:textSize="14sp"
-            android:fontFamily="@font/silkscreen_bold"
+            android:fontFamily="@font/tiny5"
             android:clickable="true"
             android:focusable="true" />
 

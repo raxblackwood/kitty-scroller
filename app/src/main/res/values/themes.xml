@@ -9,4 +9,90 @@
         <item name="android:navigationBarColor">@color/background</item>
         <item name="android:windowBackground">@color/background</item>
     </style>
+
+    <!-- Clawse Light: a light parent so anything unstyled is dark on paper; colours are the day calm colours. -->
+    <style name="Theme.AntiScrollerKitty.CalmLight" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/calm_ink</item>
+        <item name="colorOnPrimary">@color/calm_paper</item>
+        <item name="colorSecondary">@color/calm_ink_soft</item>
+        <item name="android:statusBarColor">@color/calm_bg</item>
+        <item name="android:navigationBarColor">@color/calm_bg</item>
+        <item name="android:windowBackground">@color/calm_bg</item>
+    </style>
+
+    <!-- Pearl UI DayNight theme -->
+    <style name="Theme.AntiScrollerKitty.Pearl" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/pearl_ink</item>
+        <item name="colorOnPrimary">@color/pearl_btn_text</item>
+        <item name="colorSecondary">@color/pearl_ink_soft</item>
+        <item name="android:statusBarColor">@color/pearl_bg_top</item>
+        <item name="android:navigationBarColor">@color/pearl_bg_bottom</item>
+        <item name="android:windowBackground">@color/pearl_bg_top</item>
+        <item name="android:fontFamily">@font/nunito</item>
+        <item name="fontFamily">@font/nunito</item>
+    </style>
+
+    <!-- Soft Clay White Light-only theme -->
+    <style name="Theme.AntiScrollerKitty.SoftClay" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/clay_ink</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">@color/clay_ink_soft</item>
+        <item name="android:statusBarColor">@color/clay_bg</item>
+        <item name="android:navigationBarColor">@color/clay_bg</item>
+        <item name="android:windowBackground">@color/clay_bg</item>
+        <item name="android:fontFamily">@font/figtree</item>
+        <item name="fontFamily">@font/figtree</item>
+    </style>
+
+    <!-- Rounded corners so themed dialogs match the app's card look. -->
+    <style name="ShapeAppearance.Clawse.Dialog" parent="ShapeAppearance.Material3.Corner.ExtraLarge">
+        <item name="cornerSize">22dp</item>
+    </style>
+
+    <!-- Sticker Pop (light) dialog: cream surface, ink text, amber buttons. -->
+    <style name="ThemeOverlay.Clawse.Dialog.Light" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/sticker_paper</item>
+        <item name="colorSurfaceContainerHigh">@color/sticker_paper</item>
+        <item name="colorOnSurface">@color/sticker_ink</item>
+        <item name="colorOnSurfaceVariant">@color/sticker_ink_soft</item>
+        <item name="colorPrimary">@color/sticker_ink</item>
+        <item name="android:textColorPrimary">@color/sticker_ink</item>
+        <item name="android:textColorSecondary">@color/sticker_ink_soft</item>
+        <item name="android:fontFamily">@font/nunito</item>
+        <item name="fontFamily">@font/nunito</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Clawse.Dialog</item>
+        <!-- M3 tints raised surfaces with colorPrimary (ink / amber), which turned the paper grey. -->
+        <item name="elevationOverlayEnabled">false</item>
+    </style>
+
+    <!-- 8-Bit Arcade (dark) dialog: card surface, bright ink, amber buttons. -->
+    <style name="ThemeOverlay.Clawse.Dialog.Pixel" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/pixel_dark_card_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/pixel_dark_card_surface</item>
+        <item name="colorOnSurface">@color/pixel_dark_ink_bright</item>
+        <item name="colorOnSurfaceVariant">@color/pixel_dark_ink_muted</item>
+        <item name="colorPrimary">@color/pixel_dark_awning_yellow</item>
+        <item name="android:textColorPrimary">@color/pixel_dark_ink_bright</item>
+        <item name="android:textColorSecondary">@color/pixel_dark_ink_muted</item>
+        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="fontFamily">@font/space_grotesk</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Clawse.Dialog</item>
+        <!-- M3 tints raised surfaces with colorPrimary (ink / amber), which turned the paper grey. -->
+        <item name="elevationOverlayEnabled">false</item>
+    </style>
+
+    <!-- Clawse (calm) dialog: neutral surface, ink text and buttons; day and night come from the calm colours. -->
+    <style name="ThemeOverlay.Clawse.Dialog.Calm" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/calm_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/calm_surface</item>
+        <item name="colorOnSurface">@color/calm_ink</item>
+        <item name="colorOnSurfaceVariant">@color/calm_ink_soft</item>
+        <item name="colorPrimary">@color/calm_ink</item>
+        <item name="android:textColorPrimary">@color/calm_ink</item>
+        <item name="android:textColorSecondary">@color/calm_ink_soft</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="android:fontFamily">@font/nunito</item>
+        <item name="fontFamily">@font/nunito</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Clawse.Dialog</item>
+    </style>
 </resources>

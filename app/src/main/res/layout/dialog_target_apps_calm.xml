@@ -1,0 +1,865 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipToPadding="false"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@drawable/bg_calm_dialog_paper"
+        android:padding="22dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Target apps"
+            android:textColor="@color/calm_ink"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:fontFamily="@font/nunito" />
+
+
+        <!-- Global reel limit: one shared count for every app below. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_calm_card_paper"
+            android:padding="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvGlobalReelLimit"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Daily reel limit · 25"
+                    android:textColor="@color/calm_ink"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:fontFamily="@font/nunito" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Shared by every app below"
+                    android:textColor="@color/calm_ink_soft"
+                    android:textSize="12sp"
+                    android:fontFamily="@font/nunito" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnChangeGlobalReelLimit"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:minWidth="48dp"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="Change"
+                android:textColor="@color/calm_ink"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:background="@drawable/bg_calm_card_yellow"
+                android:fontFamily="@font/nunito"
+                android:clickable="true"
+                android:focusable="true" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="Per-app settings"
+            android:textColor="@color/calm_ink_soft"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:fontFamily="@font/nunito" />
+
+        <!-- 1. Instagram -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_calm_card_paper"
+            android:padding="12dp"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Instagram"
+                        android:textColor="@color/calm_ink"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/nunito" />
+
+                    <TextView
+                        android:id="@+id/tvSubtitleInstagram"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="Reels &amp; Feed"
+                        android:textColor="@color/calm_ink_soft"
+                        android:textSize="12sp"
+                        android:fontFamily="@font/nunito"
+                android:visibility="gone" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnConfigTargetInstagram"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:layout_marginEnd="8dp"
+                    android:text=""
+                android:contentDescription="Limits"
+                android:drawableStart="@drawable/ic_calm_sliders"
+                android:drawableTint="@color/calm_ink"
+                    android:textColor="@color/calm_ink"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_calm_card_yellow"
+                    android:fontFamily="@font/nunito"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+        app:useMaterialThemeColors="false"
+        app:thumbTint="@color/calm_switch_thumb"
+        app:trackTint="@color/calm_switch_track"
+        app:trackDecorationTint="@android:color/transparent"
+                    android:id="@+id/switchTargetInstagram"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvStatusInstagram"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone"
+                android:textColor="@color/accent_red"
+                android:textSize="11.5sp"
+                android:fontFamily="@font/nunito" />
+        </LinearLayout>
+
+        <!-- 2. YouTube -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_calm_card_paper"
+            android:padding="12dp"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="YouTube"
+                        android:textColor="@color/calm_ink"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/nunito" />
+
+                    <TextView
+                        android:id="@+id/tvSubtitleYouTube"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="Shorts &amp; Videos"
+                        android:textColor="@color/calm_ink_soft"
+                        android:textSize="12sp"
+                        android:fontFamily="@font/nunito"
+                android:visibility="gone" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnConfigTargetYouTube"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:layout_marginEnd="8dp"
+                    android:text=""
+                android:contentDescription="Limits"
+                android:drawableStart="@drawable/ic_calm_sliders"
+                android:drawableTint="@color/calm_ink"
+                    android:textColor="@color/calm_ink"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_calm_card_yellow"
+                    android:fontFamily="@font/nunito"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+        app:useMaterialThemeColors="false"
+        app:thumbTint="@color/calm_switch_thumb"
+        app:trackTint="@color/calm_switch_track"
+        app:trackDecorationTint="@android:color/transparent"
+                    android:id="@+id/switchTargetYouTube"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvStatusYouTube"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone"
+                android:textColor="@color/accent_red"
+                android:textSize="11.5sp"
+                android:fontFamily="@font/nunito" />
+
+            <!-- YouTube All Videos Toggle Row -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Whole YouTube app"
+                    android:textColor="@color/calm_ink_soft"
+                    android:textSize="11.5sp"
+                    android:fontFamily="@font/nunito" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+        app:useMaterialThemeColors="false"
+        app:thumbTint="@color/calm_switch_thumb"
+        app:trackTint="@color/calm_switch_track"
+        app:trackDecorationTint="@android:color/transparent"
+                    android:id="@+id/switchTargetYouTubeAllVideos"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="false" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 3. Snapchat -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_calm_card_paper"
+            android:padding="12dp"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Snapchat"
+                        android:textColor="@color/calm_ink"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/nunito" />
+
+                    <TextView
+                        android:id="@+id/tvSubtitleSnapchat"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="Spotlight Reels"
+                        android:textColor="@color/calm_ink_soft"
+                        android:textSize="12sp"
+                        android:fontFamily="@font/nunito"
+                android:visibility="gone" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnConfigTargetSnapchat"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:layout_marginEnd="8dp"
+                    android:text=""
+                android:contentDescription="Limits"
+                android:drawableStart="@drawable/ic_calm_sliders"
+                android:drawableTint="@color/calm_ink"
+                    android:textColor="@color/calm_ink"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_calm_card_yellow"
+                    android:fontFamily="@font/nunito"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+        app:useMaterialThemeColors="false"
+        app:thumbTint="@color/calm_switch_thumb"
+        app:trackTint="@color/calm_switch_track"
+        app:trackDecorationTint="@android:color/transparent"
+                    android:id="@+id/switchTargetSnapchat"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvStatusSnapchat"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone"
+                android:textColor="@color/accent_red"
+                android:textSize="11.5sp"
+                android:fontFamily="@font/nunito" />
+        </LinearLayout>
+
+        <!-- 4. Facebook -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_calm_card_paper"
+            android:padding="12dp"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Facebook"
+                        android:textColor="@color/calm_ink"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/nunito" />
+
+                    <TextView
+                        android:id="@+id/tvSubtitleFacebook"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="Reels &amp; Feed"
+                        android:textColor="@color/calm_ink_soft"
+                        android:textSize="12sp"
+                        android:fontFamily="@font/nunito"
+                android:visibility="gone" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnConfigTargetFacebook"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:layout_marginEnd="8dp"
+                    android:text=""
+                android:contentDescription="Limits"
+                android:drawableStart="@drawable/ic_calm_sliders"
+                android:drawableTint="@color/calm_ink"
+                    android:textColor="@color/calm_ink"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_calm_card_yellow"
+                    android:fontFamily="@font/nunito"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+        app:useMaterialThemeColors="false"
+        app:thumbTint="@color/calm_switch_thumb"
+        app:trackTint="@color/calm_switch_track"
+        app:trackDecorationTint="@android:color/transparent"
+                    android:id="@+id/switchTargetFacebook"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvStatusFacebook"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone"
+                android:textColor="@color/accent_red"
+                android:textSize="11.5sp"
+                android:fontFamily="@font/nunito" />
+        </LinearLayout>
+
+        <!-- 5. TikTok -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_calm_card_paper"
+            android:padding="12dp"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="TikTok"
+                        android:textColor="@color/calm_ink"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/nunito" />
+
+                    <TextView
+                        android:id="@+id/tvSubtitleTikTok"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="For You feed"
+                        android:textColor="@color/calm_ink_soft"
+                        android:textSize="12sp"
+                        android:fontFamily="@font/nunito"
+                android:visibility="gone" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnConfigTargetTikTok"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:layout_marginEnd="8dp"
+                    android:text=""
+                android:contentDescription="Limits"
+                android:drawableStart="@drawable/ic_calm_sliders"
+                android:drawableTint="@color/calm_ink"
+                    android:textColor="@color/calm_ink"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_calm_card_yellow"
+                    android:fontFamily="@font/nunito"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+        app:useMaterialThemeColors="false"
+        app:thumbTint="@color/calm_switch_thumb"
+        app:trackTint="@color/calm_switch_track"
+        app:trackDecorationTint="@android:color/transparent"
+                    android:id="@+id/switchTargetTikTok"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvStatusTikTok"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone"
+                android:textColor="@color/accent_red"
+                android:textSize="11.5sp"
+                android:fontFamily="@font/nunito" />
+        </LinearLayout>
+
+        <!-- 6. Reddit -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_calm_card_paper"
+            android:padding="12dp"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Reddit"
+                        android:textColor="@color/calm_ink"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/nunito" />
+
+                    <TextView
+                        android:id="@+id/tvSubtitleReddit"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="Video player"
+                        android:textColor="@color/calm_ink_soft"
+                        android:textSize="12sp"
+                        android:fontFamily="@font/nunito"
+                android:visibility="gone" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnConfigTargetReddit"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:layout_marginEnd="8dp"
+                    android:text=""
+                android:contentDescription="Limits"
+                android:drawableStart="@drawable/ic_calm_sliders"
+                android:drawableTint="@color/calm_ink"
+                    android:textColor="@color/calm_ink"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_calm_card_yellow"
+                    android:fontFamily="@font/nunito"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+        app:useMaterialThemeColors="false"
+        app:thumbTint="@color/calm_switch_thumb"
+        app:trackTint="@color/calm_switch_track"
+        app:trackDecorationTint="@android:color/transparent"
+                    android:id="@+id/switchTargetReddit"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvStatusReddit"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone"
+                android:textColor="@color/accent_red"
+                android:textSize="11.5sp"
+                android:fontFamily="@font/nunito" />
+
+            <!-- Reddit whole-feed toggle: off = only the full-screen video player counts -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Whole Reddit feed"
+                    android:textColor="@color/calm_ink_soft"
+                    android:textSize="11.5sp"
+                    android:fontFamily="@font/nunito" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+        app:useMaterialThemeColors="false"
+        app:thumbTint="@color/calm_switch_thumb"
+        app:trackTint="@color/calm_switch_track"
+        app:trackDecorationTint="@android:color/transparent"
+                    android:id="@+id/switchTargetRedditWholeFeed"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:checked="false" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 7. X -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_calm_card_paper"
+            android:padding="12dp"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="X"
+                        android:textColor="@color/calm_ink"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/nunito" />
+
+                    <TextView
+                        android:id="@+id/tvSubtitleX"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="Video player"
+                        android:textColor="@color/calm_ink_soft"
+                        android:textSize="12sp"
+                        android:fontFamily="@font/nunito"
+                android:visibility="gone" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnConfigTargetX"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:layout_marginEnd="8dp"
+                    android:text=""
+                android:contentDescription="Limits"
+                android:drawableStart="@drawable/ic_calm_sliders"
+                android:drawableTint="@color/calm_ink"
+                    android:textColor="@color/calm_ink"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_calm_card_yellow"
+                    android:fontFamily="@font/nunito"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+        app:useMaterialThemeColors="false"
+        app:thumbTint="@color/calm_switch_thumb"
+        app:trackTint="@color/calm_switch_track"
+        app:trackDecorationTint="@android:color/transparent"
+                    android:id="@+id/switchTargetX"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvStatusX"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone"
+                android:textColor="@color/accent_red"
+                android:textSize="11.5sp"
+                android:fontFamily="@font/nunito" />
+
+            <!-- X whole-feed toggle: off = only the full-screen video player counts -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Whole X feed"
+                    android:textColor="@color/calm_ink_soft"
+                    android:textSize="11.5sp"
+                    android:fontFamily="@font/nunito" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+        app:useMaterialThemeColors="false"
+        app:thumbTint="@color/calm_switch_thumb"
+        app:trackTint="@color/calm_switch_track"
+        app:trackDecorationTint="@android:color/transparent"
+                    android:id="@+id/switchTargetXWholeFeed"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:checked="false" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 8. Browsers -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_calm_card_paper"
+            android:padding="12dp"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Browsers"
+                        android:textColor="@color/calm_ink"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/nunito" />
+
+                    <TextView
+                        android:id="@+id/tvSubtitleBrowsers"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="Shorts &amp; Reels on the web"
+                        android:textColor="@color/calm_ink_soft"
+                        android:textSize="12sp"
+                        android:fontFamily="@font/nunito"
+                android:visibility="gone" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnConfigTargetBrowsers"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:layout_marginEnd="8dp"
+                    android:text=""
+                android:contentDescription="Limits"
+                android:drawableStart="@drawable/ic_calm_sliders"
+                android:drawableTint="@color/calm_ink"
+                    android:textColor="@color/calm_ink"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_calm_card_yellow"
+                    android:fontFamily="@font/nunito"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+        app:useMaterialThemeColors="false"
+        app:thumbTint="@color/calm_switch_thumb"
+        app:trackTint="@color/calm_switch_track"
+        app:trackDecorationTint="@android:color/transparent"
+                    android:id="@+id/switchTargetBrowsers"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvStatusBrowsers"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone"
+                android:textColor="@color/accent_red"
+                android:textSize="11.5sp"
+                android:fontFamily="@font/nunito" />
+        </LinearLayout>
+
+        <!-- Close Button -->
+        <TextView
+            android:id="@+id/btnCloseTargetApps"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/bg_calm_card_yellow"
+            android:gravity="center"
+            android:text="Done"
+            android:textColor="@color/calm_ink"
+            android:textSize="14.5sp"
+            android:textStyle="bold"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/nunito" />
+
+    </LinearLayout>
+</ScrollView>

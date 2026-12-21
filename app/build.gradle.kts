@@ -8,17 +8,21 @@ android {
     namespace = "com.antiscroller.kitty"
     compileSdk = 36
 
+    val targetAppId = project.findProperty("appId") as? String ?: "com.clawse.app"
+    val targetAppName = project.findProperty("appName") as? String ?: "Clawse"
+
     defaultConfig {
-        applicationId = "com.clawse.app"
+        applicationId = targetAppId
+        manifestPlaceholders["appName"] = targetAppName
         minSdk = 26
         targetSdk = 36
-        versionCode = 47
-        versionName = "1.0.46"
+        versionCode = 99
+        versionName = "1.0.99"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Cloudflare Worker that relays guardian alerts as push notifications (see /worker)
-        buildConfigField("String", "GUARDIAN_RELAY_URL", "\"https://clawback-guardian.clawback-guardian-worker.workers.dev\"")
+        buildConfigField("String", "GUARDIAN_RELAY_URL", "\"https://clawback-guardian.hussrun.workers.dev\"")
     }
 
     signingConfigs {
@@ -63,6 +67,23 @@ android {
         checkReleaseBuilds = false
         abortOnError = false
     }
+
+    packaging {
+        jniLibs {
+            excludes += "**/libdatastore_shared_counter.so"
+        }
+    }
+}
+
+tasks.matching { it.name == "bundleRelease" }.configureEach {
+    doLast {
+        val outName = "${android.defaultConfig.manifestPlaceholders["appName"] ?: "Clawse"}-v${android.defaultConfig.versionName}-release.aab"
+        copy {
+            from(layout.buildDirectory.file("outputs/bundle/release/app-release.aab"))
+            into(rootProject.layout.projectDirectory.dir("dist"))
+            rename { outName }
+        }
+    }
 }
 
 dependencies {
@@ -73,9 +94,16 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.9.0")
     implementation("androidx.preference:preference-ktx:1.2.1")
     implementation("com.android.billingclient:billing-ktx:8.0.0")
+    implementation("com.google.android.play:app-update-ktx:2.1.0")
+    implementation("com.google.android.gms:play-services-ads:23.6.0")
+    // Ed25519 verify for offline promo keys (platform Ed25519 needs API 33, minSdk is 26)
+    implementation("org.bouncycastle:bcprov-jdk18on:1.80")
     implementation(platform("com.google.firebase:firebase-bom:34.10.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
     implementation("com.google.firebase:firebase-messaging")
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     testImplementation("junit:junit:4.13.2")
 }

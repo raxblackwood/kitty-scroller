@@ -37,7 +37,7 @@
                 android:textColor="@color/sticker_ink"
                 android:textSize="18sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/bricolage_grotesque" />
+                android:fontFamily="@font/nunito" />
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
@@ -52,7 +52,7 @@
             android:textColor="@color/sticker_ink_muted"
             android:textSize="13sp"
             android:textStyle="bold"
-            android:fontFamily="@font/bricolage_grotesque"
+            android:fontFamily="@font/nunito"
             style="@style/Widget.Material3.Button.TextButton" />
     </RelativeLayout>
 
@@ -88,6 +88,6 @@
         android:textStyle="bold"
         android:clickable="true"
         android:focusable="true"
-        android:fontFamily="@font/bricolage_grotesque" />
+        android:fontFamily="@font/nunito" />
 
 </LinearLayout>

@@ -37,7 +37,7 @@
                     android:text="Clawse"
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="26sp"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
 
                 <!-- Status Badge -->
                 <LinearLayout
@@ -60,7 +60,7 @@
                         android:text="ON GUARD"
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="10.5sp"
-                        android:fontFamily="@font/silkscreen_regular" />
+                        android:fontFamily="@font/tiny5" />
                 </LinearLayout>
 
                 <View
@@ -80,6 +80,13 @@
                     app:tint="@color/pixel_dark_ink_bright" />
             </LinearLayout>
 
+            <!-- Ad slot: blank, collapses to nothing until a banner loads into it -->
+            <FrameLayout
+                android:id="@+id/layoutAdContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal" />
+
             <!-- 2. Permission Floater Warning -->
             <LinearLayout
                 android:id="@+id/cardPermissionFloater"
@@ -98,7 +105,7 @@
                     android:text="PERMISSIONS NEEDED"
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="12sp"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -107,7 +114,7 @@
                     android:text="Accessibility or Overlay permissions are not granted. Clawse is currently inactive."
                     android:textColor="@color/pixel_dark_ink_muted"
                     android:textSize="13sp"
-                    android:fontFamily="@font/bricolage_grotesque" />
+                    android:fontFamily="@font/space_grotesk" />
 
                 <TextView
                     android:id="@+id/btnEnablePermissionsFloater"
@@ -119,10 +126,16 @@
                     android:textColor="@color/pixel_dark_bg"
                     android:textSize="11sp"
                     android:background="@drawable/bg_pixel_dark_btn_action"
-                    android:fontFamily="@font/silkscreen_bold"
+                    android:fontFamily="@font/tiny5"
                     android:clickable="true"
                     android:focusable="true" />
             </LinearLayout>
+
+            <!-- Dynamic Guardian Surveillance Container (placed at top in Guardian Mode) -->
+            <FrameLayout
+                android:id="@+id/containerTopGuardian"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
 
             <!-- 3. Hero Bento Card (Matching Reference Design in Dark Mode) -->
             <com.google.android.material.card.MaterialCardView
@@ -191,7 +204,7 @@
                                 android:text="0"
                                 android:textColor="@color/pixel_dark_ink_bright"
                                 android:textSize="48sp"
-                                android:fontFamily="@font/silkscreen_bold" />
+                                android:fontFamily="@font/tiny5" />
 
                             <TextView
                                 android:id="@+id/tvScrollLimit"
@@ -203,18 +216,15 @@
                                 android:textColor="@color/pixel_dark_ink_muted"
                                 android:textSize="15sp"
                                 android:textStyle="bold"
-                                android:fontFamily="@font/bricolage_grotesque" />
+                                android:fontFamily="@font/space_grotesk" />
                         </LinearLayout>
 
-                        <View
-                            android:layout_width="0dp"
-                            android:layout_height="1dp"
-                            android:layout_weight="1" />
-
-                        <!-- Speech Bubble (Anchored under peeking cat) -->
+                        <!-- Speech Bubble (Anchored under peeking cat): takes the rest of the row so narrow screens never clip it -->
                         <LinearLayout
                             android:id="@+id/cardSpeechBubble"
-                            android:layout_width="168dp"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:layout_marginStart="12dp"
                             android:layout_height="wrap_content"
                             android:background="@drawable/bg_pixel_dark_speech_bubble"
                             android:paddingStart="12dp"
@@ -231,7 +241,7 @@
                                 android:textColor="@color/pixel_dark_ink_bright"
                                 android:textSize="12.5sp"
                                 android:lineSpacingExtra="1.5dp"
-                                android:fontFamily="@font/bricolage_grotesque" />
+                                android:fontFamily="@font/space_grotesk" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -260,7 +270,26 @@
                             android:textColor="@color/pixel_dark_ink_bright"
                             android:textSize="13sp"
                             android:textStyle="bold"
-                            android:fontFamily="@font/bricolage_grotesque" />
+                            android:fontFamily="@font/space_grotesk" />
+
+                        <!-- Clean-day streak: small box in the stats bar -->
+                        <TextView
+                            android:id="@+id/tvStreakBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:gravity="center"
+                            android:paddingStart="8dp"
+                            android:paddingEnd="8dp"
+                            android:paddingTop="5dp"
+                            android:paddingBottom="5dp"
+                            android:text="🔥 0\nDAYS"
+                            android:textColor="@color/pixel_dark_awning_yellow"
+                            android:textSize="9sp"
+                            android:background="@drawable/bg_pixel_dark_btn_secondary"
+                            android:fontFamily="@font/tiny5"
+                            android:clickable="true"
+                            android:focusable="true" />
 
                         <!-- Mini Histogram Bar Chart Button -->
                         <ImageView
@@ -279,6 +308,7 @@
             </com.google.android.material.card.MaterialCardView>
 
             <!-- 4. "Your Cat" Section Header -->
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -295,7 +325,7 @@
                     android:text="Your cat"
                     android:textColor="@color/pixel_dark_ink_bright"
                     android:textSize="18sp"
-                    android:fontFamily="@font/silkscreen_bold" />
+                    android:fontFamily="@font/tiny5" />
 
                 <TextView
                     android:id="@+id/btnUnlockBreeds"
@@ -305,17 +335,28 @@
                     android:textColor="@color/pixel_dark_awning_yellow"
                     android:textSize="13sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/bricolage_grotesque"
+                    android:fontFamily="@font/space_grotesk"
                     android:clickable="true"
                     android:focusable="true" />
             </LinearLayout>
 
-            <!-- 5. 7 Cat Breed Grid (Clean 3x2 + Casper, matching reference design) -->
-            <!-- Row 1: Ginger, Tabby, Saturn -->
-            <LinearLayout
+            <!-- 5. Cat Breed Grid with partial peek and faded Show More drawer trigger -->
+            <FrameLayout
+                android:id="@+id/containerCatPreview"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:layout_height="215dp"
+                android:layout_marginTop="12dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <!-- Row 1: Ginger, Tabby, Saturn -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
 
                 <!-- Ginger -->
                 <LinearLayout
@@ -333,12 +374,24 @@
                     android:clickable="true"
                     android:focusable="true">
 
-                    <ImageView
-                        android:id="@+id/ivCatGinger"
+                    <FrameLayout
                         android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        android:src="@drawable/kitty_ginger_loaf"
-                        android:contentDescription="Ginger" />
+                        android:layout_height="56dp">
+                        <ImageView
+                            android:id="@+id/ivCatGinger"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:src="@drawable/kitty_ginger_loaf"
+                            android:contentDescription="Ginger" />
+                        <ImageView
+                            android:id="@+id/badgeCatGinger"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="top|end"
+                            android:padding="3dp"
+                            android:visibility="gone"
+                            android:contentDescription="Lock status" />
+                    </FrameLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -348,7 +401,7 @@
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="13sp"
                         android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -358,7 +411,7 @@
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="10.5sp"
                         android:gravity="center"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
 
                 <Space
@@ -381,12 +434,24 @@
                     android:clickable="true"
                     android:focusable="true">
 
-                    <ImageView
-                        android:id="@+id/ivCatTabby"
+                    <FrameLayout
                         android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        android:src="@drawable/kitty_tabby_loaf"
-                        android:contentDescription="Tabby" />
+                        android:layout_height="56dp">
+                        <ImageView
+                            android:id="@+id/ivCatTabby"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:src="@drawable/kitty_tabby_loaf"
+                            android:contentDescription="Tabby" />
+                        <ImageView
+                            android:id="@+id/badgeCatTabby"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="top|end"
+                            android:padding="3dp"
+                            android:visibility="gone"
+                            android:contentDescription="Lock status" />
+                    </FrameLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -396,7 +461,7 @@
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="13sp"
                         android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -406,7 +471,7 @@
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="10.5sp"
                         android:gravity="center"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
 
                 <Space
@@ -429,12 +494,24 @@
                     android:clickable="true"
                     android:focusable="true">
 
-                    <ImageView
-                        android:id="@+id/ivCatSaturn"
+                    <FrameLayout
                         android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        android:src="@drawable/kitty_saturn_loaf"
-                        android:contentDescription="Saturn" />
+                        android:layout_height="56dp">
+                        <ImageView
+                            android:id="@+id/ivCatSaturn"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:src="@drawable/kitty_saturn_loaf"
+                            android:contentDescription="Saturn" />
+                        <ImageView
+                            android:id="@+id/badgeCatSaturn"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="top|end"
+                            android:padding="3dp"
+                            android:visibility="gone"
+                            android:contentDescription="Lock status" />
+                    </FrameLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -444,7 +521,7 @@
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="13sp"
                         android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -454,7 +531,7 @@
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="10.5sp"
                         android:gravity="center"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -481,12 +558,24 @@
                     android:clickable="true"
                     android:focusable="true">
 
-                    <ImageView
-                        android:id="@+id/ivCatRolex"
+                    <FrameLayout
                         android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        android:src="@drawable/kitty_rolex_loaf"
-                        android:contentDescription="Rolex" />
+                        android:layout_height="56dp">
+                        <ImageView
+                            android:id="@+id/ivCatRolex"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:src="@drawable/kitty_rolex_loaf"
+                            android:contentDescription="Rolex" />
+                        <ImageView
+                            android:id="@+id/badgeCatRolex"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="top|end"
+                            android:padding="3dp"
+                            android:visibility="gone"
+                            android:contentDescription="Lock status" />
+                    </FrameLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -496,7 +585,7 @@
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="13sp"
                         android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -506,7 +595,7 @@
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="10.5sp"
                         android:gravity="center"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
 
                 <Space
@@ -529,12 +618,24 @@
                     android:clickable="true"
                     android:focusable="true">
 
-                    <ImageView
-                        android:id="@+id/ivCatSalmon"
+                    <FrameLayout
                         android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        android:src="@drawable/kitty_salmon_loaf"
-                        android:contentDescription="Salmon" />
+                        android:layout_height="56dp">
+                        <ImageView
+                            android:id="@+id/ivCatSalmon"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:src="@drawable/kitty_salmon_loaf"
+                            android:contentDescription="Salmon" />
+                        <ImageView
+                            android:id="@+id/badgeCatSalmon"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="top|end"
+                            android:padding="3dp"
+                            android:visibility="gone"
+                            android:contentDescription="Lock status" />
+                    </FrameLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -544,7 +645,7 @@
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="13sp"
                         android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -554,7 +655,7 @@
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="10.5sp"
                         android:gravity="center"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
 
                 <Space
@@ -577,12 +678,24 @@
                     android:clickable="true"
                     android:focusable="true">
 
-                    <ImageView
-                        android:id="@+id/ivCatKatrina"
+                    <FrameLayout
                         android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        android:src="@drawable/kitty_katrina_loaf"
-                        android:contentDescription="Katrina" />
+                        android:layout_height="56dp">
+                        <ImageView
+                            android:id="@+id/ivCatKatrina"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:src="@drawable/kitty_katrina_loaf"
+                            android:contentDescription="Katrina" />
+                        <ImageView
+                            android:id="@+id/badgeCatKatrina"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="top|end"
+                            android:padding="3dp"
+                            android:visibility="gone"
+                            android:contentDescription="Lock status" />
+                    </FrameLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -592,7 +705,7 @@
                         android:textColor="@color/pixel_dark_ink_bright"
                         android:textSize="13sp"
                         android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -602,59 +715,234 @@
                         android:textColor="@color/pixel_dark_ink_muted"
                         android:textSize="10.5sp"
                         android:gravity="center"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Row 3: Casper -->
+            <!-- Row 3: Casper, Toni, Cypher -->
             <LinearLayout
-                android:id="@+id/cardCatCasper"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:background="@drawable/bg_pixel_dark_cat_card_unselected"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingTop="12dp"
-                android:paddingBottom="12dp"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:clickable="true"
-                android:focusable="true">
+                android:orientation="horizontal">
 
-                <ImageView
-                    android:id="@+id/ivCatCasper"
-                    android:layout_width="50dp"
-                    android:layout_height="50dp"
-                    android:src="@drawable/kitty_casper_loaf"
-                    android:contentDescription="Casper" />
-
+                <!-- Casper -->
                 <LinearLayout
+                    android:id="@+id/cardCatCasper"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
                     android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:background="@drawable/bg_pixel_dark_cat_card_unselected"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:paddingTop="14dp"
+                    android:paddingBottom="14dp"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <FrameLayout
+                        android:layout_width="56dp"
+                        android:layout_height="56dp">
+                        <ImageView
+                            android:id="@+id/ivCatCasper"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:src="@drawable/kitty_casper_loaf"
+                            android:contentDescription="Casper" />
+                        <ImageView
+                            android:id="@+id/badgeCatCasper"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="top|end"
+                            android:padding="3dp"
+                            android:visibility="gone"
+                            android:contentDescription="Lock status" />
+                    </FrameLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
                         android:text="Casper"
                         android:textColor="@color/pixel_dark_ink_bright"
-                        android:textSize="14sp"
+                        android:textSize="13sp"
                         android:textStyle="bold"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:fontFamily="@font/space_grotesk" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Quietly haunts your feed and guards your limits 👾"
+                        android:text="Spooky haunt"
                         android:textColor="@color/pixel_dark_ink_muted"
-                        android:textSize="11.5sp"
-                        android:fontFamily="@font/bricolage_grotesque" />
+                        android:textSize="10.5sp"
+                        android:gravity="center"
+                        android:fontFamily="@font/space_grotesk" />
+                </LinearLayout>
+
+                <Space
+                    android:layout_width="10dp"
+                    android:layout_height="1dp" />
+
+                <!-- Toni -->
+                <LinearLayout
+                    android:id="@+id/cardCatToni"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_pixel_dark_cat_card_unselected"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:paddingTop="14dp"
+                    android:paddingBottom="14dp"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <FrameLayout
+                        android:layout_width="56dp"
+                        android:layout_height="56dp">
+                        <ImageView
+                            android:id="@+id/ivCatToni"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:src="@drawable/kitty_toni_loaf"
+                            android:contentDescription="Toni" />
+                        <ImageView
+                            android:id="@+id/badgeCatToni"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="top|end"
+                            android:padding="3dp"
+                            android:visibility="gone"
+                            android:contentDescription="Lock status" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Toni"
+                        android:textColor="@color/pixel_dark_ink_bright"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/space_grotesk" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Ninja slice"
+                        android:textColor="@color/pixel_dark_ink_muted"
+                        android:textSize="10.5sp"
+                        android:gravity="center"
+                        android:fontFamily="@font/space_grotesk" />
+                </LinearLayout>
+
+                <Space
+                    android:layout_width="10dp"
+                    android:layout_height="1dp" />
+
+                <!-- Cypher -->
+                <LinearLayout
+                    android:id="@+id/cardCatCypher"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_pixel_dark_cat_card_unselected"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:paddingTop="14dp"
+                    android:paddingBottom="14dp"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <FrameLayout
+                        android:layout_width="56dp"
+                        android:layout_height="56dp">
+                        <ImageView
+                            android:id="@+id/ivCatCypher"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:src="@drawable/kitty_cypher_loaf"
+                            android:contentDescription="Cypher" />
+                        <ImageView
+                            android:id="@+id/badgeCatCypher"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="top|end"
+                            android:padding="3dp"
+                            android:visibility="gone"
+                            android:contentDescription="Lock status" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Cypher"
+                        android:textColor="@color/pixel_dark_ink_bright"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/space_grotesk" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Cyber glitch"
+                        android:textColor="@color/pixel_dark_ink_muted"
+                        android:textSize="10.5sp"
+                        android:gravity="center"
+                        android:fontFamily="@font/space_grotesk" />
                 </LinearLayout>
             </LinearLayout>
+        </LinearLayout>
+
+        <!-- Faded gradient overlay with "View all cats" drawer trigger -->
+        <RelativeLayout
+            android:id="@+id/btnOpenCatDrawer"
+            android:layout_width="match_parent"
+            android:layout_height="90dp"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_faded_cat_drawer_overlay_dark"
+            android:clickable="true"
+            android:focusable="true">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_alignParentBottom="true"
+                android:layout_centerHorizontal="true"
+                android:layout_marginBottom="4dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:gravity="center"
+                android:background="@drawable/bg_pixel_dark_btn_menu"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🐾 VIEW ALL CATS"
+                    android:textColor="@color/pixel_dark_ink_bright"
+                    android:textSize="12sp"
+                    android:fontFamily="@font/tiny5" />
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_marginStart="6dp"
+                    android:src="@drawable/ic_chevron_down"
+                    app:tint="@color/pixel_dark_ink_bright" />
+            </LinearLayout>
+        </RelativeLayout>
+    </FrameLayout>
 
             <!-- 6. Protection Section (3 Consistent Panels in 8-Bit Arcade Dark) -->
             <TextView
@@ -666,7 +954,7 @@
                 android:text="PROTECTION"
                 android:textColor="@color/pixel_dark_ink_bright"
                 android:textSize="18sp"
-                android:fontFamily="@font/silkscreen_bold" />
+                android:fontFamily="@font/tiny5" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -715,7 +1003,7 @@
                                 android:text="PIN SECURITY"
                                 android:textColor="@color/pixel_dark_ink_bright"
                                 android:textSize="14sp"
-                                android:fontFamily="@font/silkscreen_bold" />
+                                android:fontFamily="@font/tiny5" />
 
                             <TextView
                                 android:id="@+id/tvGuardianStatus"
@@ -725,11 +1013,12 @@
                                 android:text="Locks your settings behind a PIN."
                                 android:textColor="@color/pixel_dark_ink_muted"
                                 android:textSize="12.5sp"
-                                android:fontFamily="@font/bricolage_grotesque" />
+                                android:fontFamily="@font/space_grotesk" />
                         </LinearLayout>
 
                         <TextView
                             android:id="@+id/btnSetGuardianPin"
+                            android:layout_marginStart="10dp"
                             android:layout_width="wrap_content"
                             android:layout_height="38dp"
                             android:paddingStart="14dp"
@@ -739,7 +1028,7 @@
                             android:textColor="@color/pixel_dark_bg"
                             android:textSize="11.5sp"
                             android:background="@drawable/bg_pixel_dark_btn_action"
-                            android:fontFamily="@font/silkscreen_bold"
+                            android:fontFamily="@font/tiny5"
                             android:clickable="true"
                             android:focusable="true" />
 
@@ -755,7 +1044,7 @@
                             android:textColor="@color/pixel_dark_ink_bright"
                             android:textSize="11.5sp"
                             android:background="@drawable/bg_pixel_dark_btn_secondary"
-                            android:fontFamily="@font/silkscreen_bold"
+                            android:fontFamily="@font/tiny5"
                             android:visibility="gone"
                             android:clickable="true"
                             android:focusable="true" />
@@ -783,7 +1072,7 @@
                             android:text="DAILY REEL LIMIT"
                             android:textColor="@color/pixel_dark_ink_bright"
                             android:textSize="11.5sp"
-                            android:fontFamily="@font/silkscreen_bold" />
+                            android:fontFamily="@font/tiny5" />
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -806,7 +1095,7 @@
                                 android:inputType="number"
                                 android:maxLength="4"
                                 android:textColor="@color/pixel_dark_ink_bright"
-                                android:fontFamily="@font/bricolage_grotesque" />
+                                android:fontFamily="@font/space_grotesk" />
 
                             <TextView
                                 android:id="@+id/btnSetCustomLimit"
@@ -819,7 +1108,7 @@
                                 android:textColor="@color/pixel_dark_bg"
                                 android:background="@drawable/bg_pixel_dark_btn_action"
                                 android:textSize="11.5sp"
-                                android:fontFamily="@font/silkscreen_bold"
+                                android:fontFamily="@font/tiny5"
                                 android:clickable="true"
                                 android:focusable="true" />
                         </LinearLayout>
@@ -833,7 +1122,7 @@
                             android:textColor="@color/pixel_dark_awning_yellow"
                             android:textSize="12.5sp"
                             android:textStyle="bold"
-                            android:fontFamily="@font/bricolage_grotesque" />
+                            android:fontFamily="@font/space_grotesk" />
 
                         <View
                             android:layout_width="match_parent"
@@ -849,40 +1138,145 @@
                             android:text="MONITORED APPS"
                             android:textColor="@color/pixel_dark_ink_bright"
                             android:textSize="11.5sp"
-                            android:fontFamily="@font/silkscreen_bold" />
+                            android:fontFamily="@font/tiny5" />
 
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/switchInstagram"
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:checked="true"
-                            android:text="Instagram (Reels &amp; Feed)"
-                            android:textColor="@color/pixel_dark_ink_bright" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/switchYouTube"
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchInstagram"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:checked="true"
+                                android:text="Instagram (Reels &amp; Feed)"
+                                android:textColor="@color/pixel_dark_ink_bright" />
+
+                            <TextView
+                                android:id="@+id/btnConfigInstagram"
+                                android:layout_width="wrap_content"
+                                android:layout_height="26dp"
+                                android:gravity="center"
+                                android:paddingStart="8dp"
+                                android:paddingEnd="8dp"
+                                android:text="⚙️ LIMITS"
+                                android:textColor="@color/pixel_dark_awning_yellow"
+                                android:textSize="10sp"
+                                android:background="@drawable/bg_pixel_dark_btn_secondary"
+                                android:fontFamily="@font/tiny5"
+                                android:clickable="true"
+                                android:focusable="true" />
+                        </LinearLayout>
+
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:checked="true"
-                            android:text="YouTube (Shorts)"
-                            android:textColor="@color/pixel_dark_ink_bright" />
+                            android:layout_marginTop="2dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchYouTube"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:checked="true"
+                                android:text="YouTube (Shorts)"
+                                android:textColor="@color/pixel_dark_ink_bright" />
+
+                            <TextView
+                                android:id="@+id/btnConfigYouTube"
+                                android:layout_width="wrap_content"
+                                android:layout_height="26dp"
+                                android:gravity="center"
+                                android:paddingStart="8dp"
+                                android:paddingEnd="8dp"
+                                android:text="⚙️ LIMITS"
+                                android:textColor="@color/pixel_dark_awning_yellow"
+                                android:textSize="10sp"
+                                android:background="@drawable/bg_pixel_dark_btn_secondary"
+                                android:fontFamily="@font/tiny5"
+                                android:clickable="true"
+                                android:focusable="true" />
+                        </LinearLayout>
 
                         <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/switchSnapchat"
+                            android:id="@+id/switchYouTubeAllVideos"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:checked="true"
-                            android:text="Snapchat (Spotlight)"
+                            android:layout_marginStart="16dp"
+                            android:checked="false"
+                            android:text="Cover All YouTube (Feed &amp; Videos)"
+                            android:textSize="13sp"
                             android:textColor="@color/pixel_dark_ink_bright" />
 
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/switchFacebook"
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:checked="true"
-                            android:text="Facebook (Reels)"
-                            android:textColor="@color/pixel_dark_ink_bright" />
+                            android:layout_marginTop="2dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchSnapchat"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:checked="true"
+                                android:text="Snapchat (Spotlight)"
+                                android:textColor="@color/pixel_dark_ink_bright" />
+
+                            <TextView
+                                android:id="@+id/btnConfigSnapchat"
+                                android:layout_width="wrap_content"
+                                android:layout_height="26dp"
+                                android:gravity="center"
+                                android:paddingStart="8dp"
+                                android:paddingEnd="8dp"
+                                android:text="⚙️ LIMITS"
+                                android:textColor="@color/pixel_dark_awning_yellow"
+                                android:textSize="10sp"
+                                android:background="@drawable/bg_pixel_dark_btn_secondary"
+                                android:fontFamily="@font/tiny5"
+                                android:clickable="true"
+                                android:focusable="true" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchFacebook"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:checked="true"
+                                android:text="Facebook (Reels)"
+                                android:textColor="@color/pixel_dark_ink_bright" />
+
+                            <TextView
+                                android:id="@+id/btnConfigFacebook"
+                                android:layout_width="wrap_content"
+                                android:layout_height="26dp"
+                                android:gravity="center"
+                                android:paddingStart="8dp"
+                                android:paddingEnd="8dp"
+                                android:text="⚙️ LIMITS"
+                                android:textColor="@color/pixel_dark_awning_yellow"
+                                android:textSize="10sp"
+                                android:background="@drawable/bg_pixel_dark_btn_secondary"
+                                android:fontFamily="@font/tiny5"
+                                android:clickable="true"
+                                android:focusable="true" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/btnGuardianResetToday"
@@ -894,15 +1288,20 @@
                             android:textColor="@color/pixel_dark_ink_bright"
                             android:background="@drawable/bg_pixel_dark_btn_secondary"
                             android:textSize="11.5sp"
-                            android:fontFamily="@font/silkscreen_bold"
+                            android:fontFamily="@font/tiny5"
                             android:clickable="true"
                             android:focusable="true" />
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- Panel 2: Guardian Alerts -->
-                <LinearLayout
-                    android:id="@+id/cardGuardianProtection"
+                <!-- Panel 2: Guardian Alerts Container -->
+                <FrameLayout
+                    android:id="@+id/containerBottomGuardian"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <LinearLayout
+                        android:id="@+id/cardGuardianProtection"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
@@ -937,12 +1336,13 @@
                             android:orientation="vertical">
 
                             <TextView
+                                android:id="@+id/tvGuardianCardTitle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="GUARDIAN ALERTS"
                                 android:textColor="@color/pixel_dark_ink_bright"
                                 android:textSize="14sp"
-                                android:fontFamily="@font/silkscreen_bold" />
+                                android:fontFamily="@font/tiny5" />
 
                             <TextView
                                 android:id="@+id/tvGuardianEndpointSummary"
@@ -952,11 +1352,12 @@
                                 android:text="A parent or partner gets a ping if Clawse is removed."
                                 android:textColor="@color/pixel_dark_ink_muted"
                                 android:textSize="12.5sp"
-                                android:fontFamily="@font/bricolage_grotesque" />
+                                android:fontFamily="@font/space_grotesk" />
                         </LinearLayout>
 
                         <TextView
                             android:id="@+id/btnConfigGuardianEndpoint"
+                            android:layout_marginStart="10dp"
                             android:layout_width="wrap_content"
                             android:layout_height="38dp"
                             android:paddingStart="14dp"
@@ -966,184 +1367,257 @@
                             android:textColor="@color/pixel_dark_bg"
                             android:textSize="11.5sp"
                             android:background="@drawable/bg_pixel_dark_btn_action"
-                            android:fontFamily="@font/silkscreen_bold"
+                            android:fontFamily="@font/tiny5"
                             android:clickable="true"
                             android:focusable="true" />
-                    </LinearLayout>
-                </LinearLayout>
 
-                <!-- Panel 3: Device Owner Protection -->
-                <LinearLayout
-                    android:id="@+id/cardDeviceOwner"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:background="@drawable/bg_pixel_dark_hero_card"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <FrameLayout
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
-                            android:background="@drawable/bg_pixel_dark_input_box">
-
-                            <ImageView
-                                android:layout_width="22dp"
-                                android:layout_height="22dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_sec_shield"
-                                app:tint="@color/pixel_dark_awning_yellow" />
-                        </FrameLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="DEVICE OWNER"
-                                android:textColor="@color/pixel_dark_ink_bright"
-                                android:textSize="14sp"
-                                android:fontFamily="@font/silkscreen_bold" />
-
-                            <TextView
-                                android:id="@+id/tvDeviceOwnerStatus"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="3dp"
-                                android:text="Blocks uninstalling, even through ADB."
-                                android:textColor="@color/pixel_dark_ink_muted"
-                                android:textSize="12.5sp"
-                                android:fontFamily="@font/bricolage_grotesque" />
-                        </LinearLayout>
-
+                        <!-- Guardian Mode before a phone has paired: reopens the pairing code -->
                         <TextView
-                            android:id="@+id/btnDeviceOwnerAdb"
+                            android:id="@+id/btnGuardianPairAnother"
+                            android:layout_marginStart="10dp"
                             android:layout_width="wrap_content"
                             android:layout_height="38dp"
                             android:paddingStart="14dp"
                             android:paddingEnd="14dp"
                             android:gravity="center"
-                            android:text="Set up"
+                            android:text="Show code"
                             android:textColor="@color/pixel_dark_bg"
                             android:textSize="11.5sp"
                             android:background="@drawable/bg_pixel_dark_btn_action"
-                            android:fontFamily="@font/silkscreen_bold"
+                            android:fontFamily="@font/tiny5"
+                            android:visibility="gone"
                             android:clickable="true"
                             android:focusable="true" />
                     </LinearLayout>
-                </LinearLayout>
 
-                <!-- Panel 4: Cat Purr Audio Settings -->
+                    <!-- Guardian Mode, phone paired: today's count, then the three things a guardian does. -->
+                    <LinearLayout
+                        android:id="@+id/llGuardianModeDetails"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:visibility="gone"
+                        android:orientation="vertical">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvChildScrollCount"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="0 of 100 reels today"
+                                android:textColor="@color/pixel_dark_awning_yellow"
+                                android:textSize="15sp"
+                                android:fontFamily="@font/tiny5" />
+
+                            <TextView
+                                android:id="@+id/tvChildLimitBadge"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:background="@drawable/bg_security_badge"
+                                android:paddingStart="8dp"
+                                android:paddingEnd="8dp"
+                                android:paddingTop="3dp"
+                                android:paddingBottom="3dp"
+                                android:text="LIMIT REACHED"
+                                android:textColor="@color/secondary_light"
+                                android:textSize="10.5sp"
+                                android:visibility="gone"
+                                android:fontFamily="@font/tiny5" />
+                        </LinearLayout>
+
+                        <ProgressBar
+                            android:id="@+id/progressChildScroll"
+                            style="?android:attr/progressBarStyleHorizontal"
+                            android:layout_width="match_parent"
+                            android:layout_height="8dp"
+                            android:layout_marginTop="8dp"
+                            android:max="100"
+                            android:progress="0"
+                            android:progressDrawable="@drawable/progress_bar_guardian" />
+
+                        <LinearLayout
+                            android:id="@+id/llGuardianChildActions"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/btnGuardianChildLimit"
+                                android:layout_width="0dp"
+                                android:layout_height="38dp"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="Set limit"
+                                android:textColor="@color/pixel_dark_bg"
+                                android:textSize="11.5sp"
+                                android:background="@drawable/bg_pixel_dark_btn_action"
+                                android:fontFamily="@font/tiny5"
+                                android:clickable="true"
+                                android:focusable="true" />
+
+                            <TextView
+                                android:id="@+id/btnGuardianChildReset"
+                                android:layout_width="0dp"
+                                android:layout_height="38dp"
+                                android:layout_marginStart="8dp"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="Reset today"
+                                android:textColor="@color/pixel_dark_ink_bright"
+                                android:textSize="11.5sp"
+                                android:background="@drawable/bg_pixel_dark_btn_secondary"
+                                android:fontFamily="@font/tiny5"
+                                android:clickable="true"
+                                android:focusable="true" />
+
+                            <TextView
+                                android:id="@+id/btnGuardianManageChildLimits"
+                                android:layout_width="0dp"
+                                android:layout_height="38dp"
+                                android:layout_marginStart="8dp"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="Manage"
+                                android:textColor="@color/pixel_dark_ink_bright"
+                                android:textSize="11.5sp"
+                                android:background="@drawable/bg_pixel_dark_btn_secondary"
+                                android:fontFamily="@font/tiny5"
+                                android:clickable="true"
+                                android:focusable="true" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Protected Child Mode Details -->
+                    <LinearLayout
+                        android:id="@+id/llChildModeDetails"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:visibility="gone"
+                        android:orientation="vertical">
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="@color/pixel_dark_stroke"
+                            android:layout_marginBottom="8dp" />
+
+                        <TextView
+                            android:id="@+id/tvChildProtectedStatus"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="● Protected · Guardian receiving alerts &amp; scroll stats"
+                            android:textColor="@color/pixel_dark_ink_muted"
+                            android:textSize="12sp"
+                            android:fontFamily="@font/space_grotesk" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/btnSendTestGuardianAlert"
+                                android:layout_width="0dp"
+                                android:layout_height="36dp"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="Send Test Alert"
+                                android:textColor="@color/pixel_dark_bg"
+                                android:textSize="11sp"
+                                android:background="@drawable/bg_pixel_dark_btn_action"
+                                android:fontFamily="@font/tiny5"
+                                android:clickable="true"
+                                android:focusable="true" />
+
+                            <TextView
+                                android:id="@+id/btnUnlinkGuardianChild"
+                                android:layout_width="0dp"
+                                android:layout_height="36dp"
+                                android:layout_marginStart="8dp"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="Unlink"
+                                android:textColor="@color/pixel_dark_ink_bright"
+                                android:textSize="11sp"
+                                android:background="@drawable/bg_pixel_dark_btn_secondary"
+                                android:fontFamily="@font/tiny5"
+                                android:clickable="true"
+                                android:focusable="true" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+            </FrameLayout>
+
+                <!-- Panel: Strict Mode (self-chosen 5:50 AM uninstall window) -->
                 <LinearLayout
-                    android:id="@+id/cardPurrSound"
+                    android:id="@+id/cardStrictMode"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:background="@drawable/bg_pixel_dark_hero_card"
-                    android:orientation="vertical"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
                     android:padding="16dp">
 
+                    <FrameLayout
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_pixel_dark_input_box">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_sec_lock"
+                            app:tint="@color/pixel_dark_awning_yellow" />
+                    </FrameLayout>
+
                     <LinearLayout
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
 
-                        <FrameLayout
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
-                            android:background="@drawable/bg_pixel_dark_input_box">
-
-                            <ImageView
-                                android:layout_width="22dp"
-                                android:layout_height="22dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_sound_speaker"
-                                app:tint="@color/pixel_dark_awning_yellow" />
-                        </FrameLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="CAT PURR AUDIO"
-                                android:textColor="@color/pixel_dark_ink_bright"
-                                android:textSize="14sp"
-                                android:fontFamily="@font/silkscreen_bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="3dp"
-                                android:text="Purrs at 50% &amp; angry growl at 75%."
-                                android:textColor="@color/pixel_dark_ink_muted"
-                                android:textSize="12.5sp"
-                                android:fontFamily="@font/bricolage_grotesque" />
-                        </LinearLayout>
-
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/switchPurrSound"
+                        <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:checked="true" />
-                    </LinearLayout>
-
-                    <!-- Preview Audio Test Buttons -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/btnTestNormalPurr"
-                            android:layout_width="0dp"
-                            android:layout_height="36dp"
-                            android:layout_weight="1"
-                            android:layout_marginEnd="6dp"
-                            android:gravity="center"
-                            android:text="Test 50% Purr"
+                            android:text="STRICT MODE"
                             android:textColor="@color/pixel_dark_ink_bright"
-                            android:textSize="11.5sp"
-                            android:background="@drawable/bg_pixel_dark_btn_secondary"
-                            android:fontFamily="@font/silkscreen_bold"
-                            android:clickable="true"
-                            android:focusable="true" />
+                            android:textSize="14sp"
+                            android:fontFamily="@font/tiny5" />
 
                         <TextView
-                            android:id="@+id/btnTestAngryPurr"
-                            android:layout_width="0dp"
-                            android:layout_height="36dp"
-                            android:layout_weight="1"
-                            android:layout_marginStart="6dp"
-                            android:gravity="center"
-                            android:text="Test 75% Growl"
-                            android:textColor="@color/pixel_dark_awning_yellow"
-                            android:textSize="11.5sp"
-                            android:background="@drawable/bg_pixel_dark_btn_secondary"
-                            android:fontFamily="@font/silkscreen_bold"
-                            android:clickable="true"
-                            android:focusable="true" />
+                            android:id="@+id/tvStrictModeStatus"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:text="Uninstall only from 5:50 to 6:00 AM."
+                            android:textColor="@color/pixel_dark_ink_muted"
+                            android:textSize="12.5sp"
+                            android:fontFamily="@font/space_grotesk" />
                     </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switchStrictMode"
+                            android:layout_marginStart="10dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="Strict Mode" />
                 </LinearLayout>
+
             </LinearLayout>
+
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -4,7 +4,7 @@
   "description": "Firebase CLI and Firestore security-rules tests for ClawBack (no Cloud Functions; pushes are sent by /worker)",
   "scripts": {
     "deploy:rules": "firebase deploy --only firestore --project clawse-app --config ../firebase.json",
-    "test:rules": "firebase emulators:exec --only firestore --project clawse-rules-test --config ../firebase.json \"node --test test/\""
+    "test:rules": "firebase emulators:exec --only firestore --project clawse-rules-test --config ../firebase.json \"node --test test/rules.test.js\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
