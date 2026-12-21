@@ -54,7 +54,7 @@ object PearlSoftClayStyler {
             is TextView -> {
                 val id = view.id
                 when (id) {
-                    R.id.tvScrollCount, R.id.tvReelLimitNumber, R.id.tvGuardianChildCount -> {
+                    R.id.tvScrollCount, R.id.tvReelLimitNumber, R.id.tvGuardianChildCount, R.id.tvGamesHeroValue -> {
                         view.setTypeface(medium, Typeface.NORMAL)
                     }
                     R.id.tvSkinNameMonospace -> {
@@ -98,6 +98,7 @@ object PearlSoftClayStyler {
         // Page porcelain canvas across all layers
         binding.pearlRoot.setBackgroundResource(R.drawable.bg_clay_page)
         binding.layerHome.setBackgroundResource(R.drawable.bg_clay_page)
+        binding.layerGamesHome.setBackgroundResource(R.drawable.bg_clay_page)
         binding.layerGuardianHome.setBackgroundResource(R.drawable.bg_clay_page)
         binding.layerModes.setBackgroundResource(R.drawable.bg_clay_page)
         binding.layerSkins.setBackgroundResource(R.drawable.bg_clay_page)
@@ -109,6 +110,10 @@ object PearlSoftClayStyler {
         applySoftShadow(binding.ivHomeBrandIcon, 3f)
         binding.tvHomeBrandTitle.setTextColor(soft)
         applySoftShadow(binding.badgeHeaderStatus, 2.5f)
+        binding.bannerAccessibilityFix.setBackgroundResource(R.drawable.bg_clay_pill_bad)
+        applySoftShadow(binding.bannerAccessibilityFix, 3f)
+        binding.btnAccessibilityFixNow.setBackgroundResource(R.drawable.bg_clay_btn_primary)
+        binding.btnAccessibilityFixNow.setTextColor(Color.WHITE)
 
         // Guardian Home brand lockup + capsule + bars + swipe pill
         binding.ivGuardianBrandIcon.visibility = View.VISIBLE
@@ -129,6 +134,24 @@ object PearlSoftClayStyler {
         applySoftShadow(binding.pillHomeCatCompanion, 3f)
         binding.tvScrollCount.setTextColor(ink)
         binding.tvScrollSubtitle.setTextColor(faint)
+
+        // Games Time-Bound Home Soft Clay surfaces
+        binding.tvGamesBrandTitle.setTextColor(soft)
+        applySoftShadow(binding.badgeGamesHeaderStatus, 2.5f)
+        applySoftShadow(binding.pillGamesStatus, 3f)
+        binding.tvGamesHeroValue.setTextColor(ink)
+        binding.tvGamesHeroSubtitle.setTextColor(faint)
+        binding.tvGamesFootnote.setTextColor(faint)
+        binding.btnGamesSetCap.setBackgroundResource(R.drawable.bg_clay_card)
+        binding.btnGamesSetCap.setTextColor(ink)
+        applySoftShadow(binding.btnGamesSetCap, 4f)
+        binding.btnGamesToggleBlock.setBackgroundResource(R.drawable.bg_clay_btn_primary)
+        binding.btnGamesToggleBlock.setTextColor(Color.WHITE)
+        applySoftShadow(binding.btnGamesToggleBlock, 4f)
+        binding.btnGamesGrace10m.setBackgroundResource(R.drawable.bg_clay_pill_warn)
+        binding.btnGamesGrace10m.setTextColor(ContextCompat.getColor(activity, R.color.clay_butter_ink))
+        applySoftShadow(binding.btnGamesGrace10m, 3f)
+        binding.tvGamesSwipeUpLabel.setTextColor(soft)
 
         // Home "This week" minimal bars directly on porcelain canvas (no box, no recessed wells)
         binding.homeBarsContainer.background = null

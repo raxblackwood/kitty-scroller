@@ -32,19 +32,17 @@ class PearlChartHelperTest {
     }
 
     @Test
-    fun catalogIncludesAllNineClawseCats() {
+    fun catalogIncludesAllSevenClawseCats() {
         val expected = setOf(
             ScrollDataManager.THEME_GINGER,
-            ScrollDataManager.THEME_CASPER,
             ScrollDataManager.THEME_TABBY,
-            ScrollDataManager.THEME_SATURN,
             ScrollDataManager.THEME_ROLEX,
             ScrollDataManager.THEME_SALMON,
             ScrollDataManager.THEME_KATRINA,
             ScrollDataManager.THEME_TONI,
             ScrollDataManager.THEME_CYPHER
         )
-        assertEquals(9, PearlSkinsCatalog.ALL_SKINS.size)
+        assertEquals(7, PearlSkinsCatalog.ALL_SKINS.size)
         assertEquals(expected, PearlSkinsCatalog.ALL_SKINS.map { it.themeKey }.toSet())
     }
 
@@ -76,7 +74,7 @@ class PearlChartHelperTest {
             (393f / 1066f) to (1065f / 1066f)
         )
         val density = 3f
-        val expectedVisiblePx = 136f * density
+        val expectedVisiblePx = 68f * density
         breeds.forEach { (aspect, visFrac) ->
             val (w, h) = KittyCurtainView.previewNormalizedCatSize(aspect, visFrac, density)
             assertEquals(expectedVisiblePx, h * visFrac, 0.05f)

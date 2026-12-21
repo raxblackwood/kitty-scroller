@@ -28,7 +28,7 @@ class EntitlementsAndGuardianTest {
     fun testPremiumCatsLockedWithoutPurchase() {
         val cosmeticUnlocked = false
         assertFalse("Tabby must be locked behind paywall", checkThemeUnlocked("tabby", cosmeticUnlocked))
-        assertFalse("Saturn must be locked behind paywall", checkThemeUnlocked("saturn", cosmeticUnlocked))
+        assertFalse("Salmon must be locked behind paywall", checkThemeUnlocked("salmon", cosmeticUnlocked))
         assertFalse("Rolex must be locked behind paywall", checkThemeUnlocked("rolex", cosmeticUnlocked))
     }
 
@@ -36,7 +36,7 @@ class EntitlementsAndGuardianTest {
     fun testPremiumCatsUnlockedAfterPurchase() {
         val cosmeticUnlocked = true
         assertTrue("Tabby unlocked after purchase", checkThemeUnlocked("tabby", cosmeticUnlocked))
-        assertTrue("Saturn unlocked after purchase", checkThemeUnlocked("saturn", cosmeticUnlocked))
+        assertTrue("Salmon unlocked after purchase", checkThemeUnlocked("salmon", cosmeticUnlocked))
         assertTrue("Rolex unlocked after purchase", checkThemeUnlocked("rolex", cosmeticUnlocked))
         assertTrue("Ginger remains unlocked", checkThemeUnlocked("ginger", cosmeticUnlocked))
     }

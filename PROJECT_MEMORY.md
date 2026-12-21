@@ -67,6 +67,22 @@ Anti-doomscrolling Android app dropping an animated kitten curtain over Instagra
 
 
 ## 3. Milestones & Current Focus
+- Guardian Change PIN entry point (2026-12-21, branch `fm/clawse-v3-theme`, uncommitted; assembleDebug + unit tests pass; NOT tested on two phones, no device connected):
+  - Gap: once a PIN was set, the Guardian sheet (`pearl_sheet_guardian.xml`) only offered Unlock / Lock now, so `showSetPinDialog()`'s change path and its push to paired children (`GuardianLinkManager.syncGuardianPinToChild`) were unreachable.
+  - Added `btnSheetChangePin` (visible when PIN set + unlocked + not a linked child phone) in `PearlMainController.bindGuardianSheet`, calling `host.showSetPinDialog()` (asks current PIN, then new PIN, then syncs the salted hash to every paired child; child imports it in `listenToChildLink`).
+  - Known gap left: no Remove PIN UI, and `mergeGuardianMeta` never clears `_guardianPinHash`, so a removed guardian PIN would not clear on the child.
+- 15 s 3D Ad Blockout `clawse-ad/` (2026-12-21, branch `fm/clawse-v3-theme`, uncommitted):
+  - v2 flow (user feedback): light off-white background, very fast reels -> ASCII `:(` typed then rotated 90 degrees -> "Meet [logo] Clawse." -> one more swipe cut off by the teal kitty curtain -> phone falls flat while the camera swings overhead on an underdamped spring (orbit capped at 1.15 rad so the overshoot never passes straight-down and flips the view) -> new teal logo (`play_store_assets/clawse_icon_512.png`) flies out from behind the lens with fov 100 -> 30 snap -> wordmark, tagline, teal Play button.
+  - New standalone Remotion 4.0.547 + three.js project (`@remotion/three`, `@react-three/fiber`), separate from `app-promo/`. Composition `ClawseAd`, 1080x1920, 30 fps, 450 frames.
+  - 3D phone (extruded rounded-rect body, rounded screen plane) whose screen is a 2D canvas redrawn every frame as an emissive `CanvasTexture` in `src/Phone.tsx`: accelerating reel swipes (`src/timeline.ts`) with speed blur and a running 11:47 PM clock, curtain drop with the ginger loaf cat, then an old-TV switch-off.
+  - Overlays in `src/ClawseAd.tsx`: "just one more reel." plus a piling "and one more." stack, "Then Clawse shows up.", end card (icon, wordmark, "Put the scroll to sleep.", "Free on Google Play").
+  - Reel stills are procedural Pompeian-fresco paintings (`scripts/make_paintings.py` -> `public/paintings/p0..p7.png`), no third-party art.
+  - Gotcha: screen images must be loaded outside `<ThreeCanvas>` (delayRender in the DOM tree) and the canvas mounted only once loaded, otherwise the first GL frame renders a blank screen.
+  - Output `clawse-ad/out/clawse-ad.mp4`. Re-render: `npx remotion render ClawseAd out/clawse-ad.mp4 --gl=angle` from `clawse-ad/`. No audio yet.
+- Play Store Listing Assets Refresh (2026-12-21, branch `fm/clawse-v3-theme`, uncommitted):
+  - `play_store_assets/clawse_icon_512.png`: 512x512 RGBA icon from the new teal pixel-cat logo (`new logo.png`), first snapped to 3 flat colors (teal `#14A1A4`, gray `#6E6F73`, white) to remove AI-generation noise, then Lanczos-downscaled.
+  - `play_store_assets/clawse_feature_graphic_1024x500.png`: new feature graphic in the Soft Clay palette (`clay_bg`, `clay_ink`, `clay_cyan_accent`, mint chip) with Figtree, a clay phone showing the curtain and the real ginger hanging sprite, and plain copy "One more reel? Not tonight." Source: `play_store_assets/source/feature_graphic.html`, rendered with headless Edge (`msedge --headless=new --window-size=1024,500 --screenshot=...`).
+  - Old `icon_512.png` and `feature_graphic_1024x500.png` kept untouched.
 - 20 s Vertical Brag Promo (2026-12-18, branch `fm/clawse-v3-theme`, uncommitted):
   - Remotion composition `Brag` (`app-promo/src/Brag.tsx`, registered in `Root.tsx`, 1080x1920, 600 frames): hook "Just one more reel." with a 2:14 AM clock, curtain drop synced to the music drop, show-over loaf, Reels/Shorts-only scope, six real breed sprites, end card.
   - Music synthesized by `app-promo/scripts/make_brag_audio.py` (120 BPM, cuts on beats, muffled intro opening on the curtain drop); sprites and icon copied to `app-promo/public/brag/`.
@@ -1700,7 +1716,7 @@ esults, pane_fragment_container) fell through to isYouTubeShortsActive() instead
   - Enabled **Email/Password** in Firebase Console (`drive-project-469709`, free Spark plan), added **Username and password** alongside **OAuth** in Play Console Data safety and submitted for review, and redesigned `layerAuthGate` to the dark-teal atmospheric UI (`AuthTealBackdropView.kt`, `bg_auth_root_teal.xml`, `bg_auth_capsule_white.xml`, `bg_auth_capsule_glass.xml`, `bg_auth_chip_teal.xml`, `bg_auth_dark_input.xml`, slimmer `48dp` **Sign In** and **Register** capsules, untinted `42dp` Clawse pixel cat logo) with nested **Sign In** / **Register** sub-screens supporting **Google** and **Email & Password** + **Forgot password?** (arc dims to `22%` behind the form); verified 71/71 unit tests, installed fresh (`pm clear`) on `A142`, and visually verified both Landing and Sign In screenshots.
   - Bumped to `versionCode 94` (`1.0.94`), passed 71/71 unit tests across 13 suites, and built signed `dist/Clawse-v1.0.94-release.aab` (`15,317,953` bytes).
   - Added `GetSignInWithGoogleOption` fallback in `GoogleAuthManager.kt` for `NoCredentialException`, bumped to `versionCode 95` (`1.0.95`), passed 71/71 unit tests, and built signed `dist/Clawse-v1.0.95-release.aab` (`15,319,217` bytes).
-  - **Resolved (2026-12-20) — Google Sign-In `"Sign-in cancelled"` root cause:** Pulled the Play Store-installed `com.clawse.app` v1.0.95 APK from `A142` (`000693485000641`) and extracted its actual signing certificate (rotated Play App Signing key). It did NOT match either `keystore/release.jks` (`4b:e2:6d:...`) or the previously registered Play cert (`a9:2c:63:...`). Added the missing certificate fingerprints to `com.clawse.app` (`1:1271231800:android:c400bc73f84bdfa78e3dcd`) in Firebase Console (`drive-project-469709`):
+  - **Resolved (2026-12-20) - Google Sign-In `"Sign-in cancelled"` root cause:** Pulled the Play Store-installed `com.clawse.app` v1.0.95 APK from `A142` (`000693485000641`) and extracted its actual signing certificate (rotated Play App Signing key). It did NOT match either `keystore/release.jks` (`4b:e2:6d:...`) or the previously registered Play cert (`a9:2c:63:...`). Added the missing certificate fingerprints to `com.clawse.app` (`1:1271231800:android:c400bc73f84bdfa78e3dcd`) in Firebase Console (`drive-project-469709`):
     - SHA-1: `37:4a:a4:ab:94:5a:c9:50:34:02:78:8a:4c:e8:44:ef:d7:39:ff:14`
     - SHA-256: `B8:BE:F7:3C:88:98:26:31:7B:47:88:B3:E7:C1:72:1E:1F:D0:87:25:5A:4C:E2:B5:2C:F8:4F:DA:11:C9:09:C6`
 
@@ -1708,20 +1724,117 @@ esults, pane_fragment_container) fell through to isYouTubeShortsActive() instead
   - **Guardian & PIN paywall gating:**
     - `MainActivity.kt`: Added `requireGuardianSubscription()` gating `showSetPinDialog()`, `showNewPinPromptDialog()`, `showGuardianRoleChooserDialog()`, `showConfigureGuardianEndpointDialog()`, `showPairChildPhoneDialog()`, and `sendTestGuardianAlert()`.
     - `PearlMainController.kt`: `guardianOwned` now strictly checks `dm.isParentalSubscribed`. Added `requireGuardianPro(closeSheetFirst)` gating Guardian tile tap (unless already active for lapsed users to unlock/unlink), setting a new PIN, pairing/linking/changing code, test alerts, `setChildGuardingEnabled()`, `toggleChildApp()`, and all remote kid controls.
-  - **Clawse Premium pop-up (Iteration C — Ultra-Minimal Pearl, chosen via Lavish Editor):**
+  - **Clawse Premium pop-up (Iteration C - Ultra-Minimal Pearl, chosen via Lavish Editor):**
     - Rebuilt `dialog_paywall_calm.xml` with title only, single `One-time` pill + horizontal 7-cat sprite strip + single price CTA (`Unlock all cats · <price>`), lime `3 days free` pill + 4 concise check-dot Guardian items (`PIN lock`, `Tamper alerts`, `Live reel count`, `Remote limits`), segmented `Monthly` / `Yearly (-17%)` toggle, single CTA (`Try free, then <price>` / `Subscribe · <price>`), and `Restore · Promo key` footer.
     - Trimmed filler copy, outdated webhook/ntfy text, and duplicate prices from `dialog_paywall_light.xml`, `dialog_paywall.xml`, and `PaywallBottomSheetDialog.kt` while keeping all 13/13 `DialogPaywallBinding` IDs and view types identical.
     - Added `color/paywall_seg_text.xml` and `drawable/bg_paywall_{check_dot,soft_pill,lime_pill,seg_track,seg_item}.xml`.
   - **Strict Mode label & info icon:**
     - Removed `"No pause, 5:50 AM lock"` and `"Removal lock (5:50 - 6:00 AM)"` copy from `activity_main_pearl.xml`, `pearl_sheet_strict.xml`, and `PearlMainController.kt`.
-    - Added circular `i` button (`btnTileStrictInfo` / `btnSheetStrictInfo` using `@drawable/ic_calm_info`) next to **Strict mode** opening `showStrictModeInfoDialog()` explaining the 5:50–6:00 AM removal window. Tile/sheet subtitle simplified to `On` / `Off` / `PIN priority`.
+    - Added circular `i` button (`btnTileStrictInfo` / `btnSheetStrictInfo` using `@drawable/ic_calm_info`) next to **Strict mode** opening `showStrictModeInfoDialog()` explaining the 5:50-6:00 AM removal window. Tile/sheet subtitle simplified to `On` / `Off` / `PIN priority`.
   - **Editable display name in Account tab:**
     - Added `accountDisplayName` pref in `ScrollDataManager.kt` and `updateDisplayName()` (Firebase `UserProfileChangeRequest`) in `GoogleAuthManager.kt`.
     - Updated `pearl_page_account.xml` and `PearlMainController.bindAccountPage()` to replace hardcoded `"Clawse User"` with saved/Firebase display name (`"Set your name"` fallback), added `Edit` pill on profile card + `Display name` row opening a save dialog.
   - **Widget `"Can't load widget"` fix:**
     - Replaced disallowed `<View>` divider at line 180 of `widget_clawse.xml`, `widget_clawse_pearl_light.xml`, and `widget_clawse_pearl_dark.xml` with `<TextView>` (`android.view.View` is not `@RemoteView` and throws `InflateException` in launchers and picker previews).
   - **Version bumped** to `versionCode = 96` (`versionName = "1.0.96"`) in `app/build.gradle.kts`.
-  - **Verification & next steps for the build machine:**
-    - XML well-formedness, RemoteViews `<View>` check, and 13/13 paywall ViewBinding ID parity all passed on the handoff machine.
-    - **NOT yet built/tested:** Handoff machine lacked JDK 17 (only JDK 1.8), `app/google-services.json`, and `keystore/release.jks`.
-    - On the build machine: `git pull origin fm/clawse-v3-theme`, then run `./gradlew testDebugUnitTest bundleRelease` to produce signed `dist/Clawse-v1.0.96-release.aab`, install on device, and verify: (1) Google Sign-In works without `"Sign-in cancelled"`, (2) Guardian/PIN opens paywall when unsubscribed, (3) Iteration C paywall renders cleanly across themes (especially `Yearly (-17%)` and trial pill contrast), (4) Strict Mode `i` dialog, (5) Account display name editing, and (6) home screen widget loads cleanly.
+  - **Verification & build (2026-12-20):**
+    - Pulled `94c44f6` (`fm/clawse-v3-theme`), passed `./gradlew testDebugUnitTest lintDebug`, and built signed `dist/Clawse-v1.0.96-release.aab` (`15,328,666` bytes).
+    - **Pending on-device verification:** (1) Google Sign-In works without `"Sign-in cancelled"`, (2) Guardian/PIN opens paywall when unsubscribed, (3) Iteration C paywall renders cleanly across themes (especially `Yearly (-17%)` and trial pill contrast), (4) Strict Mode `i` dialog, (5) Account display name editing, and (6) home screen widget loads cleanly.
+- Account-Linked Premium, Guardian-Only Billing, & Side-by-Side Multi-Host Screens (2026-12-21):
+  - **Account-linked premium storage (`users/{uid}` in Firestore):**
+    - `GoogleAuthManager.kt` now syncs `isCosmeticPackUnlocked`, `isParentalSubscribed`, and `isParentalUnlimited` to `users/{uid}` on Google Sign-In, Email Sign-In, purchase, restore, and promo key redemption, and clears account-synced flags on `signOut()`.
+    - `ScrollDataManager.kt` keeps account-synced entitlement keys (`account_*`) separate from local Play Billing keys so `BillingManager.queryActivePurchases()` on a secondary device does not wipe out account-linked premium.
+    - `firestore.rules` adds strict per-user `users/{uid}` read/create/update rules.
+  - **Guardian-only premium & 1-host limit with Unlimited upgrade:**
+    - Removed `requireGuardianSubscription()` / `requireGuardianPro()` from Host ("Phone to protect") flows (`showGuardianRoleChooserDialog`, `showConfigureGuardianEndpointDialog`, Guardian sheet `Link a phone` / `Protected phone` actions) so only the Guardian phone needs premium.
+    - Added `PRODUCT_PARENTAL_UNLIMITED = "clawback_parental_unlimited"` in `BillingManager.kt` and `isParentalUnlimited` in `ScrollDataManager.kt`.
+    - Standard Guardian premium allows 1 connected host phone; tapping `"Connect another phone"` (or `showPairChildPhoneDialog()` when `pairedCount >= 1 && !isParentalUnlimited`) opens the upgrade pop-up (`"Add/upgrade the plan to get unlimited, to connect unlimited host phones."`).
+  - **Side-by-side multi-host screens (`GuardianEdgeMorphLayout` + `PearlMainController`):**
+    - Extended `GuardianEdgeMorphLayout` from a 2-screen toggle to a multi-page `[Host 1, Host 2, ..., Host N, Me]` side-by-side sequence where each screen keeps covering from the right (and swiping back from the left), with `outgoingHostSnapshot` bitmap caching for seamless Host-to-Host liquid balloon morphs.
+    - `PearlMainController` tracks `selectedHostCode` so `Guard` toggle, `Daily limit`, `Apps watched`, and `Guardian` sheet actions target the currently viewed host phone.
+  - **Verification:** `./gradlew testDebugUnitTest` passed (`BUILD SUCCESSFUL`). Note: `firestore.rules` needs `firebase deploy --only firestore:rules` and `clawback_parental_unlimited` needs to be configured in Play Console.
+- Games Blocking (2026-12-21):
+  - Added `PKG_GAMES = "games"` to `ScrollDataManager.MONITORED_APPS` (`isGamePackage()` checks `ApplicationInfo.CATEGORY_GAME`, `FLAG_IS_GAME`, and `GAME_PACKAGE_PREFIXES` with a `ConcurrentHashMap` cache).
+  - Defaults `PKG_GAMES` to `isEnabled = false, mode = AppRule.MODE_TIME, timeLimitMinutes = 0` (immediate block when enabled, or configurable daily minutes/schedule in `Apps watched` -> `Games`).
+  - Exposed `Games` (`GAME` badge, `"All installed games"`) in `PearlMainController.bindAppsWatchedPage` and `bindAppDetailPage`, and in Guardian child app toggles.
+  - Added `gamesBlockingRecognizesKnownGamePackages` in `GuardianModeLogicTest.kt`; `./gradlew testDebugUnitTest` passed (`BUILD SUCCESSFUL`).
+- Top-Edge Liquid Capsule Morph & Time-Bound Games Mode (2026-12-21):
+  - Designed and iterated `clawse-games-mode.html` in Lavish Editor (v3 flat capsule -> liquid metaball merge + `0.35x Slow-Mo` approved by user).
+  - Built `ui/pearl/TopModeMorphLayout.kt` with pure unit-testable `TopModeMorphMath` (razor-sharp flat capsule at rest with zero droop, GPU `RenderEffect` blur + alpha-threshold metaball fuse on API 31+ with cubic bridge fallback on API 26-30, floating droplet preview, and portal bloom into incoming mode).
+  - Wrapped `[layerHome, layerGamesHome]` inside `homeTopModeMorph` as Child 0 of `GuardianEdgeMorphLayout` in `activity_main_pearl.xml`, preserving zero collision with side-edge Guardian Host/Me trays and swipe-up Modes.
+  - Added `layerGamesHome` (`Set cap` picker `15..120m / 0m Block all`, `Block now / Turn off / Unblock`, remaining time hero readout) styled in `PearlSoftClayStyler.kt` and wired in `PearlMainController.kt`.
+  - Updated `ScrollDataManager.gamesDropPercentage()` so games run 100% unobstructed (`0f`) while time remains and drop the full-screen Kitten Lock (`1.0f`) at `0m` (plus `5m` / `1m` remaining toast warnings in `KittyAccessibilityService.kt`).
+  - Added `gamesDropPercentageStaysUnobstructedUntilZero` and `topModeMorphIsFlatAtRestAndExpandsCleanly` in `GuardianModeLogicTest.kt`; `./gradlew.bat testDebugUnitTest` passed (`BUILD SUCCESSFUL`).
+- Modes Info Icons, Casper/Saturn Removal, & 15/15/15 Streak Skin Unlocks (2026-12-21):
+  - Added `"i"` info icon buttons (`btnTileGuardianInfo`, `btnTileSkinsInfo`, `btnTileDowntimeInfo`) alongside `btnTileStrictInfo` in `activity_main_pearl.xml` and wired tinted info dialogs in `PearlMainController.kt` (hidden in Kid Controls context).
+  - Removed **Casper** and **Saturn** from `ScrollDataManager.kt`, `PearlSkinsCatalog.kt`, `ClawseWidgetProvider.kt`, `activity_main_pearl.xml`, `PearlMainController.kt` (default Guardian loaf switched to `kitty_tabby_loaf`), `dialog_paywall*.xml`, and unit tests (`7` active skins remain: `Ginger`, `Tabby`, `Rolex`, `Salmon`, `Katrina`, `Toni`, `Cypher`).
+  - Updated streaks to the **15/15/15 rule**: `ScrollDataManager.isCleanStreakDay()` requires `< 15` reels **and** `< 15` min of games; every `15` clean days in a row (`15`, `30`, `45`, ...) permanently unlocks the next locked skin in `unlockedStreakThemes` (no longer a temporary 7-day loan).
+  - Updated `MainActivity.showStreakDialog()`, `maybeAnnounceCatLoan()`, and unit tests (`ShortFormAndDowntimeTest`, `PearlChartHelperTest`, `UiThemeResolveTest`, `EntitlementsAndGuardianTest`); `./gradlew.bat testDebugUnitTest` passed (`BUILD SUCCESSFUL`).
+- +10m Game Grace, `PROFILE_TAMPER` Guard, & Instagram DM Curtain Fix (2026-12-21):
+  - **10-minute "Finish match" grace (`ScrollDataManager.kt`, `activity_main_pearl.xml`, `PearlMainController.kt`, `PearlSoftClayStyler.kt`):**
+    - Once per day, when `<= 10m` remain on an active Games timer, `Finish match (+10m · from tomorrow)` appears on `layerGamesHome`, granting `+10m` today (`KEY_GAME_GRACE_BONUS_SEC`) and deducting `10m` from tomorrow's budget (`KEY_GAME_DEBT_TOMORROW_SEC` rolled over in `checkAndPerformMidnightReset()`).
+    - Updated `KittyAccessibilityService` game warnings to `10 min` (noting 10m grace available) and `1 min`.
+  - **`PROFILE_TAMPER` alert & clone/dual-app guard (`GuardianAlertManager.kt`, `KittyAccessibilityService.kt`):**
+    - Added `EVENT_PROFILE_TAMPER = "PROFILE_TAMPER"` (`HIGH_PRIORITY`) and `isCloneOrMultiUserApp()` matching known parallel/dual-space/island apps; pops `GuardianUnlockActivity` (or `BreathingFrictionActivity`) when Guardian/Child lock is enabled and queues the alert via WorkManager (survives offline).
+  - **Instagram DMs curtain fix (`KittyAccessibilityService.kt`):**
+    - Root cause: `isShortFormSurfaceActive()` and `isShortFormSurfaceCached()` fell through to `else -> true` for `PKG_INSTAGRAM`, and `isInstagramDmOpen()` missed Inbox/Notes/Search view IDs.
+    - Added explicit `PKG_INSTAGRAM` DM checks in both surface helpers, expanded `isInstagramDmOpen()` with Inbox/header/notes/share view IDs, tracked `isInstagramDmCurrentlyActive`, and hid the overlay immediately on DM scroll or DM icon tap.
+  - **Verification:** Added grace & tomorrow-debt assertions in `GuardianModeLogicTest.kt`; `./gradlew.bat testDebugUnitTest` passed (`BUILD SUCCESSFUL`).
+- Transparent Curtain, 50% Smaller Cat, & Device Install (2026-12-21):
+  - Updated `KittyCurtainView.kt`: curtain fabric alpha set to `46` (~`18%` opacity) and pleats to `20` (~`8%`) while descending/previewing so the feed stays clearly visible behind it, restoring solid opaque (`255` / `51`) only at the `100%` lock (`animatedProgress >= 0.96f`).
+  - Halved cat size across all skins (`PREVIEW_VISIBLE_CAT_H_DP = 68f`, `PREVIEW_CAT_MAX_H_DP = 75f`, `PREVIEW_CAT_MAX_W_DP = 48f`, and `baseCatW` halved to `totalW * 0.11f` clamped `105..135`).
+  - Updated `PearlChartHelperTest.kt` to `68f * density`; `./gradlew.bat testDebugUnitTest assembleDebug` passed (`74` tests).
+  - Installed `app-debug.apk` fresh on connected phone `000693485000641` (`adb install -r`, `pm clear com.clawse.app`, relaunched `MainActivity`).
+- Morph Speedup, History Streak Goal, & OEM Battery/Autostart (2026-12-21):
+  - **`TopModeMorphLayout.kt`:** cut switch animation from `740ms` -> `360ms` (reverse `210ms`), moved `playSettlePop()` to its own `settleAnimator` (`160ms`), cancelled it immediately on `ACTION_DOWN`, and committed pending switches at `morphProgress >= 0.80f` for instant re-swiping.
+  - **History page (`pearl_page_history.xml`, `PearlMainController.kt`):** updated `"Streak"` label to `"Streak goal = 15"` with a tinted `"i"` info button (`btnHistoryStreakInfo`) opening `showStreakDialog()`.
+  - **OEM Battery Killers (`AndroidManifest.xml`, `pearl_popup_permissions.xml`, `MainActivity.kt`, `PearlMainController.kt`):** added `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, a `Keep alive (Battery & Autostart)` tile in the Permissions popup showing live exemption state, and `requestBatteryAndAutostart()` launching battery exemption + OEM Autostart intents (Xiaomi/MIUI, Oppo/Realme/OnePlus, Vivo, Huawei, Samsung) with App Info fallback.
+  - **Verification:** `./gradlew.bat testDebugUnitTest assembleDebug` passed (`BUILD SUCCESSFUL`), installed fresh (`pm clear` + launch) on `000693485000641`.
+- QC Audit & Silent-Kill `Fix Now` Banner (2026-12-21):
+  - Audited connected `Nothing A142` (Android 17, SDK 37): Doze whitelist (`user,com.clawse.app,10035`) passed, forced deep Doze and `am kill com.clawse.app` both kept `KittyAccessibilityService` enabled; flagged `AUTO_REVOKE_PERMISSIONS_IF_UNUSED` (`default`), `BootReceiver` missing `GuardianHeartbeatWorker` reschedule, and no persistent foreground notification.
+  - Added 1-tap `bannerAccessibilityFix` (`"Protection paused · Accessibility is off"` + **`Fix Now`**) on Home (`activity_main_pearl.xml`, `PearlMainController.kt`, `PearlSoftClayStyler.kt`), jumping directly to Accessibility settings and hiding automatically once enabled.
+  - `./gradlew.bat testDebugUnitTest assembleDebug` passed (`BUILD SUCCESSFUL`), installed fresh (`pm clear` + launch) on `000693485000641`.
+- v1.0.97 Release AAB — Guardian Free-For-Now Switch (2026-12-21):
+  - Added single toggle `ScrollDataManager.GUARDIAN_PAYWALL_ENABLED = false` to make Guardian Mode and unlimited host phones free right now while keeping all Play Billing (`PRODUCT_PARENTAL_MONTHLY`, `PRODUCT_PARENTAL_UNLIMITED`), 1-host limit, Unlimited upgrade pop-up, and Firestore `users/{uid}` sync intact (flip to `true` to re-enable paid Guardian).
+  - Separated raw `hasPaidParentalSubscription` / `hasPaidParentalUnlimited` getters for `GoogleAuthManager.syncEntitlementsToAccount()`, `BillingManager.queryActivePurchases()`, and `MainActivity.isPremiumUser()` / `maybeShowPaywallOnOpen()` so free users do not get fake `true` entitlements persisted to Firestore or ads disabled accidentally.
+  - Updated `PaywallBottomSheetDialog` to show `"Free for now ✓"` (`Free` badge) while `GUARDIAN_PAYWALL_ENABLED == false`.
+  - Confirmed `Forgot password` (`btnAuthForgotPassword` -> `GoogleAuthManager.sendPasswordReset()`) is wired and enabled on Email Sign-In.
+  - Bumped to `versionCode = 97` (`versionName = "1.0.97"`), passed `./gradlew.bat testDebugUnitTest bundleRelease` (`BUILD SUCCESSFUL`), and built signed `dist/Clawse-v1.0.97-release.aab`.
+
+- Guardian PIN Sync Tightening (2026-12-21):
+  - Added `ScrollDataManager.hasAppRules()` and guarded `GuardianLinkManager.listenToChildLink()` so meta-only `appLimits` JSON does not overwrite the child's app rules or trigger a false toast.
+  - Changed `setChildReelsAllowed()` and `syncGuardianPinToChild()` to fall back to `"{}"` instead of the Guardian's own `dm.exportAppRulesJson()` when `existingAppLimits` is null.
+  - Replaced `MainActivity.lastSyncedPinKey` with `syncedPinKeys` tracking `code:hash:salt`, clearing failed entries on `!ok` so snapshot updates retry automatically, and waiting for callbacks before toasting sync success or failure.
+  - Skipped the redundant current-PIN prompt in `MainActivity.showSetPinDialog()` when `isMaintenanceModeActive()` is already true.
+  - Added null/blank/invalid checks for `hasAppRules()` in `GuardianModeLogicTest.kt`; `./gradlew.bat testDebugUnitTest` passed (`BUILD SUCCESSFUL`).
+
+- Play In-App Updates & v1.0.98 Release AAB (2026-12-21):
+  - Added `com.google.android.play:app-update-ktx:2.1.0` in `app/build.gradle.kts` and bumped to `versionCode = 98` (`versionName = "1.0.98"`).
+  - Wired Flexible Google Play In-App Updates in `MainActivity.kt`: checks once per session in `continueAfterAuthGate()`, launches Play's update sheet, listens via `InstallStateUpdatedListener`, and shows a themed `"Update ready"` restart dialog calling `completeUpdate()` once `InstallStatus.DOWNLOADED` fires (also checked on resume).
+  - Unregisters `installStateListener` in `onDestroy()` and logs update check failures quietly (expected on sideloaded/debug builds).
+  - Verified `./gradlew.bat testDebugUnitTest bundleRelease` passed (`BUILD SUCCESSFUL`) and produced signed `dist/Clawse-v1.0.98-release.aab` (includes the Guardian PIN sync tightening and uncommitted `Change PIN` button).
+
+- Games Blocking Root-Cause Fixes & Live Device Verification (2026-12-21):
+  - **Root cause 1 (`AndroidManifest.xml`):** `<queries>` only declared `ACTION_MAIN`/`CATEGORY_HOME`, missing `CATEGORY_LAUNCHER`. On Android 11+, `PackageManager.getApplicationInfo()` threw `NameNotFoundException` for any game not in `GAME_PACKAGE_PREFIXES` (e.g. `com.natenai.glowhockey`, `com.chess`, `com.asurafall.app`), permanently caching `false` in `gamePackageCache`. Added `<intent>` for `ACTION_MAIN`/`CATEGORY_LAUNCHER` (no `QUERY_ALL_PACKAGES` needed).
+  - **Root cause 2 (`KittyAccessibilityService.kt`):** OEM game dashboards/boosters (`com.nothing.ntgamedashboard` observed live) and floating Play Games sign-in banners (`com.google.android.gms`) fired accessibility events over the running game, triggering `"Curtain leak prevented"` and hiding the curtain immediately. Added OEM game-overlay packages to `isIgnoredPackage()` and guarded the unmonitored-app hide block to check `getActiveForegroundPackage()` first so floating overlays never knock the curtain off a focused monitored app.
+  - **Verification:** Rebuilt `assembleDebug`, installed via `adb install -r` on `000693485000641` (preserving user data), confirmed `com.natenai.glowhockey`, `com.asurafall.app`, and `com.chess` all keep the fullscreen Clawse curtain attached (visually confirmed via `chess_blocked2.png`), and passed `./gradlew.bat testDebugUnitTest`.
+  - **Note:** `dist/Clawse-v1.0.98-release.aab` was built before this fix; rebuild release AAB before uploading to Play Console.
+
+- Recents-Return Curtain Bypass Fix (2026-12-21):
+  - **Root cause (`KittyAccessibilityService.kt`):** On launch and when returning from Recents, `com.nothing.launcher` emits a trailing accessibility event 180-400ms after the game regains focus.
+    The unmonitored-app hide block skipped checking `getActiveForegroundPackage()` for launcher events (`!isLauncherPackage(eventPkg)`), and the window transition block dismissed overlays on `eventPkg` before checking `getActiveForegroundPackage()`.
+    Additionally, `onAccessibilityEvent` dropped `TYPE_WINDOWS_CHANGED` events whenever `event.packageName` was null.
+  - **Fix (`KittyAccessibilityService.kt`):** Resolved null `packageName` for `TYPE_WINDOWS_CHANGED` via `getActiveForegroundPackage()`.
+    Removed the `!isLauncherPackage(eventPkg)` exemption in the unmonitored-app hide block so trailing launcher events cannot dismiss the curtain while a monitored app holds focus.
+    Moved `getActiveForegroundPackage()` ahead of the `eventPkg` launcher/unmonitored dismissal checks in the window transition block and stopped the usage timer when an active non-monitored window takes focus.
+  - **Verification:** Passed `.\gradlew.bat testDebugUnitTest assembleDebug` and verified live on `000693485000641` across `com.chess` and `com.natenai.glowhockey` (curtain attached on initial launch, hidden in Recents, re-attached and held after returning from Recents, hidden on Home).
+  - **Note:** `dist/Clawse-v1.0.98-release.aab` predates both the games-blocking fix and this Recents-return fix; rebuild before uploading to Play Console.
+
+- Rebuilt v1.0.98 Release AAB (2026-12-21):
+  - Re-ran `.\gradlew.bat testDebugUnitTest bundleRelease` (`BUILD SUCCESSFUL`) after the games-blocking and Recents-return curtain fixes.
+  - Replaced `dist/Clawse-v1.0.98-release.aab` so it now includes Play In-App Updates, Guardian PIN sync fixes, the `Change PIN` button, games-blocking (`CATEGORY_LAUNCHER` query + game overlay ignores), and the Recents-return bypass fix.
+
+- v1.0.99 Release AAB (2026-12-21):
+  - Bumped `app/build.gradle.kts` to `versionCode = 99` (`versionName = "1.0.99"`).
+  - Ran `.\gradlew.bat testDebugUnitTest bundleRelease` (`BUILD SUCCESSFUL`).
+  - Built signed `dist/Clawse-v1.0.99-release.aab` including Play In-App Updates, Guardian PIN sync fixes, the `Change PIN` button, games-blocking fixes (`CATEGORY_LAUNCHER` query + game overlay ignores), and the Recents-return bypass fix.

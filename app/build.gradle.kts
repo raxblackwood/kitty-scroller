@@ -16,8 +16,8 @@ android {
         manifestPlaceholders["appName"] = targetAppName
         minSdk = 26
         targetSdk = 36
-        versionCode = 96
-        versionName = "1.0.96"
+        versionCode = 99
+        versionName = "1.0.99"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -94,6 +94,7 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.9.0")
     implementation("androidx.preference:preference-ktx:1.2.1")
     implementation("com.android.billingclient:billing-ktx:8.0.0")
+    implementation("com.google.android.play:app-update-ktx:2.1.0")
     implementation("com.google.android.gms:play-services-ads:23.6.0")
     // Ed25519 verify for offline promo keys (platform Ed25519 needs API 33, minSdk is 26)
     implementation("org.bouncycastle:bcprov-jdk18on:1.80")

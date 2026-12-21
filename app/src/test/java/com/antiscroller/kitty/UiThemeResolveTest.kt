@@ -61,11 +61,9 @@ class UiThemeResolveTest {
     }
 
     @Test
-    fun widgetCatTileMapsAllNineCats() {
+    fun widgetCatTileMapsAllSevenCats() {
         assertEquals(R.drawable.bg_widget_clay_cat_peach, ClawseWidgetProvider.catTileBgRes(ScrollDataManager.THEME_GINGER))
-        assertEquals(R.drawable.bg_widget_clay_cat_butter, ClawseWidgetProvider.catTileBgRes(ScrollDataManager.THEME_CASPER))
         assertEquals(R.drawable.bg_widget_clay_cat_lav, ClawseWidgetProvider.catTileBgRes(ScrollDataManager.THEME_TABBY))
-        assertEquals(R.drawable.bg_widget_clay_cat_butter, ClawseWidgetProvider.catTileBgRes(ScrollDataManager.THEME_SATURN))
         assertEquals(R.drawable.bg_widget_clay_cat_mint, ClawseWidgetProvider.catTileBgRes(ScrollDataManager.THEME_ROLEX))
         assertEquals(R.drawable.bg_widget_clay_cat_peach, ClawseWidgetProvider.catTileBgRes(ScrollDataManager.THEME_SALMON))
         assertEquals(R.drawable.bg_widget_clay_cat_rose, ClawseWidgetProvider.catTileBgRes(ScrollDataManager.THEME_KATRINA))

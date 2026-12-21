@@ -4,6 +4,7 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -103,20 +104,30 @@ class GuardianEdgeMorphLayout @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : FrameLayout(context, attrs, defStyleAttr) {
 
+    data class HostPagePreview(
+        val code: String,
+        val shortTag: String,
+        val countText: String,
+        val loafDrawable: Drawable?,
+        val holidayActive: Boolean
+    )
+
     var guardianModeEnabled: Boolean = false
         set(value) {
             if (field == value) return
             field = value
             if (!value) {
                 morphAnimator?.cancel()
+                clearOutgoingSnapshot()
                 morphProgress = 0f
                 morphTarget = 0f
                 tracking = false
                 candidateSwipe = false
                 downOnTray = false
                 showingGuardianHome = false
+                currentPageIndex = 0
             } else {
-                showingGuardianHome = true
+                showingGuardianHome = currentPageIndex < hostPages.size
             }
             syncChildVisibility()
             updateSystemGestureExclusion()
@@ -126,7 +137,37 @@ class GuardianEdgeMorphLayout @JvmOverloads constructor(
     var showingGuardianHome: Boolean = true
         private set
 
+    var currentPageIndex: Int = 0
+        private set
+
+    var hostPages: List<HostPagePreview> = emptyList()
+        private set
+
     var onModeSwitched: ((showingGuardian: Boolean) -> Unit)? = null
+    var onPrepareHostPage: ((hostIndex: Int) -> Unit)? = null
+    var onPageSwitched: ((pageIndex: Int, hostCode: String?) -> Unit)? = null
+
+    fun setHostPages(pages: List<HostPagePreview>, preferredCode: String? = null) {
+        val prevCode = preferredCode ?: hostPages.getOrNull(currentPageIndex)?.code
+        val wasInMe = guardianModeEnabled && currentPageIndex >= hostPages.size
+        hostPages = pages.map { p ->
+            p.copy(loafDrawable = p.loafDrawable?.mutate()?.also { (it as? BitmapDrawable)?.isFilterBitmap = false })
+        }
+        if (pages.isEmpty()) {
+            guardianModeEnabled = false
+            return
+        }
+        currentPageIndex = when {
+            wasInMe -> pages.size
+            prevCode != null -> pages.indexOfFirst { it.code == prevCode }.takeIf { it >= 0 } ?: 0
+            else -> currentPageIndex.coerceIn(0, pages.size)
+        }
+        showingGuardianHome = currentPageIndex < pages.size
+        guardianModeEnabled = true
+        syncChildVisibility()
+        updateSystemGestureExclusion()
+        invalidate()
+    }
 
     var meLoafDrawable: Drawable? = null
         set(value) {
@@ -194,7 +235,10 @@ class GuardianEdgeMorphLayout @JvmOverloads constructor(
 
     private var morphProgress = 0f
     private var morphTarget = 0f
+    private var morphFromRight = true
     private var morphAnimator: ValueAnimator? = null
+    private var outgoingHostSnapshot: Bitmap? = null
+    private var pendingTargetIndex = 0
     private var tracking = false
     private var candidateSwipe = false
     private var downOnTray = false
@@ -204,6 +248,33 @@ class GuardianEdgeMorphLayout @JvmOverloads constructor(
     private var downTime = 0L
     private var startP = 0f
     private var lastAppliedBlurRadius = 0f
+
+    private fun hasNextRight(): Boolean = guardianModeEnabled && currentPageIndex < hostPages.size
+    private fun hasPrevLeft(): Boolean = guardianModeEnabled && currentPageIndex > 0
+
+    private fun clearOutgoingSnapshot() {
+        outgoingHostSnapshot?.recycle()
+        outgoingHostSnapshot = null
+    }
+
+    private fun prepareMorph(fromRight: Boolean) {
+        morphFromRight = fromRight
+        val targetIdx = (currentPageIndex + if (fromRight) 1 else -1).coerceIn(0, hostPages.size)
+        pendingTargetIndex = targetIdx
+        val outgoingIsHost = currentPageIndex < hostPages.size
+        val incomingIsHost = targetIdx < hostPages.size
+        clearOutgoingSnapshot()
+        if (outgoingIsHost && incomingIsHost) {
+            val gView = guardianChild()
+            if (gView != null && gView.width > 0 && gView.height > 0) {
+                val bmp = Bitmap.createBitmap(gView.width, gView.height, Bitmap.Config.ARGB_8888)
+                val c = Canvas(bmp)
+                gView.draw(c)
+                outgoingHostSnapshot = bmp
+            }
+            onPrepareHostPage?.invoke(targetIdx)
+        }
+    }
 
     fun isHandlingEdgeGesture(): Boolean = tracking || morphProgress > 0.001f
 
@@ -222,6 +293,7 @@ class GuardianEdgeMorphLayout @JvmOverloads constructor(
     override fun onDetachedFromWindow() {
         morphAnimator?.cancel()
         morphAnimator = null
+        clearOutgoingSnapshot()
         morphProgress = 0f
         morphTarget = 0f
         tracking = false
@@ -235,19 +307,24 @@ class GuardianEdgeMorphLayout @JvmOverloads constructor(
 
     fun showGuardian(guardian: Boolean, animate: Boolean = false) {
         if (!guardianModeEnabled) return
-        if (showingGuardianHome == guardian && morphProgress == 0f) return
+        val targetIdx = if (guardian) 0 else hostPages.size
+        if (currentPageIndex == targetIdx && morphProgress == 0f) return
         if (!animate) {
             morphAnimator?.cancel()
+            clearOutgoingSnapshot()
             morphProgress = 0f
             morphTarget = 0f
-            showingGuardianHome = guardian
+            currentPageIndex = targetIdx
+            showingGuardianHome = currentPageIndex < hostPages.size
+            if (showingGuardianHome) onPrepareHostPage?.invoke(currentPageIndex)
             syncChildVisibility()
             updateSystemGestureExclusion()
             invalidate()
         } else {
-            if (showingGuardianHome != guardian) {
-                animateMorphTo(1f)
-            }
+            val fromRight = targetIdx > currentPageIndex
+            prepareMorph(fromRight)
+            pendingTargetIndex = targetIdx
+            animateMorphTo(1f)
         }
     }
 
@@ -267,12 +344,10 @@ class GuardianEdgeMorphLayout @JvmOverloads constructor(
         val rectTop = (cy.toInt() - halfH).coerceAtLeast(0)
         val rectBottom = (cy.toInt() + halfH).coerceAtMost(height)
         val exclW = (72f * d).toInt().coerceAtMost(width)
-        val rect = if (showingGuardianHome) {
-            Rect(width - exclW, rectTop, width, rectBottom)
-        } else {
-            Rect(0, rectTop, exclW, rectBottom)
-        }
-        ViewCompat.setSystemGestureExclusionRects(this, listOf(rect))
+        val rects = mutableListOf<Rect>()
+        if (hasNextRight()) rects += Rect(width - exclW, rectTop, width, rectBottom)
+        if (hasPrevLeft()) rects += Rect(0, rectTop, exclW, rectBottom)
+        ViewCompat.setSystemGestureExclusionRects(this, rects)
     }
 
     override fun onFinishInflate() {
@@ -320,25 +395,31 @@ class GuardianEdgeMorphLayout @JvmOverloads constructor(
 
     private fun trayCenterY(): Float = height * 0.46f
 
-    private fun isHitOnTray(x: Float, y: Float): Boolean {
-        if (!guardianModeEnabled || width <= 0 || height <= 0) return false
+    /** Returns true if (x,y) hits a visible edge tray, and sets [morphFromRight] accordingly if [commitDirection]. */
+    private fun hitTraySide(x: Float, y: Float): Boolean? {
+        if (!guardianModeEnabled || width <= 0 || height <= 0) return null
         val cy = trayCenterY()
         val hitHalfH = 104f * d
-        if (y < cy - hitHalfH || y > cy + hitHalfH) return false
+        if (y < cy - hitHalfH || y > cy + hitHalfH) return null
         val hitW = 72f * d
-        return if (showingGuardianHome) x >= width - hitW else x <= hitW
+        if (hasNextRight() && x >= width - hitW) return true
+        if (hasPrevLeft() && x <= hitW) return false
+        return null
     }
 
     private fun commitPendingSwitchNow() {
         morphAnimator?.cancel()
         morphAnimator = null
-        showingGuardianHome = !showingGuardianHome
+        clearOutgoingSnapshot()
+        currentPageIndex = pendingTargetIndex.coerceIn(0, hostPages.size)
+        showingGuardianHome = currentPageIndex < hostPages.size
         morphProgress = 0f
         morphTarget = 0f
         tracking = false
         candidateSwipe = false
         downOnTray = false
         dragged = false
+        onPageSwitched?.invoke(currentPageIndex, hostPages.getOrNull(currentPageIndex)?.code)
         onModeSwitched?.invoke(showingGuardianHome)
         syncChildVisibility()
         updateSystemGestureExclusion()
@@ -357,9 +438,11 @@ class GuardianEdgeMorphLayout @JvmOverloads constructor(
                 downY = ev.y
                 downTime = ev.eventTime
                 startP = morphProgress
-                if (isHitOnTray(ev.x, ev.y)) {
+                val hitRight = hitTraySide(ev.x, ev.y)
+                if (hitRight != null) {
                     morphAnimator?.cancel()
                     morphTarget = 0f
+                    prepareMorph(hitRight)
                     tracking = true
                     downOnTray = true
                     candidateSwipe = false
@@ -376,10 +459,12 @@ class GuardianEdgeMorphLayout @JvmOverloads constructor(
                 if (candidateSwipe) {
                     val dx = ev.x - downX
                     val dy = ev.y - downY
-                    val dir = if (showingGuardianHome) -dx else dx
-                    if (dir > 18f * d && abs(dx) > abs(dy) * 1.4f) {
+                    val swipeRightEdge = dx < -18f * d && hasNextRight()
+                    val swipeLeftEdge = dx > 18f * d && hasPrevLeft()
+                    if ((swipeRightEdge || swipeLeftEdge) && abs(dx) > abs(dy) * 1.4f) {
                         morphAnimator?.cancel()
                         morphTarget = 0f
+                        prepareMorph(swipeRightEdge)
                         tracking = true
                         downOnTray = false
                         dragged = true
@@ -409,19 +494,26 @@ class GuardianEdgeMorphLayout @JvmOverloads constructor(
             MotionEvent.ACTION_MOVE -> {
                 val dx = event.x - downX
                 val dy = event.y - downY
-                val dir = if (showingGuardianHome) -dx else dx
+                val dir = if (morphFromRight) -dx else dx
                 if (downOnTray && !dragged && abs(dy) > 22f * d && abs(dy) > abs(dx) * 1.4f) {
                     // Vertical swipe started near the tray: release so the vertical pager handles it.
                     downOnTray = false
                     tracking = false
                     candidateSwipe = false
+                    clearOutgoingSnapshot()
+                    if (currentPageIndex < hostPages.size && pendingTargetIndex < hostPages.size) {
+                        onPrepareHostPage?.invoke(currentPageIndex)
+                    }
                     parent?.requestDisallowInterceptTouchEvent(false)
                     return false
                 }
                 if (!tracking && candidateSwipe) {
-                    if (dir > 18f * d && abs(dx) > abs(dy) * 1.4f) {
+                    val swipeRightEdge = dx < -18f * d && hasNextRight()
+                    val swipeLeftEdge = dx > 18f * d && hasPrevLeft()
+                    if ((swipeRightEdge || swipeLeftEdge) && abs(dx) > abs(dy) * 1.4f) {
                         morphAnimator?.cancel()
                         morphTarget = 0f
+                        prepareMorph(swipeRightEdge)
                         tracking = true
                         downOnTray = false
                         dragged = true
@@ -439,7 +531,7 @@ class GuardianEdgeMorphLayout @JvmOverloads constructor(
                 if (!tracking) return false
                 val dragDx = event.x - downX
                 if (abs(dragDx) > 6f * d) dragged = true
-                val dragDir = if (showingGuardianHome) -dragDx else dragDx
+                val dragDir = if (morphFromRight) -dragDx else dragDx
                 val span = (width * 0.58f).coerceAtLeast(150f * d)
                 morphProgress = (startP + dragDir / span).coerceIn(0f, 0.96f)
                 syncChildVisibility()
@@ -456,7 +548,7 @@ class GuardianEdgeMorphLayout @JvmOverloads constructor(
                 if (!wasTracking) return true
                 val dx = event.x - downX
                 val dy = event.y - downY
-                val dir = if (showingGuardianHome) -dx else dx
+                val dir = if (morphFromRight) -dx else dx
                 val quickFlick = dir > 24f * d && (event.eventTime - downTime) < 280L
                 val isVerticalSwipe = abs(dy) > 22f * d && abs(dy) > abs(dx) * 1.4f
                 if ((wasDownOnTray && !dragged && !isVerticalSwipe) || morphProgress >= 0.16f || quickFlick) {
@@ -501,9 +593,15 @@ class GuardianEdgeMorphLayout @JvmOverloads constructor(
                 override fun onAnimationEnd(animation: Animator) {
                     if (cancelled) return
                     val switched = target >= 0.99f
+                    val wasHostToHost = outgoingHostSnapshot != null
+                    clearOutgoingSnapshot()
                     if (switched) {
-                        showingGuardianHome = !showingGuardianHome
+                        currentPageIndex = pendingTargetIndex.coerceIn(0, hostPages.size)
+                        showingGuardianHome = currentPageIndex < hostPages.size
+                        onPageSwitched?.invoke(currentPageIndex, hostPages.getOrNull(currentPageIndex)?.code)
                         onModeSwitched?.invoke(showingGuardianHome)
+                    } else if (wasHostToHost) {
+                        onPrepareHostPage?.invoke(currentPageIndex)
                     }
                     morphProgress = 0f
                     morphTarget = 0f
@@ -529,25 +627,44 @@ class GuardianEdgeMorphLayout @JvmOverloads constructor(
             return
         }
 
-        val fromRight = showingGuardianHome
+        val fromRight = morphFromRight
         val p = morphProgress
 
         if (p <= 0.001f) {
             super.dispatchDraw(canvas)
             val rest = GuardianEdgeMorphMath.compute(w, h, d, 0f)
-            buildLiquidPath(w, h, fromRight, rest)
-            trayPaint.alpha = 255
-            canvas.drawPath(liquidPath, trayPaint)
-            drawTrayContent(canvas, w, h, fromRight, rest, 255)
+            if (hasNextRight()) {
+                buildLiquidPath(w, h, fromRight = true, rest)
+                trayPaint.alpha = 255
+                canvas.drawPath(liquidPath, trayPaint)
+                drawTrayContent(canvas, w, h, fromRight = true, rest, 255, currentPageIndex + 1)
+            }
+            if (hasPrevLeft()) {
+                buildLiquidPath(w, h, fromRight = false, rest)
+                trayPaint.alpha = 255
+                canvas.drawPath(liquidPath, trayPaint)
+                drawTrayContent(canvas, w, h, fromRight = false, rest, 255, currentPageIndex - 1)
+            }
             return
         }
 
-        val outgoing = if (showingGuardianHome) guardianChild() else meChild()
-        val incoming = if (showingGuardianHome) meChild() else guardianChild()
+        val targetIdx = pendingTargetIndex.coerceIn(0, hostPages.size)
+        val outgoingSnap = outgoingHostSnapshot
+        val outgoing = if (outgoingSnap != null) null else if (currentPageIndex < hostPages.size) guardianChild() else meChild()
+        val incoming = if (targetIdx < hostPages.size) guardianChild() else meChild()
         val drawTime = drawingTime
 
         // 1. Draw outgoing background screen receding & blurred
-        if (outgoing != null) {
+        if (outgoingSnap != null) {
+            val outScale = 1f - 0.085f * p
+            val saveOut = canvas.save()
+            canvas.scale(outScale, outScale, w / 2f, h / 2f)
+            canvas.drawBitmap(outgoingSnap, 0f, 0f, null)
+            canvas.restoreToCount(saveOut)
+
+            scrimPaint.alpha = (p * 145f).toInt().coerceIn(0, 160)
+            canvas.drawRect(0f, 0f, w, h, scrimPaint)
+        } else if (outgoing != null) {
             val outScale = 1f - 0.085f * p
             applyQuantizedBlur(outgoing, p * 28f)
             val saveOut = canvas.save()
@@ -594,24 +711,27 @@ class GuardianEdgeMorphLayout @JvmOverloads constructor(
         val contentAlpha = ((1f - (p / 0.20f)).coerceIn(0f, 1f) * 255f).toInt()
         if (contentAlpha > 4) {
             val restMetrics = GuardianEdgeMorphMath.compute(w, h, d, 0f)
-            drawTrayContent(canvas, w, h, fromRight, restMetrics, contentAlpha)
+            drawTrayContent(canvas, w, h, fromRight, restMetrics, contentAlpha, targetIdx)
         }
 
         // 4. Slide the opposite-side tray in smoothly during the final 38% of a forward morph
         val nextScale = GuardianEdgeMorphMath.incomingTrayScale(p, morphTarget >= 0.99f)
-        if (nextScale > 0.01f) {
+        val hasBackTrayOnTarget = if (fromRight) targetIdx > 0 else targetIdx < hostPages.size
+        if (nextScale > 0.01f && hasBackTrayOnTarget) {
             val rest = GuardianEdgeMorphMath.compute(w, h, d, 0f)
             val nextMetrics = rest.copy(bumpW = rest.bumpW * nextScale)
             buildLiquidPath(w, h, !fromRight, nextMetrics)
             trayPaint.alpha = 255
             canvas.drawPath(liquidPath, trayPaint)
+            val backPeekIndex = if (fromRight) targetIdx - 1 else targetIdx + 1
             drawTrayContent(
                 canvas,
                 w,
                 h,
                 !fromRight,
                 nextMetrics,
-                (nextScale * 255f).toInt().coerceIn(0, 255)
+                (nextScale * 255f).toInt().coerceIn(0, 255),
+                backPeekIndex
             )
         }
     }
@@ -643,16 +763,19 @@ class GuardianEdgeMorphLayout @JvmOverloads constructor(
         h: Float,
         fromRight: Boolean,
         m: GuardianEdgeMorphMath.MorphMetrics,
-        alpha: Int
+        alpha: Int,
+        peekPageIndex: Int
     ) {
         val cy = trayCenterY()
         val centerX = if (fromRight) (w - m.bumpW / 2f + 2f * d) else (m.bumpW / 2f - 2f * d)
-        val loaf = if (fromRight) meLoafDrawable else childLoafDrawable
-        val count = if (fromRight) meCountText else childCountText
+        val peekHost = hostPages.getOrNull(peekPageIndex)
+        val loaf = if (peekHost != null) peekHost.loafDrawable ?: childLoafDrawable else meLoafDrawable
+        val count = peekHost?.countText ?: meCountText
+        val isHoliday = peekHost?.holidayActive == true
         val tag = when {
-            fromRight -> "ME"
-            childHolidayActive -> "OPEN"
-            else -> "KID"
+            peekHost == null -> "ME"
+            isHoliday -> "OPEN"
+            else -> peekHost.shortTag
         }
         val arrow = if (fromRight) "\u2039" else "\u203A"
 
@@ -676,7 +799,7 @@ class GuardianEdgeMorphLayout @JvmOverloads constructor(
         tagPaint.alpha = ((alpha * 175) / 255).coerceIn(0, 255)
         canvas.drawText(tag, centerX, cy + 19f * d, tagPaint)
 
-        arrowPaint.color = if (!fromRight && childHolidayActive) Color.parseColor("#F5DC86") else Color.parseColor("#4CD4D7")
+        arrowPaint.color = if (peekHost != null && isHoliday) Color.parseColor("#F5DC86") else Color.parseColor("#4CD4D7")
         arrowPaint.alpha = alpha
         canvas.drawText(arrow, centerX, cy + 36f * d, arrowPaint)
     }

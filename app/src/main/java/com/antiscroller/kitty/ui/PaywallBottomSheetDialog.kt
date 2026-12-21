@@ -11,6 +11,7 @@ import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import com.antiscroller.kitty.R
+import com.antiscroller.kitty.auth.GoogleAuthManager
 import com.antiscroller.kitty.billing.BillingManager
 import com.antiscroller.kitty.data.ScrollDataManager
 import com.antiscroller.kitty.databinding.DialogPaywallBinding
@@ -170,6 +171,7 @@ class PaywallBottomSheetDialog : BottomSheetDialogFragment() {
         view.findViewById<View>(R.id.btnRedeemPromoCancel).setOnClickListener { dialog.dismiss() }
         view.findViewById<View>(R.id.btnRedeemPromoConfirm).setOnClickListener {
             if (dataManager.redeemPromoKey(etKey.text.toString())) {
+                GoogleAuthManager.syncEntitlementsToAccount(requireContext())
                 dialog.dismiss()
                 Toast.makeText(context, "Promo key redeemed. All cats and Guardian alerts are unlocked.", Toast.LENGTH_LONG).show()
                 updateButtonStates()
@@ -203,7 +205,17 @@ class PaywallBottomSheetDialog : BottomSheetDialogFragment() {
         binding.btnPlanMonthly.isSelected = selectedParentalPeriod == BillingManager.PERIOD_MONTHLY
         binding.btnPlanAnnual.isSelected = selectedParentalPeriod == BillingManager.PERIOD_ANNUAL
 
-        if (dataManager.isParentalSubscribed) {
+        if (!ScrollDataManager.GUARDIAN_PAYWALL_ENABLED) {
+            binding.btnBuyParental.text = "Free for now ✓"
+            binding.btnBuyParental.isEnabled = false
+            binding.btnBuyParental.alpha = 0.7f
+            binding.tvParentalPriceBadge.text = "Free"
+            binding.tvParentalTrialBadge.visibility = View.GONE
+            binding.btnPlanMonthly.isEnabled = false
+            binding.btnPlanAnnual.isEnabled = false
+            binding.btnPlanMonthly.alpha = 0.55f
+            binding.btnPlanAnnual.alpha = 0.55f
+        } else if (dataManager.isParentalSubscribed) {
             binding.btnBuyParental.text = "Active ✓"
             binding.btnBuyParental.isEnabled = false
             binding.btnBuyParental.alpha = 0.7f

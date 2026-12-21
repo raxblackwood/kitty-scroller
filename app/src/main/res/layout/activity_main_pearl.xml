@@ -20,6 +20,12 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
+    <!-- Child 0: Reels <-> Games flat-capsule liquid metaball morph -->
+    <com.antiscroller.kitty.ui.pearl.TopModeMorphLayout
+        android:id="@+id/homeTopModeMorph"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
     <LinearLayout
         android:id="@+id/layerHome"
         android:layout_width="match_parent"
@@ -123,6 +129,50 @@
                     android:src="@drawable/ic_pearl_shield"
                     app:tint="@color/pearl_ok_ink" />
             </LinearLayout>
+        </LinearLayout>
+
+        <!-- Silent-kill recovery: 1-tap Fix Now banner when Accessibility is off -->
+        <LinearLayout
+            android:id="@+id/bannerAccessibilityFix"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_calm_status_bad"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="10dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="@font/nunito"
+                android:text="Protection paused · Accessibility is off"
+                android:textColor="@color/calm_bad_ink"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnAccessibilityFixNow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_pearl_btn_primary"
+                android:fontFamily="@font/nunito"
+                android:paddingStart="12dp"
+                android:paddingTop="5dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="5dp"
+                android:text="Fix Now"
+                android:textColor="@color/pearl_btn_text"
+                android:textSize="12sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <!-- Vertically centered hero count -->
@@ -294,6 +344,221 @@
         </LinearLayout>
     </LinearLayout>
 
+    <!-- Child 1 of TopModeMorphLayout: Games Time-Bound Mode -->
+    <LinearLayout
+        android:id="@+id/layerGamesHome"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_pearl_page"
+        android:orientation="vertical"
+        android:paddingStart="22dp"
+        android:paddingEnd="22dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="16dp"
+        android:visibility="invisible">
+
+        <!-- Top row flanking the centered flat capsule -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="34dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvGamesBrandTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="@font/nunito"
+                android:text="Clawse"
+                android:textColor="@color/pearl_ink_faint"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/badgeGamesHeaderStatus"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_pearl_pill_ok"
+                android:clickable="true"
+                android:contentDescription="Games protection status"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/ivGamesHeaderStatusShield"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_pearl_shield"
+                    app:tint="@color/pearl_ok_ink" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Vertically centered Games timer hero -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/pillGamesStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/bg_clay_pill_mint"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="6dp">
+
+                <TextView
+                    android:id="@+id/tvGamesStatusPill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/figtree"
+                    android:text="Games timer"
+                    android:textColor="@color/clay_mint_ink"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvGamesHeroValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/space_grotesk"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.05"
+                android:text="Off"
+                android:textColor="@color/pearl_ink"
+                android:textSize="96sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvGamesHeroSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="@font/nunito"
+                android:gravity="center_horizontal"
+                android:text="tap below to set a daily cap"
+                android:textColor="@color/pearl_ink_faint"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btnGamesSetCap"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_pearl_tile"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/nunito"
+                    android:gravity="center"
+                    android:text="Set cap"
+                    android:textColor="@color/pearl_ink"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnGamesToggleBlock"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_pearl_btn_primary"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/nunito"
+                    android:gravity="center"
+                    android:text="Enable timer"
+                    android:textColor="@color/pearl_btn_text"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnGamesGrace10m"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_pearl_pill_warn"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/nunito"
+                android:gravity="center"
+                android:text="Finish match (+10m · from tomorrow)"
+                android:textColor="@color/pearl_warn_ink"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tvGamesFootnote"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:fontFamily="@font/nunito"
+                android:gravity="center_horizontal"
+                android:text="No curtain mid-game · locks full screen at 0m"
+                android:textColor="@color/pearl_ink_faint"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- Swipe up hint matching Reels Home -->
+        <LinearLayout
+            android:id="@+id/btnGamesSwipeUpModesHint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="6dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="6dp">
+
+            <ImageView
+                android:layout_width="12dp"
+                android:layout_height="8dp"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_pearl_chevron_up"
+                app:tint="@color/pearl_ink_faint" />
+
+            <TextView
+                android:id="@+id/tvGamesSwipeUpLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="7dp"
+                android:fontFamily="@font/nunito"
+                android:text="swipe up"
+                android:textColor="@color/pearl_ink_faint"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    </com.antiscroller.kitty.ui.pearl.TopModeMorphLayout>
+
     <!-- ================================================================ -->
     <!-- LAYER 0B: GUARDIAN HOME (PRIMARY WHEN PAIRED AS GUARDIAN)        -->
     <!-- ================================================================ -->
@@ -396,7 +661,7 @@
                     android:layout_height="20dp"
                     android:importantForAccessibility="no"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/kitty_saturn_loaf" />
+                    android:src="@drawable/kitty_tabby_loaf" />
 
                 <TextView
                     android:id="@+id/tvGuardianChildPill"
@@ -824,15 +1089,35 @@
                         android:layout_height="0dp"
                         android:layout_weight="1" />
 
-                    <TextView
-                        android:id="@+id/tvTileGuardianTitle"
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="@font/nunito"
-                        android:text="Guardian"
-                        android:textColor="@color/pearl_ink"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
+                        android:gravity="top"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvTileGuardianTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/nunito"
+                            android:text="Guardian"
+                            android:textColor="@color/pearl_ink"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <ImageButton
+                            android:id="@+id/btnTileGuardianInfo"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginStart="4dp"
+                            android:layout_marginTop="-2dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="About Guardian"
+                            android:padding="2dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_calm_info"
+                            app:tint="@color/pearl_ink_faint" />
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/tvTileGuardianSub"
@@ -900,15 +1185,35 @@
                         android:layout_height="0dp"
                         android:layout_weight="1" />
 
-                    <TextView
-                        android:id="@+id/tvTileSkinsTitle"
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="@font/nunito"
-                        android:text="Skins"
-                        android:textColor="@color/pearl_ink"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
+                        android:gravity="top"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvTileSkinsTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/nunito"
+                            android:text="Skins"
+                            android:textColor="@color/pearl_ink"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <ImageButton
+                            android:id="@+id/btnTileSkinsInfo"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginStart="4dp"
+                            android:layout_marginTop="-2dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="About Skins"
+                            android:padding="2dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_calm_info"
+                            app:tint="@color/pearl_ink_faint" />
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/tvTileSkinsSub"
@@ -967,15 +1272,35 @@
                         android:layout_height="0dp"
                         android:layout_weight="1" />
 
-                    <TextView
-                        android:id="@+id/tvTileDowntimeTitle"
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="@font/nunito"
-                        android:text="Downtime"
-                        android:textColor="@color/pearl_ink"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
+                        android:gravity="top"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvTileDowntimeTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/nunito"
+                            android:text="Downtime"
+                            android:textColor="@color/pearl_ink"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <ImageButton
+                            android:id="@+id/btnTileDowntimeInfo"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginStart="4dp"
+                            android:layout_marginTop="-2dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="About Downtime"
+                            android:padding="2dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_calm_info"
+                            app:tint="@color/pearl_ink_faint" />
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/tvTileDowntimeSub"

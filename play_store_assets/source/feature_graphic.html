@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Figtree; font-weight: 500; src: url("../../app/src/main/res/font/figtree_medium.ttf"); }
+  @font-face { font-family: Figtree; font-weight: 600; src: url("../../app/src/main/res/font/figtree_semibold.ttf"); }
+  @font-face { font-family: Figtree; font-weight: 400; src: url("../../app/src/main/res/font/figtree_regular.ttf"); }
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 1024px; height: 500px; overflow: hidden; }
+  body {
+    font-family: Figtree, sans-serif; color: #1D222B; position: relative;
+    background: radial-gradient(circle at 78% 40%, #DAF0F2 0, rgba(218,240,242,0) 360px),
+                linear-gradient(180deg, #F5F8FB, #ECF0F5);
+  }
+  .copy { position: absolute; left: 72px; top: 0; bottom: 0; width: 520px; display: flex; flex-direction: column; justify-content: center; }
+  .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 30px; }
+  .brand img { width: 56px; height: 56px; border-radius: 15px; box-shadow: 0 6px 14px rgba(46,159,162,.28); }
+  .brand span { font-size: 28px; font-weight: 600; letter-spacing: -.3px; }
+  h1 { font-size: 60px; line-height: 1.02; font-weight: 600; letter-spacing: -1.6px; }
+  p { margin-top: 20px; font-size: 21px; line-height: 1.42; color: #5A6676; font-weight: 500; max-width: 430px; }
+
+  .phone {
+    position: absolute; left: 640px; top: 46px; width: 248px; height: 500px; border-radius: 40px; padding: 10px;
+    background: linear-gradient(180deg, #FCFDFE, #F2F5FA);
+    box-shadow: 0 24px 48px rgba(52,70,94,.18), 0 2px 0 #fff inset, 0 -2px 6px rgba(52,70,94,.06) inset;
+  }
+  .screen { position: relative; height: 100%; border-radius: 31px; overflow: hidden; background: #1D222B; }
+  .reel { position: absolute; left: 0; right: 0; }
+  .r1 { top: 0; height: 100%; background: linear-gradient(160deg, #F2D9CA, #E5E4F8 60%, #BFE1E5); }
+  .rail { position: absolute; right: 14px; bottom: 34px; display: flex; flex-direction: column; gap: 14px; }
+  .rail i { display: block; width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.75); }
+  .caption { position: absolute; left: 16px; bottom: 36px; width: 120px; }
+  .caption i { display: block; height: 8px; border-radius: 4px; background: rgba(255,255,255,.8); margin-top: 7px; }
+  .caption i:last-child { width: 70%; }
+
+  .curtain {
+    position: absolute; left: 0; right: 0; top: 0; height: 58%;
+    background: repeating-linear-gradient(90deg, #FBE6C2 0 22px, #F6D9A9 22px 26px, #FBE6C2 26px 46px);
+    box-shadow: 0 4px 0 #8A5A33;
+  }
+  .curtain b { position: absolute; left: 18px; top: 50px; font-size: 11px; letter-spacing: 2.4px; font-weight: 600; color: #8A5A33; }
+  .cat { position: absolute; left: 58px; top: calc(58% - 6px); width: 62px; image-rendering: pixelated; }
+
+  .chip {
+    position: absolute; left: 548px; top: 168px; padding: 16px 20px 18px; border-radius: 22px; width: 186px;
+    background: linear-gradient(180deg, #E3F6EC, #C9E8D8);
+    box-shadow: 0 16px 30px rgba(24,78,53,.16), 0 2px 0 rgba(255,255,255,.8) inset;
+    color: #184E35;
+  }
+  .chip .n { font-size: 30px; font-weight: 600; letter-spacing: -.6px; }
+  .chip .l { font-size: 14px; font-weight: 500; margin-top: 2px; }
+  .bar { margin-top: 10px; height: 8px; border-radius: 4px; background: rgba(24,78,53,.14); }
+  .bar i { display: block; width: 58%; height: 100%; border-radius: 4px; background: #26A269; }
+</style>
+</head>
+<body>
+  <div class="copy">
+    <div class="brand"><img src="../clawse_icon_512.png" alt=""><span>Clawse</span></div>
+    <h1>One more reel?<br>Not tonight.</h1>
+    <p>A curtain drops over Reels and Shorts as you scroll. The rest of your phone stays open.</p>
+  </div>
+
+  <div class="phone"><div class="screen">
+    <div class="reel r1"></div>
+    <div class="rail"><i></i><i></i><i></i></div>
+    <div class="curtain"></div>
+    <img class="cat" src="../../app-promo/public/brag/kitty_ginger_sticker.png" alt="">
+  </div></div>
+
+  <div class="chip"><div class="n">14 / 25</div><div class="l">reels today</div><div class="bar"><i></i></div></div>
+</body>
+</html>

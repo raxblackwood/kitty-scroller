@@ -18,3 +18,8 @@ google-services.json
 firebase-debug.log
 keystore/promo_ed25519_private.pem
 google secrets/
+.lavish/
+.kotlin/
+brag-output/
+clawse-ad/
+firestore-debug.log

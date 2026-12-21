@@ -2,6 +2,7 @@ package com.antiscroller.kitty
 
 import com.antiscroller.kitty.data.ScrollDataManager
 import com.antiscroller.kitty.ui.pearl.GuardianEdgeMorphMath
+import com.antiscroller.kitty.ui.pearl.TopModeMorphMath
 import com.antiscroller.kitty.widget.ClawseWidgetProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -69,6 +70,10 @@ class GuardianModeLogicTest {
         assertNull(ScrollDataManager.parseGuardianPinSync(""))
         assertNull(ScrollDataManager.parseGuardianPinSync("   "))
         assertNull(ScrollDataManager.parseGuardianPinSync("not-json"))
+        assertFalse(ScrollDataManager.hasAppRules(null))
+        assertFalse(ScrollDataManager.hasAppRules(""))
+        assertFalse(ScrollDataManager.hasAppRules("   "))
+        assertFalse(ScrollDataManager.hasAppRules("not-json"))
     }
 
     @Test
@@ -85,5 +90,53 @@ class GuardianModeLogicTest {
         assertFalse(ClawseWidgetProvider.shouldShowGuardianDual(true, setOf("ABCD1234"), null))
         assertFalse(ClawseWidgetProvider.shouldShowGuardianDual(true, setOf("OTHER999"), child))
         assertTrue(ClawseWidgetProvider.shouldShowGuardianDual(true, setOf("ABCD1234"), child))
+    }
+
+    @Test
+    fun gamesBlockingRecognizesKnownGamePackages() {
+        assertTrue(ScrollDataManager.PKG_GAMES in ScrollDataManager.MONITORED_APPS)
+        assertTrue(ScrollDataManager.isKnownGamePackage("com.roblox.client"))
+        assertTrue(ScrollDataManager.isKnownGamePackage("com.supercell.clashroyale"))
+        assertFalse(ScrollDataManager.isKnownGamePackage("com.instagram.android"))
+    }
+
+    @Test
+    fun gamesDropPercentageStaysUnobstructedUntilZero() {
+        assertEquals(0f, ScrollDataManager.gamesDropPercentage(0L, 45), 0.001f)
+        assertEquals(0f, ScrollDataManager.gamesDropPercentage(44 * 60L + 59L, 45), 0.001f)
+        assertEquals(1f, ScrollDataManager.gamesDropPercentage(45 * 60L, 45), 0.001f)
+        assertEquals(1f, ScrollDataManager.gamesDropPercentage(60 * 60L, 45), 0.001f)
+        assertEquals(1f, ScrollDataManager.gamesDropPercentage(0L, 0), 0.001f)
+
+        // +10m grace unlocks today beyond base cap; tomorrow's debt deducts it cleanly.
+        assertEquals(0f, ScrollDataManager.gamesDropPercentage(45 * 60L, 45, graceBonusSec = 10 * 60L), 0.001f)
+        assertEquals(1f, ScrollDataManager.gamesDropPercentage(55 * 60L, 45, graceBonusSec = 10 * 60L), 0.001f)
+        assertEquals(35 * 60L, ScrollDataManager.effectiveGameLimitSeconds(45, graceBonusSec = 0L, debtSec = 10 * 60L))
+    }
+
+    @Test
+    fun topModeMorphIsFlatAtRestAndExpandsCleanly() {
+        val w = 1080f
+        val h = 2400f
+        val d = 3f
+
+        val rest = TopModeMorphMath.compute(w, h, d, 0f)
+        assertFalse("Filter must be off at rest for crisp flat capsule", rest.useGooFilter)
+        assertEquals(0f, rest.blurStd, 0.001f)
+        assertEquals("Droplet must be flush with capsule at rest (zero droop)", rest.pill.y, rest.drop.y, 0.01f)
+        assertEquals(rest.pill.h, rest.drop.h, 0.01f)
+        assertEquals(0f, rest.incomingAlpha, 0.001f)
+        assertEquals(1f, rest.capsuleContentAlpha, 0.001f)
+
+        val mid = TopModeMorphMath.compute(w, h, d, 0.35f)
+        assertTrue("Goo filter must activate during liquid pull", mid.useGooFilter)
+        assertTrue("Droplet must extend downward during pull", mid.drop.y + mid.drop.h > mid.pill.y + mid.pill.h)
+        assertTrue("Droplet preview should be visible mid-stretch", mid.previewAlpha > 0f)
+
+        val full = TopModeMorphMath.compute(w, h, d, 1f)
+        assertFalse("Filter must turn off once portal fills screen", full.useGooFilter)
+        assertTrue("Portal must cover screen width", full.drop.w >= w)
+        assertTrue("Portal must cover screen height", full.drop.h >= h)
+        assertEquals(1f, full.incomingAlpha, 0.001f)
     }
 }

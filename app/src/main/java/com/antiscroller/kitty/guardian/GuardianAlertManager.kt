@@ -38,10 +38,11 @@ object GuardianAlertManager {
     const val EVENT_CHILD_UNLINKED = "CHILD_UNLINKED"
     const val EVENT_CLOCK_CHANGED = "CLOCK_CHANGED"
     const val EVENT_PIN_LOCKOUT = "PIN_LOCKOUT"
+    const val EVENT_PROFILE_TAMPER = "PROFILE_TAMPER"
 
     private val HIGH_PRIORITY = setOf(
         EVENT_UNINSTALL_ATTEMPT, EVENT_FORCE_STOP_ATTEMPT, EVENT_ADMIN_DISABLED, EVENT_LIMIT_REACHED,
-        EVENT_SHIELD_OFF, EVENT_CHILD_UNLINKED, EVENT_CLOCK_CHANGED, EVENT_PIN_LOCKOUT
+        EVENT_SHIELD_OFF, EVENT_CHILD_UNLINKED, EVENT_CLOCK_CHANGED, EVENT_PIN_LOCKOUT, EVENT_PROFILE_TAMPER
     )
 
     private val executor = Executors.newSingleThreadExecutor()
@@ -129,6 +130,7 @@ object GuardianAlertManager {
             EVENT_CHILD_UNLINKED -> "⚠️ Phone unlinked from you"
             EVENT_CLOCK_CHANGED -> "⚠️ Phone clock changed"
             EVENT_PIN_LOCKOUT -> "⚠️ Guardian PIN guessed wrong"
+            EVENT_PROFILE_TAMPER -> "🚨 Profile/App tampering detected"
             else -> "🛡️ Clawse Security Alert"
         }
 
@@ -144,6 +146,7 @@ object GuardianAlertManager {
             EVENT_CHILD_UNLINKED -> "$deviceName was unlinked from your guardian phone. You will no longer get alerts from it."
             EVENT_CLOCK_CHANGED -> "The date or time on $deviceName was changed by hand ($details). Moving the clock can reset daily limits early."
             EVENT_PIN_LOCKOUT -> "Someone entered the wrong guardian PIN 5 times on $deviceName. PIN entry is locked for $details."
+            EVENT_PROFILE_TAMPER -> if (details.isNotEmpty()) "A clone/dual-app or alternate profile attempt ($details) was opened on $deviceName." else "A clone/dual-app or alternate profile attempt was detected on $deviceName."
             else -> details
         }
         return title to summary

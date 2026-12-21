@@ -58,6 +58,8 @@ interface PearlHostCallbacks {
     fun isDeviceAdminActive(): Boolean
     fun requestOverlayPermission()
     fun openAccessibilitySettings()
+    fun isBatteryOptimizationIgnored(): Boolean
+    fun requestBatteryAndAutostart()
     fun disableAccessibilityFromUi()
     fun requestDeviceAdmin(onGranted: (() -> Unit)? = null)
     fun attemptChangeDailyLimit(newLimit: Int)
@@ -87,6 +89,7 @@ interface PearlHostCallbacks {
     fun playNormalPurr()
     fun applyThemeChange(rawChoice: String)
     fun getLastGuardianLinks(): List<GuardianLinkManager.LinkStatus>
+    fun showUpgradeUnlimitedHostPhonesDialog()
     fun onAuthGateCleared()
 }
 
@@ -144,8 +147,17 @@ class PearlMainController(
     private var guardianToggleInFlight = false
     private var appsWatchedForChild = false
     private var pendingChildRulesOverride: MutableMap<String, ScrollDataManager.AppRule>? = null
+    private var selectedHostCode: String? = null
     private val isViewingKidContext: Boolean
         get() = binding.homeMorphContainer.guardianModeEnabled && binding.homeMorphContainer.showingGuardianHome
+
+    private fun pairedHosts(): List<GuardianLinkManager.LinkStatus> =
+        host.getLastGuardianLinks().filter { it.isPaired }
+
+    private fun activePairedHost(): GuardianLinkManager.LinkStatus? {
+        val hosts = pairedHosts()
+        return hosts.firstOrNull { it.code == selectedHostCode } ?: hosts.firstOrNull()
+    }
 
     // Permissions shield-circle genie / maximize-minimize animation state
     private var permissionsAnchorX = 0
@@ -286,7 +298,7 @@ class PearlMainController(
             return false
         }
         if (!isModesOpen && !isSkinsOpen && currentSubPage == null && activeSheetType == null &&
-            binding.homeMorphContainer.isHandlingEdgeGesture()
+            (binding.homeMorphContainer.isHandlingEdgeGesture() || binding.homeTopModeMorph.isHandlingTopGesture())
         ) {
             swipeTracking = false
             return false
@@ -414,7 +426,24 @@ class PearlMainController(
             openSheet(SheetType.GUARDIAN)
         }
         binding.homeBarsContainer.setOnClickListener { openSubPage(SubPage.HISTORY) }
+        binding.bannerAccessibilityFix.setOnClickListener { host.openAccessibilitySettings() }
+        binding.btnAccessibilityFixNow.setOnClickListener { host.openAccessibilitySettings() }
         binding.btnSwipeUpModesHint.setOnClickListener { setModesOpen(true) }
+        binding.btnGamesSwipeUpModesHint.setOnClickListener { setModesOpen(true) }
+        binding.badgeGamesHeaderStatus.setOnClickListener { openSheet(SheetType.PERMISSIONS) }
+        binding.btnGamesSetCap.setOnClickListener { showGamesCapPickerDialog() }
+        binding.btnGamesToggleBlock.setOnClickListener { toggleGamesQuickBlock() }
+        binding.btnGamesGrace10m.setOnClickListener {
+            if (dm.useGameGrace10Min()) {
+                Toast.makeText(activity, "+10m grace added (deducted from tomorrow).", Toast.LENGTH_SHORT).show()
+                refreshGamesHome()
+            } else {
+                Toast.makeText(activity, "Today's 10m grace was already used.", Toast.LENGTH_SHORT).show()
+            }
+        }
+        binding.homeTopModeMorph.onModeChanged = {
+            refreshGamesHome()
+        }
 
         binding.btnGuardianSwipeUpModesHint.setOnClickListener { setModesOpen(true) }
         binding.pillGuardianChildName.setOnClickListener {
@@ -427,17 +456,31 @@ class PearlMainController(
         }
         binding.badgeGuardianHeaderStatus.setOnClickListener { view ->
             view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            val currentGuarding = !(pendingHolidayOverride ?: host.getLastGuardianLinks().firstOrNull { it.isPaired }?.isReelsAllowed ?: debugHolidayPreview)
+            val currentGuarding = !(pendingHolidayOverride ?: activePairedHost()?.isReelsAllowed ?: debugHolidayPreview)
             setChildGuardingEnabled(!currentGuarding)
         }
         binding.pillGuardianGuardToggle.setOnClickListener { view ->
             view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            val currentGuarding = !(pendingHolidayOverride ?: host.getLastGuardianLinks().firstOrNull { it.isPaired }?.isReelsAllowed ?: debugHolidayPreview)
+            val currentGuarding = !(pendingHolidayOverride ?: activePairedHost()?.isReelsAllowed ?: debugHolidayPreview)
             setChildGuardingEnabled(!currentGuarding)
         }
         binding.toggleGuardianGuard.onCheckedChangeListener = { checked ->
             binding.toggleGuardianGuard.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             setChildGuardingEnabled(checked)
+        }
+        binding.homeMorphContainer.onPrepareHostPage = { hostIndex ->
+            val hosts = pairedHosts()
+            val targetHost = hosts.getOrNull(hostIndex)
+            if (targetHost != null) {
+                selectedHostCode = targetHost.code
+                bindGuardianHostView(targetHost)
+            }
+        }
+        binding.homeMorphContainer.onPageSwitched = { _, hostCode ->
+            if (hostCode != null) {
+                selectedHostCode = hostCode
+            }
+            refreshModesTiles()
         }
     }
 
@@ -456,10 +499,34 @@ class PearlMainController(
             .show()
     }
 
+    private fun showGuardianInfoDialog() {
+        activity.themedDialog()
+            .setTitle("Guardian")
+            .setMessage("Lock settings with a 4-digit PIN and link a Host phone to monitor reels, pause or resume protection, and receive tamper alerts.\n\nOnly the Guardian needs premium. One plan covers 1 host phone; upgrade to Unlimited for more.")
+            .setPositiveButton("Got it", null)
+            .show()
+    }
+
+    private fun showSkinsInfoDialog() {
+        activity.themedDialog()
+            .setTitle("Skins")
+            .setMessage("Customize the cat that guards your feed.\n\nStay under ${ScrollDataManager.STREAK_MAX_REELS} reels and ${ScrollDataManager.STREAK_MAX_GAME_MINUTES} min of games for ${ScrollDataManager.STREAK_DAYS_FOR_SKIN} days in a row to permanently unlock a skin, or unlock all skins at once.")
+            .setPositiveButton("Got it", null)
+            .show()
+    }
+
+    private fun showDowntimeInfoDialog() {
+        activity.themedDialog()
+            .setTitle("Downtime")
+            .setMessage("Schedule daily quiet windows like bedtime or study hours. During Downtime, Clawse locks all monitored apps and games automatically without breaking your streak.")
+            .setPositiveButton("Got it", null)
+            .show()
+    }
+
     private fun setChildGuardingEnabled(guardingEnabled: Boolean) {
         if (!requireGuardianPro()) return
         val nextAllowed = !guardingEnabled
-        val paired = host.getLastGuardianLinks().firstOrNull { it.isPaired }
+        val paired = activePairedHost()
         if (paired == null) {
             if (BuildConfig.DEBUG && debugGuardianPreview) {
                 debugHolidayPreview = nextAllowed
@@ -521,112 +588,244 @@ class PearlMainController(
         val history = dm.getDailyHistory(7)
         binding.homeWeekBars.setSlots(PearlChartHelper.buildWeekSlots(history, cap))
 
+        refreshGamesHome()
+
         // Guardian side-edge liquid morph: Guardian Home is primary when paired (or in debug preview)
-        val paired = host.getLastGuardianLinks().firstOrNull { it.isPaired }
-        val showGuardianExperience = (dm.guardianModeLinkCodes.isNotEmpty() && paired != null) ||
+        val hosts = pairedHosts()
+        val showGuardianExperience = (dm.guardianModeLinkCodes.isNotEmpty() && hosts.isNotEmpty()) ||
             (BuildConfig.DEBUG && debugGuardianPreview)
 
         binding.pillGuardianLive.visibility = View.GONE
         if (showGuardianExperience) {
-            val childCount = paired?.todayScrollCount ?: 18
-            val childCap = if ((paired?.dailyLimit ?: 0) > 0) paired!!.dailyLimit else 25
-            val childName = paired?.childDeviceName?.ifEmpty { "Child" } ?: "Child (Preview)"
-            val shortName = childName.split(" ").firstOrNull()?.ifEmpty { "Child" } ?: "Child"
-            val childHoliday = pendingHolidayOverride ?: paired?.isReelsAllowed ?: debugHolidayPreview
-            val childOffline = paired?.isOffline == true
-
-            val childLoaf = ContextCompat.getDrawable(activity, R.drawable.kitty_saturn_loaf)?.mutate()
-            (childLoaf as? BitmapDrawable)?.isFilterBitmap = false
-            binding.ivGuardianChildLoaf.setImageDrawable(childLoaf)
+            val defaultLoaf = ContextCompat.getDrawable(activity, R.drawable.kitty_tabby_loaf)
+            val hostPreviews = if (hosts.isNotEmpty()) {
+                hosts.map { h ->
+                    val hCap = if (h.dailyLimit > 0) h.dailyLimit else 25
+                    val hShort = h.childDeviceName.ifEmpty { "Kid" }.split(" ").firstOrNull()?.ifEmpty { "Kid" } ?: "Kid"
+                    GuardianEdgeMorphLayout.HostPagePreview(
+                        code = h.code,
+                        shortTag = hShort.uppercase().take(6),
+                        countText = "${h.todayScrollCount}/$hCap",
+                        loafDrawable = defaultLoaf,
+                        holidayActive = if (h.code == selectedHostCode) (pendingHolidayOverride ?: h.isReelsAllowed) else h.isReelsAllowed
+                    )
+                }
+            } else {
+                listOf(
+                    GuardianEdgeMorphLayout.HostPagePreview(
+                        code = "PREVIEW",
+                        shortTag = "KID",
+                        countText = "18/25",
+                        loafDrawable = defaultLoaf,
+                        holidayActive = debugHolidayPreview
+                    )
+                )
+            }
 
             binding.homeMorphContainer.meLoafDrawable = ContextCompat.getDrawable(activity, activeSkin.loafRes)
             binding.homeMorphContainer.meCountText = "$count/$cap"
-            binding.homeMorphContainer.childLoafDrawable = ContextCompat.getDrawable(activity, R.drawable.kitty_saturn_loaf)
-            binding.homeMorphContainer.childCountText = "$childCount/$childCap"
-            binding.homeMorphContainer.childHolidayActive = childHoliday
-            binding.homeMorphContainer.guardianModeEnabled = true
+            binding.homeMorphContainer.setHostPages(hostPreviews, selectedHostCode)
 
-            binding.tvGuardianChildCount.text = childCount.toString()
-            val guardingOn = !childHoliday
-            binding.tvGuardianChildSub.text = if (guardingOn) {
-                "reels today, limit $childCap"
-            } else {
-                "reels today · guarding off (limit $childCap)"
-            }
-            binding.toggleGuardianGuard.setChecked(guardingOn, animate = false)
-            binding.tvGuardianGuardToggleLabel.text = if (guardingOn) "Guarding" else "Guarding paused"
-            if (isSoftClay) {
-                binding.pillGuardianGuardToggle.setBackgroundResource(
-                    if (guardingOn) R.drawable.bg_clay_card else R.drawable.bg_clay_pill_warn
-                )
-                binding.tvGuardianGuardToggleLabel.setTextColor(
-                    ContextCompat.getColor(activity, if (guardingOn) R.color.clay_ink else R.color.clay_butter_ink)
-                )
-            } else {
-                binding.pillGuardianGuardToggle.setBackgroundResource(
-                    if (guardingOn) R.drawable.bg_pearl_tile else R.drawable.bg_pearl_pill_warn
-                )
-                binding.tvGuardianGuardToggleLabel.setTextColor(
-                    ContextCompat.getColor(activity, if (guardingOn) R.color.pearl_ink else R.color.pearl_warn_ink)
-                )
-            }
-            binding.tvGuardianChildPill.text = if (childHoliday) "$shortName - Reels Open" else "$shortName - Shielded"
-            if (isSoftClay) {
-                binding.pillGuardianChildName.setBackgroundResource(
-                    if (childHoliday) R.drawable.bg_clay_pill_warn else R.drawable.bg_clay_pill_mint
-                )
-                binding.tvGuardianChildPill.setTextColor(
-                    ContextCompat.getColor(activity, if (childHoliday) R.color.clay_butter_ink else R.color.clay_mint_ink)
-                )
-            } else {
-                binding.pillGuardianChildName.setBackgroundResource(
-                    if (childHoliday) R.drawable.bg_pearl_pill_warn else R.drawable.bg_pearl_tile_teal
-                )
-                binding.tvGuardianChildPill.setTextColor(
-                    ContextCompat.getColor(activity, if (childHoliday) R.color.pearl_warn_ink else R.color.pearl_teal_ink)
-                )
-            }
-
-            val shieldDown = childHoliday || childOffline
-            val guardianBadgeBg = if (shieldDown) {
-                if (isSoftClay) R.drawable.bg_clay_pill_bad else R.drawable.bg_calm_status_bad
-            } else {
-                if (isSoftClay) R.drawable.bg_clay_pill_mint else R.drawable.bg_pearl_pill_ok
-            }
-            val guardianShieldIcon = if (shieldDown) R.drawable.ic_pearl_shield_alert else R.drawable.ic_pearl_shield
-            val guardianShieldTint = if (shieldDown) {
-                R.color.calm_bad_dot
-            } else {
-                if (isSoftClay) R.color.clay_mint_ink else R.color.pearl_ok_ink
-            }
-            binding.badgeGuardianHeaderStatus.setBackgroundResource(guardianBadgeBg)
-            binding.ivGuardianHeaderStatusShield.setImageResource(guardianShieldIcon)
-            binding.ivGuardianHeaderStatusShield.imageTintList = ContextCompat.getColorStateList(activity, guardianShieldTint)
-            binding.badgeGuardianHeaderStatus.contentDescription = when {
-                childOffline -> "Child phone offline. Tap to toggle shield."
-                childHoliday -> "Reels allowed. Tap shield to lock."
-                else -> "Shield active. Tap to allow reels."
-            }
-            binding.tvGuardianLastSeen.text = if (childOffline) "Offline" else "Active"
-
-            val todayDateStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
-            val childTodayItem = ScrollDataManager.DailyHistoryItem(
-                dateString = todayDateStr,
-                displayDate = "Today",
-                dayOfWeek = "Today",
-                count = childCount,
-                limit = childCap,
-                isToday = true
-            )
-            binding.guardianWeekBars.setSlots(PearlChartHelper.buildWeekSlots(listOf(childTodayItem), childCap))
+            val activeHost = hosts.getOrNull(binding.homeMorphContainer.currentPageIndex) ?: activePairedHost()
+            if (activeHost != null) selectedHostCode = activeHost.code
+            bindGuardianHostView(activeHost)
         } else {
-            binding.homeMorphContainer.guardianModeEnabled = false
+            binding.homeMorphContainer.setHostPages(emptyList())
         }
         binding.homeMorphContainer.resetIdleIfNeeded()
     }
 
+    private fun refreshGamesHome() {
+        val rule = dm.getAppRule(ScrollDataManager.PKG_GAMES)
+        val enabled = rule.isEnabled
+        val limitMin = rule.timeLimitMinutes
+        val effectiveLimitSec = dm.effectiveGameLimitSecondsToday()
+        val usedSec = dm.getAppUsageSeconds(ScrollDataManager.PKG_GAMES)
+        val remainingSec = if (limitMin > 0) (effectiveLimitSec - usedSec).coerceAtLeast(0L) else 0L
+        val remainingMin = ((remainingSec + 59L) / 60L).toInt()
+        val showGraceBtn = enabled && limitMin > 0 && remainingSec <= ScrollDataManager.GAME_GRACE_MINUTES * 60L && dm.canUseGameGraceToday()
+        binding.btnGamesGrace10m.visibility = if (showGraceBtn) View.VISIBLE else View.GONE
+
+        val showingGames = binding.homeTopModeMorph.showingGamesMode
+        if (showingGames) {
+            binding.homeTopModeMorph.peekLabel = "Reels"
+            binding.homeTopModeMorph.peekSubtitle = "${dm.dailyScrollCount}/${dm.effectiveDailyLimit}"
+            binding.homeTopModeMorph.peekDotColor = 0xFF4CD4D7.toInt()
+        } else {
+            binding.homeTopModeMorph.peekLabel = "Games"
+            binding.homeTopModeMorph.peekSubtitle = when {
+                !enabled -> "Off"
+                limitMin <= 0 -> "Blocked"
+                remainingSec <= 0L -> "0m left"
+                else -> "${remainingMin}m"
+            }
+            binding.homeTopModeMorph.peekDotColor = 0xFFF5DC86.toInt()
+        }
+
+        when {
+            !enabled -> {
+                binding.tvGamesStatusPill.text = "Games timer · Off"
+                binding.tvGamesHeroValue.text = "Off"
+                binding.tvGamesHeroSubtitle.text = "tap below to set a daily cap"
+                binding.btnGamesToggleBlock.text = "Block now"
+            }
+            limitMin <= 0 -> {
+                binding.tvGamesStatusPill.text = "Games · Blocked"
+                binding.tvGamesHeroValue.text = "0m"
+                binding.tvGamesHeroSubtitle.text = "all games locked today"
+                binding.btnGamesToggleBlock.text = "Unblock"
+            }
+            remainingSec <= 0L -> {
+                binding.tvGamesStatusPill.text = "Games · Time's up"
+                binding.tvGamesHeroValue.text = "0m"
+                binding.tvGamesHeroSubtitle.text = "used ${limitMin}m daily cap"
+                binding.btnGamesToggleBlock.text = "Unblock"
+            }
+            else -> {
+                binding.tvGamesStatusPill.text = "Games timer · Active"
+                binding.tvGamesHeroValue.text = "${remainingMin}m"
+                binding.tvGamesHeroSubtitle.text = "left today, ${limitMin}m daily cap"
+                binding.btnGamesToggleBlock.text = "Turn off"
+            }
+        }
+        binding.btnGamesSetCap.text = if (limitMin > 0) "Cap: ${limitMin}m" else "Set cap"
+        binding.homeTopModeMorph.invalidate()
+    }
+
+    private fun showGamesCapPickerDialog() {
+        val options = arrayOf("15 min / day", "30 min / day", "45 min / day", "60 min / day", "90 min / day", "120 min / day", "0 min (Block all games)")
+        val values = intArrayOf(15, 30, 45, 60, 90, 120, 0)
+        activity.themedDialog()
+            .setTitle("Daily games cap")
+            .setItems(options) { _, which ->
+                if (host.checkGuardianLocked()) return@setItems
+                val chosen = values[which]
+                val current = dm.getAppRule(ScrollDataManager.PKG_GAMES)
+                dm.saveAppRule(
+                    current.copy(
+                        isEnabled = true,
+                        mode = ScrollDataManager.AppRule.MODE_TIME,
+                        timeLimitMinutes = chosen
+                    )
+                )
+                refreshGamesHome()
+                val label = if (chosen == 0) "All games blocked." else "Games cap set to ${chosen}m/day."
+                Toast.makeText(activity, label, Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun toggleGamesQuickBlock() {
+        if (host.checkGuardianLocked()) return
+        val current = dm.getAppRule(ScrollDataManager.PKG_GAMES)
+        if (current.isEnabled) {
+            dm.setAppMonitoredImmediate(ScrollDataManager.PKG_GAMES, false)
+            Toast.makeText(activity, "Games timer turned off.", Toast.LENGTH_SHORT).show()
+        } else {
+            dm.saveAppRule(
+                current.copy(
+                    isEnabled = true,
+                    mode = ScrollDataManager.AppRule.MODE_TIME,
+                    timeLimitMinutes = 0
+                )
+            )
+            Toast.makeText(activity, "All games blocked.", Toast.LENGTH_SHORT).show()
+        }
+        refreshGamesHome()
+    }
+
+    private fun bindGuardianHostView(paired: GuardianLinkManager.LinkStatus?) {
+        val childCount = paired?.todayScrollCount ?: 18
+        val childCap = if ((paired?.dailyLimit ?: 0) > 0) paired!!.dailyLimit else 25
+        val childName = paired?.childDeviceName?.ifEmpty { "Child" } ?: "Child (Preview)"
+        val shortName = childName.split(" ").firstOrNull()?.ifEmpty { "Child" } ?: "Child"
+        val childHoliday = pendingHolidayOverride ?: paired?.isReelsAllowed ?: debugHolidayPreview
+        val childOffline = paired?.isOffline == true
+
+        val childLoaf = ContextCompat.getDrawable(activity, R.drawable.kitty_tabby_loaf)?.mutate()
+        (childLoaf as? BitmapDrawable)?.isFilterBitmap = false
+        binding.ivGuardianChildLoaf.setImageDrawable(childLoaf)
+
+        binding.tvGuardianChildCount.text = childCount.toString()
+        val guardingOn = !childHoliday
+        binding.tvGuardianChildSub.text = if (guardingOn) {
+            "reels today, limit $childCap"
+        } else {
+            "reels today · guarding off (limit $childCap)"
+        }
+        binding.toggleGuardianGuard.setChecked(guardingOn, animate = false)
+        binding.tvGuardianGuardToggleLabel.text = if (guardingOn) "Guarding" else "Guarding paused"
+        if (isSoftClay) {
+            binding.pillGuardianGuardToggle.setBackgroundResource(
+                if (guardingOn) R.drawable.bg_clay_card else R.drawable.bg_clay_pill_warn
+            )
+            binding.tvGuardianGuardToggleLabel.setTextColor(
+                ContextCompat.getColor(activity, if (guardingOn) R.color.clay_ink else R.color.clay_butter_ink)
+            )
+        } else {
+            binding.pillGuardianGuardToggle.setBackgroundResource(
+                if (guardingOn) R.drawable.bg_pearl_tile else R.drawable.bg_pearl_pill_warn
+            )
+            binding.tvGuardianGuardToggleLabel.setTextColor(
+                ContextCompat.getColor(activity, if (guardingOn) R.color.pearl_ink else R.color.pearl_warn_ink)
+            )
+        }
+        binding.tvGuardianChildPill.text = if (childHoliday) "$shortName - Reels Open" else "$shortName - Shielded"
+        if (isSoftClay) {
+            binding.pillGuardianChildName.setBackgroundResource(
+                if (childHoliday) R.drawable.bg_clay_pill_warn else R.drawable.bg_clay_pill_mint
+            )
+            binding.tvGuardianChildPill.setTextColor(
+                ContextCompat.getColor(activity, if (childHoliday) R.color.clay_butter_ink else R.color.clay_mint_ink)
+            )
+        } else {
+            binding.pillGuardianChildName.setBackgroundResource(
+                if (childHoliday) R.drawable.bg_pearl_pill_warn else R.drawable.bg_pearl_tile_teal
+            )
+            binding.tvGuardianChildPill.setTextColor(
+                ContextCompat.getColor(activity, if (childHoliday) R.color.pearl_warn_ink else R.color.pearl_teal_ink)
+            )
+        }
+
+        val shieldDown = childHoliday || childOffline
+        val guardianBadgeBg = if (shieldDown) {
+            if (isSoftClay) R.drawable.bg_clay_pill_bad else R.drawable.bg_calm_status_bad
+        } else {
+            if (isSoftClay) R.drawable.bg_clay_pill_mint else R.drawable.bg_pearl_pill_ok
+        }
+        val guardianShieldIcon = if (shieldDown) R.drawable.ic_pearl_shield_alert else R.drawable.ic_pearl_shield
+        val guardianShieldTint = if (shieldDown) {
+            R.color.calm_bad_dot
+        } else {
+            if (isSoftClay) R.color.clay_mint_ink else R.color.pearl_ok_ink
+        }
+        binding.badgeGuardianHeaderStatus.setBackgroundResource(guardianBadgeBg)
+        binding.ivGuardianHeaderStatusShield.setImageResource(guardianShieldIcon)
+        binding.ivGuardianHeaderStatusShield.imageTintList = ContextCompat.getColorStateList(activity, guardianShieldTint)
+        binding.badgeGuardianHeaderStatus.contentDescription = when {
+            childOffline -> "Child phone offline. Tap to toggle shield."
+            childHoliday -> "Reels allowed. Tap shield to lock."
+            else -> "Shield active. Tap to allow reels."
+        }
+        binding.tvGuardianLastSeen.text = if (childOffline) "Offline" else "Active"
+
+        val todayDateStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        val childTodayItem = ScrollDataManager.DailyHistoryItem(
+            dateString = todayDateStr,
+            displayDate = "Today",
+            dayOfWeek = "Today",
+            count = childCount,
+            limit = childCap,
+            isToday = true
+        )
+        binding.guardianWeekBars.setSlots(PearlChartHelper.buildWeekSlots(listOf(childTodayItem), childCap))
+    }
+
     fun refreshPermissionsUi() {
-        val ok = host.isOverlayGranted() && host.isAccessibilityGranted()
+        val accGranted = host.isAccessibilityGranted()
+        val ok = host.isOverlayGranted() && accGranted
+        binding.bannerAccessibilityFix.visibility = if (accGranted) View.GONE else View.VISIBLE
         if (ok) {
             binding.badgeHeaderStatus.setBackgroundResource(
                 if (isSoftClay) R.drawable.bg_clay_pill_mint else R.drawable.bg_pearl_pill_ok
@@ -700,6 +899,7 @@ class PearlMainController(
         }
 
         // 4 Tiles
+        val guardianActive = dm.guardianModeLinkCodes.isNotEmpty() || dm.guardianLinkCode.isNotEmpty() || dm.isGuardianLockEnabled
         binding.tileStrictMode.setOnClickListener { openSheet(SheetType.STRICT) }
         binding.btnTileStrictInfo.setOnClickListener { showStrictModeInfoDialog() }
         binding.toggleTileStrict.onCheckedChangeListener = { checked ->
@@ -708,12 +908,7 @@ class PearlMainController(
         }
 
         val openGuardianOrPaywall = {
-            val guardianActive = dm.guardianModeLinkCodes.isNotEmpty() || dm.guardianLinkCode.isNotEmpty() || dm.isGuardianLockEnabled
-            if (dm.isParentalSubscribed || guardianActive) {
-                openSheet(SheetType.GUARDIAN)
-            } else {
-                host.showPaywallDialog(BillingManager.PRODUCT_PARENTAL_MONTHLY)
-            }
+            openSheet(SheetType.GUARDIAN)
         }
         binding.tileGuardian.setOnClickListener { openGuardianOrPaywall() }
         binding.toggleTileGuardian.onCheckedChangeListener = { checked ->
@@ -799,7 +994,7 @@ class PearlMainController(
     }
 
     fun refreshModesTiles() {
-        val paired = host.getLastGuardianLinks().firstOrNull { it.isPaired }
+        val paired = activePairedHost()
         if (isViewingKidContext) {
             refreshKidControlTiles(paired)
             return
@@ -825,17 +1020,19 @@ class PearlMainController(
         binding.btnTileStrictInfo.visibility = View.VISIBLE
         binding.btnTileStrictInfo.setOnClickListener { showStrictModeInfoDialog() }
         binding.tvTileGuardianTitle.text = "Guardian"
+        binding.btnTileGuardianInfo.visibility = View.VISIBLE
+        binding.btnTileGuardianInfo.setOnClickListener { showGuardianInfoDialog() }
         binding.tvTileSkinsTitle.text = "Skins"
+        binding.btnTileSkinsInfo.visibility = View.VISIBLE
+        binding.btnTileSkinsInfo.setOnClickListener { showSkinsInfoDialog() }
         binding.tvTileDowntimeTitle.text = "Downtime"
+        binding.btnTileDowntimeInfo.visibility = View.VISIBLE
+        binding.btnTileDowntimeInfo.setOnClickListener { showDowntimeInfoDialog() }
 
         val guardianActive = dm.guardianModeLinkCodes.isNotEmpty() || dm.guardianLinkCode.isNotEmpty() || dm.isGuardianLockEnabled
         binding.tileStrictMode.setOnClickListener { openSheet(SheetType.STRICT) }
         binding.tileGuardian.setOnClickListener {
-            if (dm.isParentalSubscribed || guardianActive) {
-                openSheet(SheetType.GUARDIAN)
-            } else {
-                host.showPaywallDialog(BillingManager.PRODUCT_PARENTAL_MONTHLY)
-            }
+            openSheet(SheetType.GUARDIAN)
         }
         binding.tileSkins.setOnClickListener { setSkinsOpen(true) }
         binding.tileDowntime.setOnClickListener { openSheet(SheetType.DOWNTIME) }
@@ -899,6 +1096,8 @@ class PearlMainController(
                 binding.toggleTileGuardian.visibility = View.GONE
             }
             binding.tvTileGuardianTitle.setTextColor(cyanInk)
+            binding.btnTileGuardianInfo.imageTintList = android.content.res.ColorStateList.valueOf(cyanInk)
+            binding.btnTileGuardianInfo.alpha = 0.7f
             binding.tvTileGuardianSub.setTextColor(cyanInk)
             binding.tvTileGuardianSub.alpha = 0.76f
             binding.tvTileGuardianSub.text = guardianSubText
@@ -914,6 +1113,8 @@ class PearlMainController(
             (skinLoaf as? BitmapDrawable)?.isFilterBitmap = false
             binding.ivTileSkinsIcon.setImageDrawable(skinLoaf)
             binding.tvTileSkinsTitle.setTextColor(peachInk)
+            binding.btnTileSkinsInfo.imageTintList = android.content.res.ColorStateList.valueOf(peachInk)
+            binding.btnTileSkinsInfo.alpha = 0.7f
             binding.tvTileSkinsSub.setTextColor(peachInk)
             binding.tvTileSkinsSub.alpha = 0.74f
             binding.tvTileSkinsSub.text = skin.displayName
@@ -925,6 +1126,8 @@ class PearlMainController(
             binding.toggleTileDowntime.onClaySurface = true
             binding.toggleTileDowntime.setChecked(hasDowntime, animate = false)
             binding.tvTileDowntimeTitle.setTextColor(butterInk)
+            binding.btnTileDowntimeInfo.imageTintList = android.content.res.ColorStateList.valueOf(butterInk)
+            binding.btnTileDowntimeInfo.alpha = 0.7f
             binding.tvTileDowntimeSub.setTextColor(butterInk)
             binding.tvTileDowntimeSub.alpha = 0.74f
             binding.tvTileDowntimeSub.text = downtimeSubText
@@ -954,6 +1157,8 @@ class PearlMainController(
             binding.toggleTileGuardian.visibility = View.VISIBLE
             binding.toggleTileGuardian.setChecked(guardianActive, animate = false)
             binding.tvTileGuardianTitle.setTextColor(tealInk)
+            binding.btnTileGuardianInfo.imageTintList = android.content.res.ColorStateList.valueOf(tealInk)
+            binding.btnTileGuardianInfo.alpha = 0.78f
             binding.tvTileGuardianSub.setTextColor(tealInk)
             binding.tvTileGuardianSub.alpha = 0.78f
             binding.tvTileGuardianSub.text = guardianSubText
@@ -962,6 +1167,8 @@ class PearlMainController(
             binding.ivTileGuardianLock.visibility = View.VISIBLE
             binding.toggleTileGuardian.visibility = View.GONE
             binding.tvTileGuardianTitle.setTextColor(ink)
+            binding.btnTileGuardianInfo.imageTintList = android.content.res.ColorStateList.valueOf(faint)
+            binding.btnTileGuardianInfo.alpha = 0.78f
             binding.tvTileGuardianSub.setTextColor(faint)
             binding.tvTileGuardianSub.alpha = 1f
             binding.tvTileGuardianSub.text = guardianSubText
@@ -971,6 +1178,8 @@ class PearlMainController(
         binding.ivTileSkinsIcon.setPadding(normPad, normPad, normPad, normPad)
         binding.ivTileSkinsIcon.setImageResource(R.drawable.ic_pearl_paw)
         binding.ivTileSkinsIcon.imageTintList = iconTint
+        binding.btnTileSkinsInfo.imageTintList = android.content.res.ColorStateList.valueOf(faint)
+        binding.btnTileSkinsInfo.alpha = 0.78f
         binding.tvTileSkinsSub.text = skin.displayName
 
         // 4. Downtime
@@ -978,6 +1187,8 @@ class PearlMainController(
         binding.toggleTileDowntime.onLimeSurface = hasDowntime
         binding.toggleTileDowntime.setChecked(hasDowntime, animate = false)
         binding.tvTileDowntimeTitle.setTextColor(if (hasDowntime) limeInk else ink)
+        binding.btnTileDowntimeInfo.imageTintList = android.content.res.ColorStateList.valueOf(if (hasDowntime) limeInk else faint)
+        binding.btnTileDowntimeInfo.alpha = 0.78f
         binding.tvTileDowntimeSub.setTextColor(if (hasDowntime) limeInk else faint)
         binding.tvTileDowntimeSub.alpha = if (hasDowntime) 0.72f else 1f
         binding.tvTileDowntimeSub.text = downtimeSubText
@@ -1009,6 +1220,9 @@ class PearlMainController(
         binding.ivTileStrictIcon.imageTintList = iconTint
         binding.toggleTileStrict.visibility = View.GONE
         binding.btnTileStrictInfo.visibility = View.GONE
+        binding.btnTileGuardianInfo.visibility = View.GONE
+        binding.btnTileSkinsInfo.visibility = View.GONE
+        binding.btnTileDowntimeInfo.visibility = View.GONE
         binding.tvTileStrictTitle.text = "Daily limit"
         binding.tvTileStrictSub.text = "$childCap reels / day"
         binding.tileStrictMode.setOnClickListener {
@@ -1540,7 +1754,7 @@ class PearlMainController(
         val content = inflater.inflate(layoutRes, binding.subPageContent, false)
         binding.subPageContent.addView(content)
 
-        val childShort = host.getLastGuardianLinks().firstOrNull { it.isPaired }
+        val childShort = activePairedHost()
             ?.childDeviceName?.split(" ")?.firstOrNull()?.ifEmpty { "Child" } ?: "Child"
         binding.tvSubPageTitle.text = when (page) {
             SubPage.REEL_LIMIT -> "Reel limit"
@@ -1670,7 +1884,8 @@ class PearlMainController(
             ScrollDataManager.PKG_TIKTOK to "TT",
             ScrollDataManager.PKG_REDDIT to "RD",
             ScrollDataManager.PKG_X to "X",
-            ScrollDataManager.PKG_BROWSERS to "WEB"
+            ScrollDataManager.PKG_BROWSERS to "WEB",
+            ScrollDataManager.PKG_GAMES to "GAME"
         )
         val subtitles = mapOf(
             ScrollDataManager.PKG_INSTAGRAM to "Reels tab",
@@ -1680,10 +1895,11 @@ class PearlMainController(
             ScrollDataManager.PKG_TIKTOK to "Video feed",
             ScrollDataManager.PKG_REDDIT to "Video player",
             ScrollDataManager.PKG_X to "Video player",
-            ScrollDataManager.PKG_BROWSERS to "Short-video URLs"
+            ScrollDataManager.PKG_BROWSERS to "Short-video URLs",
+            ScrollDataManager.PKG_GAMES to "All installed games"
         )
 
-        val paired = if (appsWatchedForChild) host.getLastGuardianLinks().firstOrNull { it.isPaired } else null
+        val paired = if (appsWatchedForChild) activePairedHost() else null
         val childRules = if (appsWatchedForChild) {
             pendingChildRulesOverride ?: dm.parseAppRules(paired?.appLimits ?: "")
         } else null
@@ -1695,8 +1911,12 @@ class PearlMainController(
             if (!requireGuardianPro()) return
             val rules = (childRules ?: dm.parseAppRules("")).toMutableMap()
             val current = rules[pkg] ?: dm.getDefaultAppRule(pkg)
-            // Keep child enforcement strictly under the single shared daily reel limit (no per-app limit modes).
-            rules[pkg] = current.copy(isEnabled = turnOn, mode = ScrollDataManager.AppRule.MODE_REELS)
+            // Keep child enforcement strictly under the single shared daily reel limit (except Games, which block directly).
+            rules[pkg] = if (pkg == ScrollDataManager.PKG_GAMES) {
+                current.copy(isEnabled = turnOn, mode = ScrollDataManager.AppRule.MODE_TIME, timeLimitMinutes = 0)
+            } else {
+                current.copy(isEnabled = turnOn, mode = ScrollDataManager.AppRule.MODE_REELS)
+            }
             pendingChildRulesOverride = rules
             bindAppsWatchedPage(root)
             refreshModesTiles()
@@ -1748,7 +1968,7 @@ class PearlMainController(
 
             val rule = dm.getAppRule(pkg)
             val modeText = if (rule.mode == ScrollDataManager.AppRule.MODE_TIME) {
-                "${rule.timeLimitMinutes} min/day"
+                if (rule.timeLimitMinutes <= 0) "Blocked" else "${rule.timeLimitMinutes} min/day"
             } else {
                 subtitles[pkg] ?: "Counts toward limit"
             }
@@ -1970,7 +2190,8 @@ class PearlMainController(
 
         btnSave.setOnClickListener {
             if (host.checkGuardianLocked()) return@setOnClickListener
-            val mins = etMinutes.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(1, 600) ?: rule.timeLimitMinutes
+            val minMinutes = if (pkg == ScrollDataManager.PKG_GAMES) 0 else 1
+            val mins = etMinutes.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(minMinutes, 600) ?: rule.timeLimitMinutes
             val effectiveHide = if (!draftHideTab && (rule.hideReelsButton || dm.isHideReelsButtonEnabled) && !dm.isMaintenanceModeActive()) {
                 Toast.makeText(activity, "Button hider uses 24h cooling-off under Strict/Guardian rules.", Toast.LENGTH_SHORT).show()
                 true
@@ -2203,10 +2424,19 @@ class PearlMainController(
 
         btnSignIn.setOnClickListener {
             setBusy(true)
-            GoogleAuthManager.signInWithGoogle(activity) { _, msg ->
-                setBusy(false)
-                renderState()
-                Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
+            GoogleAuthManager.signInWithGoogle(activity) { success, msg ->
+                if (success) {
+                    GoogleAuthManager.loadEntitlementsFromAccount(activity) {
+                        setBusy(false)
+                        renderState()
+                        refreshAll()
+                        Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    setBusy(false)
+                    renderState()
+                    Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
+                }
             }
         }
 
@@ -2420,12 +2650,20 @@ class PearlMainController(
         val tvStreak = root.findViewById<TextView>(R.id.tvHistoryStreak)
         val tvBest = root.findViewById<TextView>(R.id.tvHistoryBestDay)
         val cardStreak = root.findViewById<View>(R.id.cardHistoryStreak)
+        val btnStreakInfo = root.findViewById<View>(R.id.btnHistoryStreakInfo)
 
         val days = dm.currentStreak
         tvStreak.text = if (days == 1) "1 day" else "$days days"
         if (isSoftClay) {
             tvStreak.setTextColor(ContextCompat.getColor(activity, R.color.clay_mint_ink))
+            (btnStreakInfo as? android.widget.ImageButton)?.imageTintList =
+                ContextCompat.getColorStateList(activity, R.color.clay_mint_ink)
+        } else {
+            (btnStreakInfo as? android.widget.ImageButton)?.imageTintList =
+                ContextCompat.getColorStateList(activity, R.color.pearl_lime_ink)
         }
+        btnStreakInfo.alpha = 0.78f
+        btnStreakInfo.setOnClickListener { host.showStreakDialog() }
         cardStreak.setOnClickListener { host.showStreakDialog() }
 
         val allHistory = dm.getDailyHistory(30)
@@ -2924,9 +3162,17 @@ class PearlMainController(
             refreshHome()
         }
 
+        // A linked child phone takes its PIN from the guardian, so only the guardian (or a solo phone) can change it.
+        val btnChangePin = root.findViewById<View>(R.id.btnSheetChangePin)
+        btnChangePin.visibility = if (pinSet && unlocked && dm.guardianLinkCode.isEmpty()) View.VISIBLE else View.GONE
+        btnChangePin.setOnClickListener {
+            closeSheet()
+            host.showSetPinDialog()
+        }
+
         val isGuardian = dm.guardianModeLinkCodes.isNotEmpty()
         val isChild = dm.guardianLinkCode.isNotEmpty()
-        val paired = host.getLastGuardianLinks().firstOrNull { it.isPaired }
+        val paired = activePairedHost()
 
         cardChild.visibility = View.GONE
         rowChildActions.visibility = View.GONE
@@ -2976,11 +3222,16 @@ class PearlMainController(
                     host.confirmResetChildToday(paired)
                 }
 
-                tvLinkTitle.text = "Pair another phone"
-                tvLinkSub.text = "Generate a new pairing code"
+                tvLinkTitle.text = "Connect another phone"
+                tvLinkSub.text = if (dm.isParentalUnlimited) "Generate a new pairing code" else "1 phone included · upgrade for unlimited"
                 rowLink.setOnClickListener {
                     if (!requireGuardianPro(closeSheetFirst = true)) return@setOnClickListener
-                    host.showPairChildPhoneDialog()
+                    if (!dm.isParentalUnlimited) {
+                        closeSheet()
+                        host.showUpgradeUnlimitedHostPhonesDialog()
+                    } else {
+                        host.showPairChildPhoneDialog()
+                    }
                 }
                 tvPrimary.text = "Manage child apps"
                 btnPrimary.setOnClickListener {
@@ -2998,11 +3249,7 @@ class PearlMainController(
                 btnUnlinkChild.setOnClickListener {
                     host.cancelPendingGuardianInvite {
                         closeSheet()
-                        if (dm.isParentalSubscribed) {
-                            host.showGuardianRoleChooserDialog()
-                        } else {
-                            host.showPaywallDialog(BillingManager.PRODUCT_PARENTAL_MONTHLY)
-                        }
+                        host.showGuardianRoleChooserDialog()
                     }
                 }
                 tvLinkTitle.text = "Waiting for phone"
@@ -3022,17 +3269,17 @@ class PearlMainController(
                 tvLinkTitle.text = "Protected phone"
                 tvLinkSub.text = "Linked to ${GuardianLinkManager.formatCode(dm.guardianLinkCode)}"
                 rowLink.setOnClickListener {
-                    if (!requireGuardianPro(closeSheetFirst = true)) return@setOnClickListener
+                    closeSheet()
                     host.showConfigureGuardianEndpointDialog { refreshActiveSheet() }
                 }
                 btnTestAlert.setOnClickListener {
-                    if (!requireGuardianPro(closeSheetFirst = true)) return@setOnClickListener
+                    closeSheet()
                     host.sendTestGuardianAlert()
                 }
                 btnUnlinkChild.setOnClickListener { host.showUnlinkFromGuardianDialog() }
                 tvPrimary.text = "Change guardian code"
                 btnPrimary.setOnClickListener {
-                    if (!requireGuardianPro(closeSheetFirst = true)) return@setOnClickListener
+                    closeSheet()
                     host.showConfigureGuardianEndpointDialog { refreshActiveSheet() }
                 }
             }
@@ -3040,12 +3287,12 @@ class PearlMainController(
                 tvLinkTitle.text = "Link a phone"
                 tvLinkSub.text = "Choose Guardian phone or Phone to protect"
                 rowLink.setOnClickListener {
-                    if (!requireGuardianPro(closeSheetFirst = true)) return@setOnClickListener
+                    closeSheet()
                     host.showGuardianRoleChooserDialog()
                 }
                 tvPrimary.text = "Link a phone"
                 btnPrimary.setOnClickListener {
-                    if (!requireGuardianPro(closeSheetFirst = true)) return@setOnClickListener
+                    closeSheet()
                     host.showGuardianRoleChooserDialog()
                 }
             }
@@ -3234,6 +3481,8 @@ class PearlMainController(
         root.findViewById<PearlToggleView>(R.id.togglePermOverlay).onCheckedChangeListener = { handleOverlayTileAction() }
         root.findViewById<View>(R.id.tilePermAccessibility).setOnClickListener { handleAccessibilityTileAction() }
         root.findViewById<PearlToggleView>(R.id.togglePermAccessibility).onCheckedChangeListener = { handleAccessibilityTileAction() }
+        root.findViewById<View>(R.id.tilePermBattery).setOnClickListener { host.requestBatteryAndAutostart() }
+        root.findViewById<PearlToggleView>(R.id.togglePermBattery).onCheckedChangeListener = { host.requestBatteryAndAutostart() }
         refreshPermissionsPopupContent()
     }
 
@@ -3243,6 +3492,7 @@ class PearlMainController(
 
         val over = host.isOverlayGranted()
         val acc = host.isAccessibilityGranted()
+        val bat = host.isBatteryOptimizationIgnored()
 
         val tileOver = root.findViewById<View>(R.id.tilePermOverlay)
         val togOver = root.findViewById<PearlToggleView>(R.id.togglePermOverlay)
@@ -3253,6 +3503,11 @@ class PearlMainController(
         val togAcc = root.findViewById<PearlToggleView>(R.id.togglePermAccessibility)
         val titleAcc = root.findViewById<TextView>(R.id.tvPermAccessibilityTitle)
         val subAcc = root.findViewById<TextView>(R.id.tvPermAccessibilitySub)
+
+        val tileBat = root.findViewById<View>(R.id.tilePermBattery)
+        val togBat = root.findViewById<PearlToggleView>(R.id.togglePermBattery)
+        val titleBat = root.findViewById<TextView>(R.id.tvPermBatteryTitle)
+        val subBat = root.findViewById<TextView>(R.id.tvPermBatterySub)
 
         if (isSoftClay) {
             val clayInk = ContextCompat.getColor(activity, R.color.clay_ink)
@@ -3277,6 +3532,16 @@ class PearlMainController(
             subAcc.setTextColor(if (acc) butterInk else clayFaint)
             subAcc.alpha = if (acc) 0.74f else 1f
             subAcc.text = if (acc) "On · tap to turn off" else "Tap to enable"
+
+            tileBat.setBackgroundResource(if (bat) R.drawable.bg_clay_tile_cyan else R.drawable.bg_clay_tile_off)
+            PearlSoftClayStyler.applySoftShadow(tileBat, 6f)
+            togBat.onClaySurface = true
+            togBat.setChecked(bat, animate = false)
+            val cyanInk = ContextCompat.getColor(activity, R.color.clay_cyan_ink)
+            titleBat.setTextColor(if (bat) cyanInk else clayInk)
+            subBat.setTextColor(if (bat) cyanInk else clayFaint)
+            subBat.alpha = if (bat) 0.74f else 1f
+            subBat.text = if (bat) "Unrestricted · tap for Autostart" else "Tap to stop OEM battery killers"
             return
         }
 
@@ -3299,6 +3564,14 @@ class PearlMainController(
         subAcc.setTextColor(if (acc) limeInk else faint)
         subAcc.alpha = if (acc) 0.72f else 1f
         subAcc.text = if (acc) "On · tap to turn off" else "Tap to enable"
+
+        tileBat.setBackgroundResource(if (bat) R.drawable.bg_pearl_tile_lime else R.drawable.bg_pearl_tile)
+        togBat.onLimeSurface = bat
+        togBat.setChecked(bat, animate = false)
+        titleBat.setTextColor(if (bat) limeInk else ink)
+        subBat.setTextColor(if (bat) limeInk else faint)
+        subBat.alpha = if (bat) 0.72f else 1f
+        subBat.text = if (bat) "Unrestricted · tap for Autostart" else "Tap to stop OEM battery killers"
     }
 
     private fun format24h(minute: Int): String =

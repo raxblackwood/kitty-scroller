@@ -441,7 +441,7 @@ object GuardianLinkManager {
     ) {
         val dm = ScrollDataManager.getInstance(context.applicationContext)
         val updatedJson = ScrollDataManager.mergeGuardianMeta(
-            baseRulesJson = existingAppLimits ?: dm.exportAppRulesJson(),
+            baseRulesJson = existingAppLimits ?: "{}",
             existingRemoteJson = existingAppLimits,
             holidayPass = allowed,
             pinHash = dm.guardianPinHash.ifEmpty { null },
@@ -465,7 +465,7 @@ object GuardianLinkManager {
         }
         val dm = ScrollDataManager.getInstance(context.applicationContext)
         val mergedJson = ScrollDataManager.mergeGuardianMeta(
-            baseRulesJson = existingAppLimits ?: dm.exportAppRulesJson(),
+            baseRulesJson = existingAppLimits ?: "{}",
             existingRemoteJson = existingAppLimits,
             pinHash = pinHash,
             pinSalt = pinSalt
@@ -556,13 +556,15 @@ object GuardianLinkManager {
                             ).show()
                         }
                     }
-                    val currentLocal = dataManager.exportAppRulesJson()
-                    // Compared after normalising: limits pushed by an older guardian app list fewer apps, and a raw
-                    // string compare re-imported (and toasted) on every telemetry write.
-                    if (dataManager.serializeAppRules(dataManager.parseAppRules(remoteAppLimits)) != currentLocal) {
-                        dataManager.importAppRulesJson(remoteAppLimits)
-                        mainHandler.post {
-                            Toast.makeText(appContext, "Guardian updated your monitored apps", Toast.LENGTH_SHORT).show()
+                    if (ScrollDataManager.hasAppRules(remoteAppLimits)) {
+                        val currentLocal = dataManager.exportAppRulesJson()
+                        // Compared after normalising: limits pushed by an older guardian app list fewer apps, and a raw
+                        // string compare re-imported (and toasted) on every telemetry write.
+                        if (dataManager.serializeAppRules(dataManager.parseAppRules(remoteAppLimits)) != currentLocal) {
+                            dataManager.importAppRulesJson(remoteAppLimits)
+                            mainHandler.post {
+                                Toast.makeText(appContext, "Guardian updated your monitored apps", Toast.LENGTH_SHORT).show()
+                            }
                         }
                     }
                 }

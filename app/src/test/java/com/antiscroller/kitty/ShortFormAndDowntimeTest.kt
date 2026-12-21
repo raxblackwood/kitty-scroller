@@ -113,8 +113,11 @@ class ShortFormAndDowntimeTest {
         assertEquals(7, ScrollDataManager.nextStreak(4, lastDayHitLimit = false, gapDays = 2))
         // Clock moved backwards: never negative.
         assertEquals(5, ScrollDataManager.nextStreak(4, lastDayHitLimit = false, gapDays = -3))
-        assertTrue(listOf(3, 7, 14, 30, 60, 90).all { ScrollDataManager.isStreakMilestone(it) })
-        assertFalse(listOf(1, 2, 4, 21, 31, 45).any { ScrollDataManager.isStreakMilestone(it) })
+        assertTrue(ScrollDataManager.isCleanStreakDay(14, 14 * 60L + 59L))
+        assertFalse(ScrollDataManager.isCleanStreakDay(15, 0L))
+        assertFalse(ScrollDataManager.isCleanStreakDay(0, 15 * 60L))
+        assertTrue(listOf(15, 30, 45, 60, 90).all { ScrollDataManager.isStreakMilestone(it) })
+        assertFalse(listOf(0, 1, 3, 7, 14, 29, 31).any { ScrollDataManager.isStreakMilestone(it) })
     }
 
     @Test

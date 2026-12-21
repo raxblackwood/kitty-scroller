@@ -77,5 +77,21 @@ service cloud.firestore {
         || resource.data.childUid == request.auth.uid
       );
     }
+
+    // Account-linked premium entitlements (synced on Google or Email sign-in).
+    match /users/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, delete: if false;
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+             'isCosmeticPackUnlocked', 'isParentalSubscribed', 'isParentalUnlimited',
+             'email', 'authProvider', 'updatedAt'])
+        && request.resource.data.isCosmeticPackUnlocked is bool
+        && request.resource.data.isParentalSubscribed is bool
+        && request.resource.data.isParentalUnlimited is bool
+        && (!('email' in request.resource.data) || request.resource.data.email is string)
+        && (!('authProvider' in request.resource.data) || request.resource.data.authProvider is string);
+    }
   }
 }

@@ -47,7 +47,6 @@ class ClawseWidgetProvider : AppWidgetProvider() {
 
         fun catTileBgRes(kittyTheme: String): Int = when (kittyTheme.lowercase()) {
             ScrollDataManager.THEME_GINGER, ScrollDataManager.THEME_ORANGE, ScrollDataManager.THEME_SALMON -> R.drawable.bg_widget_clay_cat_peach
-            ScrollDataManager.THEME_CASPER, ScrollDataManager.THEME_SATURN -> R.drawable.bg_widget_clay_cat_butter
             ScrollDataManager.THEME_TABBY, ScrollDataManager.THEME_BLACK -> R.drawable.bg_widget_clay_cat_lav
             ScrollDataManager.THEME_ROLEX, ScrollDataManager.THEME_TONI -> R.drawable.bg_widget_clay_cat_mint
             ScrollDataManager.THEME_KATRINA -> R.drawable.bg_widget_clay_cat_rose
@@ -57,11 +56,9 @@ class ClawseWidgetProvider : AppWidgetProvider() {
 
         fun loafRes(theme: String): Int = when (theme) {
             ScrollDataManager.THEME_TABBY, ScrollDataManager.THEME_BLACK -> R.drawable.kitty_tabby_loaf
-            ScrollDataManager.THEME_SATURN -> R.drawable.kitty_saturn_loaf
             ScrollDataManager.THEME_ROLEX -> R.drawable.kitty_rolex_loaf
             ScrollDataManager.THEME_SALMON -> R.drawable.kitty_salmon_loaf
             ScrollDataManager.THEME_KATRINA -> R.drawable.kitty_katrina_loaf
-            ScrollDataManager.THEME_CASPER -> R.drawable.kitty_casper_loaf
             ScrollDataManager.THEME_TONI -> R.drawable.kitty_toni_loaf
             ScrollDataManager.THEME_CYPHER -> R.drawable.kitty_cypher_loaf
             else -> R.drawable.kitty_ginger_loaf

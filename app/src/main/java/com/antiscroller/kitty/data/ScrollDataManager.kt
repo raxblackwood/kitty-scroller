@@ -106,9 +106,16 @@ class ScrollDataManager(private val context: Context) {
         private const val KEY_PENDING_DISABLE_SNAPCHAT = "pending_disable_snapchat"
         private const val KEY_PENDING_DISABLE_FACEBOOK = "pending_disable_facebook"
 
+        // Flip to true to re-enable paid Guardian Mode, 1-host limit, and Unlimited upgrade pop-up.
+        const val GUARDIAN_PAYWALL_ENABLED = false
+
         // Play Store In-App Purchases & Parental Subscriptions
         private const val KEY_COSMETIC_PACK_UNLOCKED = "cosmetic_pack_unlocked"
         private const val KEY_PARENTAL_SUBSCRIBED = "parental_control_subscribed"
+        private const val KEY_PARENTAL_UNLIMITED = "parental_unlimited_subscribed"
+        private const val KEY_ACCOUNT_COSMETIC_UNLOCKED = "account_cosmetic_pack_unlocked"
+        private const val KEY_ACCOUNT_PARENTAL_SUBSCRIBED = "account_parental_subscribed"
+        private const val KEY_ACCOUNT_PARENTAL_UNLIMITED = "account_parental_unlimited"
         private const val KEY_PROMO_KEY = "promo_key"
         private const val KEY_LAST_PAYWALL_PROMPT_TS = "last_paywall_prompt_ts"
         private const val KEY_HAS_SKIPPED_FIRST_PAYWALL = "has_skipped_first_paywall"
@@ -134,11 +141,9 @@ class ScrollDataManager(private val context: Context) {
 
         const val THEME_GINGER = "ginger"
         const val THEME_TABBY = "tabby"
-        const val THEME_SATURN = "saturn"
         const val THEME_ROLEX = "rolex"
         const val THEME_SALMON = "salmon"
         const val THEME_KATRINA = "katrina"
-        const val THEME_CASPER = "casper"
         const val THEME_TONI = "toni"
         const val THEME_CYPHER = "cypher"
 
@@ -183,7 +188,7 @@ class ScrollDataManager(private val context: Context) {
         private const val KEY_INSTANT_OFF_GRACE = "new_apps_instant_off_grace"
         // Apps added in 1.0.84; the first time each is switched off it skips the 24h cooling-off,
         // so nobody is stuck for a day on an app they were auto-enrolled into by the update.
-        private val INSTANT_OFF_SEED = setOf(PKG_TIKTOK, PKG_REDDIT, PKG_X, PKG_BROWSERS)
+        private val INSTANT_OFF_SEED = setOf(PKG_TIKTOK, PKG_REDDIT, PKG_X, PKG_BROWSERS, PKG_GAMES)
 
         /** 1 min, then doubling per lockout up to a day: guessing a 4-digit PIN stops being practical. */
         fun pinLockoutMs(previousLockouts: Int): Long =
@@ -198,15 +203,43 @@ class ScrollDataManager(private val context: Context) {
         const val PKG_X = "com.twitter.android"
         /** Pseudo package: every browser in [ShortForm.BROWSER_URL_BARS] shares this one rule. */
         const val PKG_BROWSERS = "browsers"
+        /** Pseudo package: every installed Android game (`CATEGORY_GAME` / `FLAG_IS_GAME`) shares this one rule. */
+        const val PKG_GAMES = "games"
 
         /** Every app (or app group) Clawse can curtain, in display order. */
-        val MONITORED_APPS = listOf(PKG_INSTAGRAM, PKG_YOUTUBE, PKG_SNAPCHAT, PKG_FACEBOOK, PKG_TIKTOK, PKG_REDDIT, PKG_X, PKG_BROWSERS)
+        val MONITORED_APPS = listOf(PKG_INSTAGRAM, PKG_YOUTUBE, PKG_SNAPCHAT, PKG_FACEBOOK, PKG_TIKTOK, PKG_REDDIT, PKG_X, PKG_BROWSERS, PKG_GAMES)
 
         val APP_NAMES = mapOf(
             PKG_INSTAGRAM to "Instagram", PKG_YOUTUBE to "YouTube", PKG_SNAPCHAT to "Snapchat",
             PKG_FACEBOOK to "Facebook", PKG_TIKTOK to "TikTok", PKG_REDDIT to "Reddit",
-            PKG_X to "X", PKG_BROWSERS to "Browsers"
+            PKG_X to "X", PKG_BROWSERS to "Browsers", PKG_GAMES to "Games"
         )
+
+        private val GAME_PACKAGE_PREFIXES = listOf(
+            "com.roblox.", "com.supercell.", "com.dts.freefire", "com.tencent.ig",
+            "com.pubg.", "com.mojang.minecraft", "com.garena.", "com.mobile.legends",
+            "com.miHoYo.", "com.activision.callofduty", "com.kiloo.subwaysurf",
+            "com.king.candycrush", "com.ea.game.", "com.gameloft.", "com.riotgames.",
+            "com.epicgames.", "com.innersloth.", "com.nianticlabs.", "com.miniclip.", "com.playrix."
+        )
+
+        fun isKnownGamePackage(packageName: String): Boolean =
+            GAME_PACKAGE_PREFIXES.any { packageName.startsWith(it) }
+
+        fun effectiveGameLimitSeconds(baseMinutes: Int, graceBonusSec: Long, debtSec: Long): Long {
+            if (baseMinutes <= 0) return 0L
+            return (baseMinutes * 60L + graceBonusSec - debtSec).coerceAtLeast(0L)
+        }
+
+        /**
+         * Time-bound games never show a partial curtain mid-game:
+         * returns `0f` while time remains and `1f` (full-screen lock) once time runs out or cap is 0.
+         */
+        fun gamesDropPercentage(usedSeconds: Long, limitMinutes: Int, graceBonusSec: Long = 0L, debtSec: Long = 0L): Float {
+            val effectiveSec = effectiveGameLimitSeconds(limitMinutes, graceBonusSec, debtSec)
+            if (effectiveSec <= 0L) return 1.0f
+            return if (usedSeconds >= effectiveSec) 1.0f else 0f
+        }
 
         private val PACKAGE_ALIASES = mapOf(
             PKG_FACEBOOK_LITE to PKG_FACEBOOK,
@@ -226,12 +259,26 @@ class ScrollDataManager(private val context: Context) {
         private const val KEY_LOAN_EXPIRES = "loaned_theme_expires_ts"
         private const val KEY_LOAN_PREV_THEME = "loaned_theme_previous"
         private const val KEY_LOAN_NEXT_INDEX = "loaned_theme_next_index"
+        private const val KEY_UNLOCKED_STREAK_THEMES = "unlocked_streak_themes"
+        private const val KEY_LAST_STREAK_UNLOCK_THEME = "last_streak_unlock_theme"
+        private const val KEY_GAME_GRACE_DATE = "game_grace_used_date"
+        private const val KEY_GAME_GRACE_BONUS_SEC = "game_grace_bonus_seconds"
+        private const val KEY_GAME_DEBT_TODAY_SEC = "game_debt_today_seconds"
+        private const val KEY_GAME_DEBT_TOMORROW_SEC = "game_debt_tomorrow_seconds"
         const val LOAN_DAYS = 7
-        /** Premium cats lent out by streak milestones, in order. */
-        val LOANABLE_THEMES = listOf(THEME_TABBY, THEME_SATURN, THEME_ROLEX, THEME_SALMON, THEME_KATRINA, THEME_TONI, THEME_CYPHER)
+        const val GAME_GRACE_MINUTES = 10
+        const val STREAK_DAYS_FOR_SKIN = 15
+        const val STREAK_MAX_REELS = 15
+        const val STREAK_MAX_GAME_MINUTES = 15
+        /** Premium cats unlockable by 15-day streaks, in order. */
+        val LOANABLE_THEMES = listOf(THEME_TABBY, THEME_ROLEX, THEME_SALMON, THEME_KATRINA, THEME_TONI, THEME_CYPHER)
 
-        /** Streak days that earn a 7-day cat loan: 3, 7, 14, 30, then every 30 days. */
-        fun isStreakMilestone(days: Int): Boolean = days == 3 || days == 7 || days == 14 || (days >= 30 && days % 30 == 0)
+        /** True when a day stayed strictly under 15 reels and 15 minutes of gameplay. */
+        fun isCleanStreakDay(reelsCount: Int, gameUsageSeconds: Long): Boolean =
+            reelsCount < STREAK_MAX_REELS && gameUsageSeconds < STREAK_MAX_GAME_MINUTES * 60L
+
+        /** Every 15 clean days in a row permanently unlocks a locked skin. */
+        fun isStreakMilestone(days: Int): Boolean = days > 0 && days % STREAK_DAYS_FOR_SKIN == 0
 
         /** Streak after midnight closes [lastDay]: gap days with no data count as clean. */
         fun nextStreak(current: Int, lastDayHitLimit: Boolean, gapDays: Int): Int =
@@ -255,6 +302,16 @@ class ScrollDataManager(private val context: Context) {
                 if (hash.isNotEmpty() && salt.isNotEmpty()) hash to salt else null
             } catch (_: Exception) {
                 null
+            }
+        }
+
+        fun hasAppRules(appLimitsJson: String?): Boolean {
+            if (appLimitsJson.isNullOrBlank()) return false
+            return try {
+                val obj = JSONObject(appLimitsJson)
+                MONITORED_APPS.any { obj.has(it) }
+            } catch (_: Exception) {
+                false
             }
         }
 
@@ -359,8 +416,9 @@ class ScrollDataManager(private val context: Context) {
             if (lastDate.isNotEmpty()) {
                 val prevCount = prefs.getInt(KEY_SCROLL_COUNT, 0)
                 val prevLimit = prefs.getInt(KEY_MAX_SCROLLS, DEFAULT_MAX_SCROLLS)
+                val prevGameSeconds = getAppUsageSeconds(PKG_GAMES)
                 recordHistoryEntry(lastDate, prevCount, prevLimit)
-                closeStreakDay(lastDate, today)
+                closeStreakDay(lastDate, today, prevCount, prevGameSeconds)
             }
             inMemoryScrollCount = 0
             inMemoryAccumulatedPx = 0f
@@ -368,6 +426,9 @@ class ScrollDataManager(private val context: Context) {
                 .putString(KEY_LAST_DATE, today)
                 .putInt(KEY_SCROLL_COUNT, 0)
                 .putFloat(KEY_ACCUMULATED_PX, 0f)
+                .putLong(KEY_GAME_GRACE_BONUS_SEC, 0L)
+                .putLong(KEY_GAME_DEBT_TODAY_SEC, prefs.getLong(KEY_GAME_DEBT_TOMORROW_SEC, 0L))
+                .putLong(KEY_GAME_DEBT_TOMORROW_SEC, 0L)
 
             // Apply any pending limit increase scheduled during cooling-off
             val pendingCap = prefs.getInt(KEY_PENDING_MAX_SCROLLS, 0)
@@ -603,8 +664,31 @@ class ScrollDataManager(private val context: Context) {
         prefs.edit().putBoolean(pendingDisableKey(canonicalPackage(packageName)), pending).apply()
     }
 
+    private val gamePackageCache = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+    fun isGamePackage(packageName: String): Boolean {
+        if (packageName == PKG_GAMES) return true
+        if (packageName == context.packageName || PACKAGE_ALIASES.containsKey(packageName)) return false
+        return gamePackageCache.getOrPut(packageName) {
+            if (isKnownGamePackage(packageName)) return@getOrPut true
+            try {
+                val info = context.packageManager.getApplicationInfo(packageName, 0)
+                info.category == android.content.pm.ApplicationInfo.CATEGORY_GAME ||
+                    (info.flags and android.content.pm.ApplicationInfo.FLAG_IS_GAME) != 0
+            } catch (_: Exception) {
+                false
+            }
+        }
+    }
+
+    fun resolveCanonicalPackage(packageName: String): String {
+        val aliased = canonicalPackage(packageName)
+        if (aliased != packageName) return aliased
+        return if (aliased !in MONITORED_APPS && isGamePackage(aliased)) PKG_GAMES else aliased
+    }
+
     fun setAppMonitoredImmediate(packageName: String, enabled: Boolean) {
-        val canonical = canonicalPackage(packageName)
+        val canonical = resolveCanonicalPackage(packageName)
         legacyTargetKey(canonical)?.let { prefs.edit().putBoolean(it, enabled).apply() }
         val rule = (getAllAppRules()[canonical] ?: getDefaultAppRule(canonical)).copy(isEnabled = enabled)
         saveAppRule(rule)
@@ -620,11 +704,9 @@ class ScrollDataManager(private val context: Context) {
             } else stored
             return when (saved.lowercase()) {
                 THEME_BLACK, THEME_TABBY -> THEME_TABBY
-                THEME_SATURN -> THEME_SATURN
                 THEME_ROLEX -> THEME_ROLEX
                 THEME_SALMON -> THEME_SALMON
                 THEME_KATRINA -> THEME_KATRINA
-                THEME_CASPER -> THEME_CASPER
                 THEME_TONI -> THEME_TONI
                 THEME_CYPHER -> THEME_CYPHER
                 else -> THEME_GINGER
@@ -648,23 +730,69 @@ class ScrollDataManager(private val context: Context) {
     // ==========================================
 
     var isCosmeticPackUnlocked: Boolean
-        get() = prefs.getBoolean(KEY_COSMETIC_PACK_UNLOCKED, false) || isPromoUnlocked
+        get() = prefs.getBoolean(KEY_COSMETIC_PACK_UNLOCKED, false) ||
+            prefs.getBoolean(KEY_ACCOUNT_COSMETIC_UNLOCKED, false) ||
+            isPromoUnlocked
         set(value) {
             prefs.edit().putBoolean(KEY_COSMETIC_PACK_UNLOCKED, value).apply()
         }
 
+    val unlockedStreakThemes: Set<String>
+        get() = prefs.getStringSet(KEY_UNLOCKED_STREAK_THEMES, emptySet())?.toSet() ?: emptySet()
+
+    val lastStreakUnlockedTheme: String?
+        get() = prefs.getString(KEY_LAST_STREAK_UNLOCK_THEME, null)?.takeIf { it.isNotBlank() }
+
     fun isThemeUnlocked(theme: String): Boolean {
-        return when (theme.lowercase()) {
-            THEME_GINGER, THEME_ORANGE, THEME_CASPER -> true
-            else -> isCosmeticPackUnlocked || theme.equals(loanedTheme, ignoreCase = true)
+        val lower = theme.lowercase()
+        return when (lower) {
+            THEME_GINGER, THEME_ORANGE -> true
+            else -> isCosmeticPackUnlocked ||
+                lower in unlockedStreakThemes.map { it.lowercase() } ||
+                lower.equals(loanedTheme, ignoreCase = true)
         }
     }
 
+    /** Raw stored paid Guardian entitlement (ignores [GUARDIAN_PAYWALL_ENABLED]). */
+    val hasPaidParentalSubscription: Boolean
+        get() = prefs.getBoolean(KEY_PARENTAL_SUBSCRIBED, false) ||
+            prefs.getBoolean(KEY_ACCOUNT_PARENTAL_SUBSCRIBED, false) ||
+            hasPaidParentalUnlimited ||
+            isPromoUnlocked
+
+    /** Raw stored paid Unlimited hosts entitlement (ignores [GUARDIAN_PAYWALL_ENABLED]). */
+    val hasPaidParentalUnlimited: Boolean
+        get() = prefs.getBoolean(KEY_PARENTAL_UNLIMITED, false) ||
+            prefs.getBoolean(KEY_ACCOUNT_PARENTAL_UNLIMITED, false) ||
+            isPromoUnlocked
+
     var isParentalSubscribed: Boolean
-        get() = prefs.getBoolean(KEY_PARENTAL_SUBSCRIBED, false) || isPromoUnlocked
+        get() = !GUARDIAN_PAYWALL_ENABLED || hasPaidParentalSubscription
         set(value) {
             prefs.edit().putBoolean(KEY_PARENTAL_SUBSCRIBED, value).apply()
         }
+
+    var isParentalUnlimited: Boolean
+        get() = !GUARDIAN_PAYWALL_ENABLED || hasPaidParentalUnlimited
+        set(value) {
+            prefs.edit().putBoolean(KEY_PARENTAL_UNLIMITED, value).apply()
+        }
+
+    fun setAccountEntitlements(cosmetic: Boolean, parental: Boolean, unlimited: Boolean) {
+        prefs.edit()
+            .putBoolean(KEY_ACCOUNT_COSMETIC_UNLOCKED, cosmetic)
+            .putBoolean(KEY_ACCOUNT_PARENTAL_SUBSCRIBED, parental || unlimited)
+            .putBoolean(KEY_ACCOUNT_PARENTAL_UNLIMITED, unlimited)
+            .apply()
+    }
+
+    fun clearAccountEntitlements() {
+        prefs.edit()
+            .remove(KEY_ACCOUNT_COSMETIC_UNLOCKED)
+            .remove(KEY_ACCOUNT_PARENTAL_SUBSCRIBED)
+            .remove(KEY_ACCOUNT_PARENTAL_UNLIMITED)
+            .apply()
+    }
 
     // Promo (PRO_PROMO) lives in its own key, ORed into the getters above, so Play Billing's
     // sync (which writes the purchase flags to false when Play owns nothing) can never revoke it.
@@ -1003,7 +1131,7 @@ class ScrollDataManager(private val context: Context) {
     fun getDropPercentage(screenHeightPx: Int = 0, packageName: String? = null): Float {
         if (isChildModeEnabled && isGuardianHolidayPassActive) return 0f
         if (packageName != null) {
-            val canonicalPkg = canonicalPackage(packageName)
+            val canonicalPkg = resolveCanonicalPackage(packageName)
             if (!isPackageMonitored(canonicalPkg)) {
                 return 0f
             }
@@ -1017,9 +1145,19 @@ class ScrollDataManager(private val context: Context) {
                 return 1.0f
             }
 
-            // 2. Time-based mode
+            // 2. Time-based mode (Games stay 100% unobstructed until time hits 0, then full-screen lock!)
             if (rule.mode == AppRule.MODE_TIME) {
                 val usedSeconds = getAppUsageSeconds(canonicalPkg)
+                if (canonicalPkg == PKG_GAMES) {
+                    val drop = gamesDropPercentage(
+                        usedSeconds = usedSeconds,
+                        limitMinutes = rule.timeLimitMinutes,
+                        graceBonusSec = gameGraceBonusSecondsToday,
+                        debtSec = gameDebtSecondsToday
+                    )
+                    return if (drop >= 1.0f) markLimitHit(1.0f) else 0f
+                }
+                if (rule.timeLimitMinutes <= 0) return markLimitHit(1.0f)
                 val totalAllowedSeconds = (rule.timeLimitMinutes.coerceAtLeast(1) * 60).toFloat()
                 return markLimitHit((usedSeconds.toFloat() / totalAllowedSeconds).coerceIn(0f, 1f))
             }
@@ -1088,7 +1226,7 @@ class ScrollDataManager(private val context: Context) {
     }
 
     fun isPackageMonitored(packageName: String): Boolean {
-        val canonical = canonicalPackage(packageName)
+        val canonical = resolveCanonicalPackage(packageName)
         return canonical in MONITORED_APPS && getAppRule(canonical).isEnabled
     }
 
@@ -1118,15 +1256,41 @@ class ScrollDataManager(private val context: Context) {
             !scheduleEnabled || Downtime(startHour * 60 + startMinute, endHour * 60 + endMinute).isActive(now)
     }
 
+    val gameGraceBonusSecondsToday: Long
+        get() = prefs.getLong(KEY_GAME_GRACE_BONUS_SEC, 0L)
+
+    val gameDebtSecondsToday: Long
+        get() = prefs.getLong(KEY_GAME_DEBT_TODAY_SEC, 0L)
+
+    fun effectiveGameLimitSecondsToday(): Long =
+        effectiveGameLimitSeconds(getAppRule(PKG_GAMES).timeLimitMinutes, gameGraceBonusSecondsToday, gameDebtSecondsToday)
+
+    fun canUseGameGraceToday(): Boolean =
+        prefs.getString(KEY_GAME_GRACE_DATE, "") != getTodayDateString()
+
+    /** Grants a one-time +10 minute grace today and deducts it from tomorrow's game budget. */
+    fun useGameGrace10Min(): Boolean {
+        if (!canUseGameGraceToday()) return false
+        val rule = getAppRule(PKG_GAMES)
+        if (!rule.isEnabled || rule.timeLimitMinutes <= 0) return false
+        val bonusSec = GAME_GRACE_MINUTES * 60L
+        prefs.edit()
+            .putString(KEY_GAME_GRACE_DATE, getTodayDateString())
+            .putLong(KEY_GAME_GRACE_BONUS_SEC, bonusSec)
+            .putLong(KEY_GAME_DEBT_TOMORROW_SEC, bonusSec)
+            .apply()
+        return true
+    }
+
     fun getAppUsageSeconds(packageName: String): Long {
-        val canonical = canonicalPackage(packageName)
+        val canonical = resolveCanonicalPackage(packageName)
         return appUsageSecondsMap.getOrPut(canonical) {
             prefs.getLong("usage_sec_$canonical", 0L)
         }
     }
 
     fun addAppUsageSeconds(packageName: String, seconds: Long = 1): Long {
-        val canonical = canonicalPackage(packageName)
+        val canonical = resolveCanonicalPackage(packageName)
         val current = getAppUsageSeconds(canonical) + seconds
         appUsageSecondsMap[canonical] = current
         prefs.edit().putLong("usage_sec_$canonical", current).apply()
@@ -1152,6 +1316,19 @@ class ScrollDataManager(private val context: Context) {
 
     fun getDefaultAppRule(packageName: String): AppRule {
         val canonical = canonicalPackage(packageName)
+        if (canonical == PKG_GAMES) {
+            return AppRule(
+                packageName = canonical,
+                isEnabled = false,
+                mode = AppRule.MODE_TIME,
+                timeLimitMinutes = 0,
+                scheduleEnabled = false,
+                startHour = 8,
+                startMinute = 0,
+                endHour = 22,
+                endMinute = 0
+            )
+        }
         val isMonitored = legacyTargetKey(canonical)?.let { prefs.getBoolean(it, true) } ?: (canonical in MONITORED_APPS)
         return AppRule(
             packageName = canonical,
@@ -1175,7 +1352,7 @@ class ScrollDataManager(private val context: Context) {
     }
 
     fun getAppRule(packageName: String): AppRule {
-        val canonical = canonicalPackage(packageName)
+        val canonical = resolveCanonicalPackage(packageName)
         val rules = getAllAppRules()
         return rules[canonical] ?: getDefaultAppRule(canonical)
     }
@@ -1409,22 +1586,22 @@ class ScrollDataManager(private val context: Context) {
         return drop
     }
 
-    private fun closeStreakDay(lastDate: String, today: String) {
+    private fun closeStreakDay(lastDate: String, today: String, prevReelsCount: Int, prevGameSeconds: Long) {
         val gapDays = try {
             // Rounded so a 23 h or 25 h DST day still counts as one day.
             Math.round((dateFormat.parse(today)!!.time - dateFormat.parse(lastDate)!!.time) / 86_400_000.0).toInt() - 1
         } catch (_: Exception) { 0 }
-        val hit = prefs.getBoolean(KEY_LIMIT_HIT_TODAY, false)
-        // With the clock set by hand, jumping the date forward must not earn streak days (or cats).
+        val failedDay = !isCleanStreakDay(prevReelsCount, prevGameSeconds)
+        // With the clock set by hand, jumping the date forward must not earn streak days (or skins).
         val autoTime = Settings.Global.getInt(context.contentResolver, Settings.Global.AUTO_TIME, 1) == 1
-        val streak = if (autoTime) nextStreak(currentStreak, hit, gapDays) else if (hit) 0 else currentStreak
+        val streak = if (autoTime) nextStreak(currentStreak, failedDay, gapDays) else if (failedDay) 0 else currentStreak
         limitHitCache = false
         prefs.edit()
             .putInt(KEY_STREAK_CURRENT, streak)
             .putInt(KEY_STREAK_BEST, maxOf(streak, bestStreak))
             .putBoolean(KEY_LIMIT_HIT_TODAY, false)
             .apply()
-        if (isStreakMilestone(streak)) lendNextCat()
+        if (isStreakMilestone(streak)) unlockNextStreakSkin()
     }
 
     /** The premium cat currently on loan, or null. */
@@ -1434,18 +1611,15 @@ class ScrollDataManager(private val context: Context) {
 
     val loanExpiresAt: Long get() = prefs.getLong(KEY_LOAN_EXPIRES, 0L)
 
-    /** Lends the next premium cat the user doesn't own for [LOAN_DAYS] days and puts it on the curtain. */
-    private fun lendNextCat() {
-        if (isCosmeticPackUnlocked) return
-        val start = prefs.getInt(KEY_LOAN_NEXT_INDEX, 0)
-        val theme = LOANABLE_THEMES[start % LOANABLE_THEMES.size]
-        val previous = loanedTheme?.let { prefs.getString(KEY_LOAN_PREV_THEME, THEME_GINGER) } ?: kittyTheme
+    /** Permanently unlocks the next locked skin when a 15-day clean streak milestone is reached. */
+    private fun unlockNextStreakSkin() {
+        val currentUnlocked = unlockedStreakThemes.map { it.lowercase() }.toMutableSet()
+        val next = LOANABLE_THEMES.firstOrNull { !isThemeUnlocked(it) && it.lowercase() !in currentUnlocked } ?: return
+        currentUnlocked.add(next)
         prefs.edit()
-            .putString(KEY_LOAN_THEME, theme)
-            .putLong(KEY_LOAN_EXPIRES, System.currentTimeMillis() + LOAN_DAYS * 86_400_000L)
-            .putString(KEY_LOAN_PREV_THEME, previous)
-            .putInt(KEY_LOAN_NEXT_INDEX, start + 1)
-            .putString(KEY_KITTY_THEME, theme)
+            .putStringSet(KEY_UNLOCKED_STREAK_THEMES, currentUnlocked)
+            .putString(KEY_LAST_STREAK_UNLOCK_THEME, next)
+            .putString(KEY_KITTY_THEME, next)
             .apply()
     }
 

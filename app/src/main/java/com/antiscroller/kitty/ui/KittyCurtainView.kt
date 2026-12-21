@@ -33,9 +33,9 @@ class KittyCurtainView @JvmOverloads constructor(
         // Preview-mode geometry in dp, the same on every skin and for every breed
         private const val PREVIEW_POLE_DP = 28f
         private const val PREVIEW_POLE_THICKNESS_DP = 7f
-        private const val PREVIEW_VISIBLE_CAT_H_DP = 136f
-        private const val PREVIEW_CAT_MAX_H_DP = 150f
-        private const val PREVIEW_CAT_MAX_W_DP = 96f
+        private const val PREVIEW_VISIBLE_CAT_H_DP = 68f
+        private const val PREVIEW_CAT_MAX_H_DP = 75f
+        private const val PREVIEW_CAT_MAX_W_DP = 48f
         private const val PREVIEW_BASE_PROGRESS = 0.42f
         private const val PREVIEW_BOUNCE_SPAN_DP = 250f
 
@@ -588,7 +588,7 @@ class KittyCurtainView @JvmOverloads constructor(
         val isCasper = currentBreed == CatBreed.CASPER
         val isToni = currentBreed == CatBreed.TONI
         val isCypher = currentBreed == CatBreed.CYPHER
-        val baseCatW = if (isSaturn) (totalW * 0.28f).coerceIn(240f, 320f) else (totalW * 0.22f).coerceIn(210f, 270f)
+        val baseCatW = if (isSaturn) (totalW * 0.14f).coerceIn(120f, 160f) else (totalW * 0.11f).coerceIn(105f, 135f)
         // Aspect ratio:
         // Saturn is 588x587 (~1.0)
         // Rolex is 280x475 (~0.589)
@@ -727,6 +727,11 @@ class KittyCurtainView @JvmOverloads constructor(
             curtainPath.lineTo(0f, bottomY)
             curtainPath.close()
         }
+        // Almost transparent (~18%) while coming down so the feed remains clearly visible; solid at 100% lock.
+        val isLocked = !previewMode && animatedProgress >= 0.96f
+        curtainBodyPaint.alpha = if (isLocked) 255 else 46
+        stripePaint.alpha = if (isLocked) 51 else 20
+
         canvas.drawPath(curtainPath, curtainBodyPaint)
 
         // Vertical decorative pleats / stripes

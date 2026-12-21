@@ -33,15 +33,6 @@ object PearlSkinsCatalog {
             clayTileColor = 0xFFCBE8EB.toInt()
         ),
         PearlSkinInfo(
-            themeKey = ScrollDataManager.THEME_CASPER,
-            displayName = "Casper",
-            tagline = "Quietly haunts your feed to guard your limits.",
-            loafRes = R.drawable.kitty_casper_loaf,
-            glowColor = 0xFFB8CCF2.toInt(),
-            clayStageColor = 0xFFF5EED2.toInt(),
-            clayTileColor = 0xFFF5EED2.toInt()
-        ),
-        PearlSkinInfo(
             themeKey = ScrollDataManager.THEME_TABBY,
             displayName = "Tabby",
             tagline = "Dark slate guardian. Silent, watchful, and strict.",
@@ -49,15 +40,6 @@ object PearlSkinsCatalog {
             glowColor = 0xFF9AA3B2.toInt(),
             clayStageColor = 0xFFE5E4F8.toInt(),
             clayTileColor = 0xFFE5E4F8.toInt()
-        ),
-        PearlSkinInfo(
-            themeKey = ScrollDataManager.THEME_SATURN,
-            displayName = "Saturn",
-            tagline = "Pull-up champion doing reps on your feed.",
-            loafRes = R.drawable.kitty_saturn_loaf,
-            glowColor = 0xFFF2B723.toInt(),
-            clayStageColor = 0xFFF5EED2.toInt(),
-            clayTileColor = 0xFFF5EED2.toInt()
         ),
         PearlSkinInfo(
             themeKey = ScrollDataManager.THEME_ROLEX,

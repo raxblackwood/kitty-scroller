@@ -165,5 +165,65 @@
                 android:textColor="@color/pearl_ink_faint"
                 android:textSize="12.5sp" />
         </LinearLayout>
+
+        <!-- Tile 3: Background Battery & OEM Autostart -->
+        <LinearLayout
+            android:id="@+id/tilePermBattery"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_pearl_tile"
+            android:clickable="true"
+            android:focusable="true"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="@drawable/bg_pearl_icon_circle"
+                    android:importantForAccessibility="no"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_pearl_shield"
+                    app:tint="@color/pearl_icon_tint" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <com.antiscroller.kitty.ui.pearl.PearlToggleView
+                    android:id="@+id/togglePermBattery"
+                    android:layout_width="56dp"
+                    android:layout_height="30dp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvPermBatteryTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:fontFamily="@font/nunito"
+                android:text="Keep alive (Battery &amp; Autostart)"
+                android:textColor="@color/pearl_ink"
+                android:textSize="15.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvPermBatterySub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="@font/nunito"
+                android:text="Stops Xiaomi/Vivo/Oppo/Realme from killing Clawse"
+                android:textColor="@color/pearl_ink_faint"
+                android:textSize="12sp" />
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

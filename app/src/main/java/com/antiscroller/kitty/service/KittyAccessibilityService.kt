@@ -214,6 +214,7 @@ class KittyAccessibilityService : AccessibilityService() {
     private var lastInstagramIndex: Int = -1
     private var maxInstagramIndex: Int = -1
     private var isInstagramReelsCurrentlyActive: Boolean = false
+    private var isInstagramDmCurrentlyActive: Boolean = false
     private val visitedInstagramReels = LinkedHashSet<String>()
     private var currentInstagramReelSignature: String? = null
     private var lastInstagramContentCheckTs: Long = 0L
@@ -324,13 +325,28 @@ class KittyAccessibilityService : AccessibilityService() {
                     return
                 }
                 dataManager.addAppUsageSeconds(pkg, 1)
+                val isGame = dataManager.resolveCanonicalPackage(pkg) == ScrollDataManager.PKG_GAMES
+                val rule = dataManager.getAppRule(pkg)
+                if (isGame && rule.mode == ScrollDataManager.AppRule.MODE_TIME && rule.timeLimitMinutes > 0) {
+                    val remaining = dataManager.effectiveGameLimitSecondsToday() - dataManager.getAppUsageSeconds(pkg)
+                    if (remaining == 600L || remaining == 60L) {
+                        val mins = remaining / 60L
+                        val hint = if (mins == 10L && dataManager.canUseGameGraceToday()) " (10m grace available in Clawse)" else ""
+                        android.widget.Toast.makeText(
+                            this@KittyAccessibilityService,
+                            "$mins min left for games today$hint",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
                 val screenHeight = resources.displayMetrics.heightPixels
                 val dropPercentage = dataManager.getDropPercentage(screenHeight, pkg)
-                val rule = dataManager.getAppRule(pkg)
-                // Re-checked every second so a schedule or downtime starting mid-scroll drops the curtain.
+                // Re-checked every second so a schedule, game timer expiry, or downtime drops the lock cleanly.
                 if (rule.scheduleEnabled || rule.mode == ScrollDataManager.AppRule.MODE_TIME || dataManager.isInDowntime()) {
                     if (dropPercentage > 0.0001f) {
                         scheduleOverlayUpdate(dropPercentage)
+                    } else if (isGame && overlayManager.isAttached()) {
+                        overlayManager.hideOverlay()
                     }
                     if (dropPercentage >= 0.98f) {
                         dataManager.checkAndDispatchLimitAlert()
@@ -404,7 +420,9 @@ class KittyAccessibilityService : AccessibilityService() {
 
 
 
-        val eventPkg = event.packageName?.toString() ?: return
+        val eventPkg = event.packageName?.toString()
+            ?: (if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) getActiveForegroundPackage() else null)
+            ?: return
 
 
 
@@ -567,7 +585,16 @@ class KittyAccessibilityService : AccessibilityService() {
 
         // Unmonitored genuine app (Browser, Chrome, WhatsApp, Notes, Calculator, etc.):
         // Guarantee that the overlay is immediately hidden and never leaks into any unmonitored experience!
+        // Ignore transient overlays/banners (e.g. Play Games toast) while a monitored app still holds focus.
         if (!isIgnoredPackage(eventPkg) && !dataManager.isPackageMonitored(eventPkg)) {
+            val activePkg = if (dataManager.isPackageMonitored(currentForegroundPackage)) {
+                getActiveForegroundPackage()
+            } else {
+                null
+            }
+            if (activePkg != null && dataManager.isPackageMonitored(activePkg)) {
+                return
+            }
             if (currentForegroundPackage != eventPkg) {
                 currentForegroundPackage = eventPkg
                 if (isUsageTimerRunning) {
@@ -585,6 +612,23 @@ class KittyAccessibilityService : AccessibilityService() {
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
             event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
 
+            val activePkg = getActiveForegroundPackage()
+
+            // If the active foreground window is known, trust it over trailing animation events (e.g. Recents exit).
+            if (activePkg != null) {
+                if (isLauncherPackage(activePkg) || (!isIgnoredPackage(activePkg) && !dataManager.isPackageMonitored(activePkg))) {
+                    currentForegroundPackage = activePkg
+                    if (isUsageTimerRunning) {
+                        isUsageTimerRunning = false
+                        usageTimerHandler.removeCallbacks(usageTimerRunnable)
+                    }
+                    dismissAllOverlays()
+                    return
+                }
+                handleWindowStateChanged(activePkg, event)
+                return
+            }
+
             // Home launcher transition: immediately dismiss overlay
             if (isLauncherPackage(eventPkg)) {
                 currentForegroundPackage = eventPkg
@@ -596,19 +640,6 @@ class KittyAccessibilityService : AccessibilityService() {
             if (!isIgnoredPackage(eventPkg) && !dataManager.isPackageMonitored(eventPkg)) {
                 currentForegroundPackage = eventPkg
                 dismissAllOverlays()
-                return
-            }
-
-            val activePkg = getActiveForegroundPackage()
-
-            // If the active foreground window is a launcher or outside monitored apps, dismiss overlay!
-            if (activePkg != null) {
-                if (isLauncherPackage(activePkg) || (!isIgnoredPackage(activePkg) && !dataManager.isPackageMonitored(activePkg))) {
-                    currentForegroundPackage = activePkg
-                    dismissAllOverlays()
-                    return
-                }
-                handleWindowStateChanged(activePkg, event)
                 return
             }
 
@@ -694,7 +725,14 @@ class KittyAccessibilityService : AccessibilityService() {
                lower.contains("inputmethod") ||
                lower.contains("keyboard") ||
                lower.contains("honeyboard") ||
-               lower.contains("keyguard")
+               lower.contains("keyguard") ||
+               // OEM game dashboards/boosters pop an overlay edge window as soon as a game launches.
+               lower.contains("gamedashboard") ||
+               lower.contains("gametools") ||
+               lower.contains("gamespace") ||
+               lower.contains("gameturbo") ||
+               lower == "com.oplus.games" ||
+               lower == "com.vivo.game"
     }
 
 
@@ -2018,6 +2056,20 @@ class KittyAccessibilityService : AccessibilityService() {
 
     /** Live check: is [pkg] showing the screen the curtain belongs on? (Walks the tree; not for per-second use.) */
     private fun isShortFormSurfaceActive(pkg: String): Boolean = when (ScrollDataManager.canonicalPackage(pkg)) {
+        ScrollDataManager.PKG_INSTAGRAM -> {
+            val root = try { getAppRoot(ScrollDataManager.PKG_INSTAGRAM) } catch (_: Exception) { null }
+            val dmOpen = if (root != null) {
+                try {
+                    isInstagramDmOpen(root)
+                } finally {
+                    root.recycle()
+                }
+            } else {
+                isInstagramDmCurrentlyActive
+            }
+            isInstagramDmCurrentlyActive = dmOpen
+            !dmOpen
+        }
         ScrollDataManager.PKG_SNAPCHAT -> isSnapchatSpotlightActive()
         ScrollDataManager.PKG_YOUTUBE -> dataManager.isYouTubeAllVideosEnabled || isYouTubeShortsActive()
         ScrollDataManager.PKG_REDDIT, ScrollDataManager.PKG_X ->
@@ -2030,6 +2082,7 @@ class KittyAccessibilityService : AccessibilityService() {
 
     /** Cheap check from the last known state, for the once-a-second usage timer. */
     private fun isShortFormSurfaceCached(pkg: String): Boolean = when (ScrollDataManager.canonicalPackage(pkg)) {
+        ScrollDataManager.PKG_INSTAGRAM -> !isInstagramDmCurrentlyActive
         ScrollDataManager.PKG_SNAPCHAT -> isSnapchatSpotlightCurrentlyActive
         ScrollDataManager.PKG_YOUTUBE -> dataManager.isYouTubeAllVideosEnabled || isYouTubeShortsCurrentlyActive
         ScrollDataManager.PKG_REDDIT, ScrollDataManager.PKG_X -> dataManager.isWholeFeedEnabled(pkg) || isVideoPagerActive
@@ -2295,6 +2348,7 @@ class KittyAccessibilityService : AccessibilityService() {
             lastDiscreteSwipeTs = 0L
             if (targetPackage != ScrollDataManager.PKG_INSTAGRAM) {
                 isInstagramReelsCurrentlyActive = false
+                isInstagramDmCurrentlyActive = false
                 currentInstagramReelSignature = null
                 visitedInstagramReels.clear()
             }
@@ -2339,6 +2393,29 @@ class KittyAccessibilityService : AccessibilityService() {
                 isUsageTimerRunning = false
                 usageTimerHandler.removeCallbacks(usageTimerRunnable)
             }
+        }
+
+        // Check for clone / dual-space profile tampering
+        if (isCloneOrMultiUserApp(targetPackage)) {
+            if (!dataManager.isMaintenanceModeActive() &&
+                (dataManager.isChildModeEnabled || dataManager.isGuardianLockEnabled)
+            ) {
+                val now = System.currentTimeMillis()
+                if (now - lastProtectionTriggerTs >= 800L) {
+                    lastProtectionTriggerTs = now
+                    GuardianAlertManager.sendAlert(applicationContext, GuardianAlertManager.EVENT_PROFILE_TAMPER, targetPackage)
+                    val intent = if (dataManager.isGuardianLockEnabled) {
+                        Intent(this, GuardianUnlockActivity::class.java)
+                    } else {
+                        Intent(this, BreathingFrictionActivity::class.java)
+                    }.apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    }
+                    startActivity(intent)
+                }
+            }
+            overlayManager.hideOverlay()
+            return
         }
 
         // Check for Settings uninstall/force-stop protection
@@ -2536,6 +2613,13 @@ class KittyAccessibilityService : AccessibilityService() {
 
             val isInstagramHomeFeed = packageName == ScrollDataManager.PKG_INSTAGRAM && !isInstagramReels(source)
             if (packageName == ScrollDataManager.PKG_INSTAGRAM) {
+                if (isInstagramDmScroll(source)) {
+                    isInstagramDmCurrentlyActive = true
+                    isInstagramReelsCurrentlyActive = false
+                    overlayManager.hideOverlay()
+                    return
+                }
+                isInstagramDmCurrentlyActive = false
                 if (isInstagramHomeFeed) {
                     isInstagramReelsCurrentlyActive = false
                     currentInstagramReelSignature = null
@@ -2783,9 +2867,14 @@ class KittyAccessibilityService : AccessibilityService() {
                     currentInstagramReelSignature = null
                     Log.i(TAG, "Navigated to Reels tab (index set to 0, no curtain drop)")
                 }
+            } else if (entryId.contains("direct") || contentDesc.contains("message")) {
+                isInstagramDmCurrentlyActive = true
+                isInstagramReelsCurrentlyActive = false
+                overlayManager.hideOverlay()
             } else if (entryId.contains("feed_tab") || entryId.contains("search_tab") ||
                        entryId.contains("profile_tab") || entryId.contains("creation_tab") ||
                        entryId.contains("news_tab")) {
+                isInstagramDmCurrentlyActive = false
                 isInstagramReelsCurrentlyActive = false
                 currentInstagramReelSignature = null
             }
@@ -3928,13 +4017,34 @@ class KittyAccessibilityService : AccessibilityService() {
         return false
     }
 
+    private fun isCloneOrMultiUserApp(pkg: String): Boolean {
+        val lower = pkg.lowercase()
+        return lower.startsWith("com.lbe.parallel") ||
+            lower.startsWith("com.parallel.space") ||
+            lower.startsWith("com.excelliance.dualaid") ||
+            lower.startsWith("com.ludashi.dualspace") ||
+            lower.startsWith("com.oasisfeng.island") ||
+            lower.startsWith("com.xiaomi.cloneapp") ||
+            lower.startsWith("com.samsung.android.knox.containercore") ||
+            lower.startsWith("com.bly.dkplat") ||
+            lower.startsWith("com.applisto.appcloner")
+    }
+
     private fun isInstagramDmOpen(root: AccessibilityNodeInfo): Boolean {
         val dmViewIds = listOf(
             "com.instagram.android:id/row_thread_composer_edittext",
             "com.instagram.android:id/direct_text_message_composer",
             "com.instagram.android:id/thread_composer_container",
             "com.instagram.android:id/message_list",
-            "com.instagram.android:id/direct_thread_layout"
+            "com.instagram.android:id/direct_thread_layout",
+            "com.instagram.android:id/direct_thread_recycler_view",
+            "com.instagram.android:id/direct_inbox_list",
+            "com.instagram.android:id/direct_inbox_header",
+            "com.instagram.android:id/direct_inbox_container",
+            "com.instagram.android:id/row_inbox_container",
+            "com.instagram.android:id/direct_search_bar",
+            "com.instagram.android:id/notes_tray",
+            "com.instagram.android:id/direct_share_sheet"
         )
         for (id in dmViewIds) {
             val nodes = root.findAccessibilityNodeInfosByViewId(id)

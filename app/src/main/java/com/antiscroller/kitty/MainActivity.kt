@@ -53,6 +53,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.antiscroller.kitty.admin.KittyAdminReceiver
 import com.antiscroller.kitty.audio.CatPurrSoundManager
+import com.antiscroller.kitty.auth.GoogleAuthManager
 import com.antiscroller.kitty.billing.BillingManager
 import com.antiscroller.kitty.data.Downtime
 import com.antiscroller.kitty.data.ScrollDataManager
@@ -77,6 +78,13 @@ import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
 import com.google.android.material.color.MaterialColors
+import com.google.android.play.core.appupdate.AppUpdateManager
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.appupdate.AppUpdateOptions
+import com.google.android.play.core.install.InstallStateUpdatedListener
+import com.google.android.play.core.install.model.AppUpdateType
+import com.google.android.play.core.install.model.InstallStatus
+import com.google.android.play.core.install.model.UpdateAvailability
 import com.google.firebase.firestore.ListenerRegistration
 
 class MainActivity : AppCompatActivity(), PearlHostCallbacks {
@@ -101,7 +109,7 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
     private var guardianLinksListener: List<ListenerRegistration>? = null
     private var lastGuardianLinks: List<GuardianLinkManager.LinkStatus> = emptyList()
     private var childConfigRegistration: ListenerRegistration? = null
-    private var lastSyncedPinKey: String? = null
+    private val syncedPinKeys = mutableSetOf<String>()
 
     private var bannerAdView: AdView? = null
     private var bannerLoaded = false
@@ -109,6 +117,16 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
     private val bannerRetry = Runnable { bannerAdView?.loadAd(AdRequest.Builder().build()) }
     private var skipPaywallThisLaunch = false
     private var hasRequestedNotifThisSession = false
+    private lateinit var appUpdateManager: AppUpdateManager
+    private var hasCheckedPlayUpdateThisSession = false
+    private var updateReadyDialogShowing = false
+    private val appUpdateLauncher =
+        registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { }
+    private val installStateListener = InstallStateUpdatedListener { state ->
+        if (state.installStatus() == InstallStatus.DOWNLOADED) {
+            showUpdateDownloadedDialog()
+        }
+    }
 
     private val isNightMode: Boolean
         get() = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
@@ -203,6 +221,8 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
                 if (isPremiumUser()) hideAndDestroyBannerAd()
             }
         }
+        appUpdateManager = AppUpdateManagerFactory.create(this)
+        appUpdateManager.registerListener(installStateListener)
 
         DailyResetWorker.scheduleMidnightReset(this)
 
@@ -293,6 +313,7 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
             return
         }
         binding.homeMorphContainer.resetIdleIfNeeded()
+        binding.homeTopModeMorph.resetIdleIfNeeded()
         pearl.setSwipeCueActive(true)
         handler.postDelayed({ pearl.refreshPermissionsUi() }, 200)
         handler.postDelayed({ pearl.refreshPermissionsUi() }, 500)
@@ -303,11 +324,17 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
 
     override fun onAuthGateCleared() {
         binding.homeMorphContainer.resetIdleIfNeeded()
+        binding.homeTopModeMorph.resetIdleIfNeeded()
         pearl.setSwipeCueActive(true)
         continueAfterAuthGate()
     }
 
     private fun continueAfterAuthGate() {
+        GoogleAuthManager.loadEntitlementsFromAccount(this) {
+            if (isFinishing || isDestroyed) return@loadEntitlementsFromAccount
+            if (isPremiumUser()) hideAndDestroyBannerAd()
+            pearl.refreshAll()
+        }
         maybeAnnounceCatLoan()
         updateGuardianPhoneUI()
         startGuardianLinksListener()
@@ -326,7 +353,52 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
             }
             checkAndPromptPermissions()
             maybeShowPaywallOnOpen()
+            checkForPlayStoreUpdate()
         }
+    }
+
+    private fun checkForPlayStoreUpdate() {
+        appUpdateManager.appUpdateInfo
+            .addOnSuccessListener { info ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                if (info.installStatus() == InstallStatus.DOWNLOADED) {
+                    showUpdateDownloadedDialog()
+                    return@addOnSuccessListener
+                }
+                if (!hasCheckedPlayUpdateThisSession &&
+                    info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE &&
+                    info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)
+                ) {
+                    hasCheckedPlayUpdateThisSession = true
+                    try {
+                        appUpdateManager.startUpdateFlowForResult(
+                            info,
+                            appUpdateLauncher,
+                            AppUpdateOptions.newBuilder(AppUpdateType.FLEXIBLE).build()
+                        )
+                    } catch (e: Exception) {
+                        Log.w("MainActivity", "Failed to start Play in-app update: ${e.message}")
+                    }
+                }
+            }
+            .addOnFailureListener { e ->
+                // Expected on sideloaded/debug builds not installed from Google Play.
+                Log.w("MainActivity", "Play in-app update check unavailable: ${e.message}")
+            }
+    }
+
+    private fun showUpdateDownloadedDialog() {
+        if (isFinishing || isDestroyed || updateReadyDialogShowing) return
+        updateReadyDialogShowing = true
+        val dialog = themedDialog()
+            .setTitle("Update ready")
+            .setMessage("A new version of Clawse has finished downloading. Restart to install it.")
+            .setPositiveButton("Restart") { _, _ -> appUpdateManager.completeUpdate() }
+            .setNegativeButton("Later", null)
+            .setOnDismissListener { updateReadyDialogShowing = false }
+            .create()
+        applyGlassBlur(dialog, transparentWindow = false)
+        dialog.show()
     }
 
     override fun onDestroy() {
@@ -355,6 +427,9 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
         onboardingDialog?.dismiss()
         onboardingDialog = null
         billingManager.endConnection()
+        if (::appUpdateManager.isInitialized) {
+            appUpdateManager.unregisterListener(installStateListener)
+        }
         super.onDestroy()
     }
 
@@ -363,7 +438,7 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
     // -------------------------------------------------------------------------
 
     private fun isPremiumUser(): Boolean =
-        dataManager.isCosmeticPackUnlocked || dataManager.isParentalSubscribed
+        dataManager.isCosmeticPackUnlocked || dataManager.hasPaidParentalSubscription
 
     private fun hideAndDestroyBannerAd() {
         handler.removeCallbacks(bannerRetry)
@@ -429,7 +504,7 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
 
     private fun maybeShowPaywallOnOpen() {
         if (skipPaywallThisLaunch) return
-        if (dataManager.isParentalSubscribed && dataManager.isCosmeticPackUnlocked) return
+        if (dataManager.hasPaidParentalSubscription && dataManager.isCosmeticPackUnlocked) return
         if (pearl.isPermissionsPopupShowing() || !isPaywallDue()) return
         handler.removeCallbacks(paywallRunnable)
         handler.postDelayed(paywallRunnable, paywallOpenDelayMs)
@@ -447,6 +522,53 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
     override fun isOverlayGranted(): Boolean = isOverlayPermissionGranted()
 
     override fun isAccessibilityGranted(): Boolean = isAccessibilityServiceEnabled(KittyAccessibilityService::class.java)
+
+    override fun isBatteryOptimizationIgnored(): Boolean {
+        val pm = getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager ?: return true
+        return pm.isIgnoringBatteryOptimizations(packageName)
+    }
+
+    override fun requestBatteryAndAutostart() {
+        val pm = getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+        if (pm != null && !pm.isIgnoringBatteryOptimizations(packageName)) {
+            try {
+                startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+                Toast.makeText(this, "Tap Allow, then open Autostart on Xiaomi/Vivo/Oppo/Realme if available.", Toast.LENGTH_LONG).show()
+                return
+            } catch (_: Exception) {
+                try {
+                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                    return
+                } catch (_: Exception) { }
+            }
+        }
+        // Try OEM-specific Autostart / Background launch screens (Xiaomi/MIUI, Oppo/Realme/OnePlus, Vivo, Huawei, Samsung)
+        val oemIntents = listOf(
+            Intent().setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")),
+            Intent().setComponent(ComponentName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity")),
+            Intent().setComponent(ComponentName("com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity")),
+            Intent().setComponent(ComponentName("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager")),
+            Intent().setComponent(ComponentName("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity")),
+            Intent().setComponent(ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity")),
+            Intent().setComponent(ComponentName("com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity"))
+        )
+        for (intent in oemIntents) {
+            try {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (packageManager.resolveActivity(intent, 0) != null) {
+                    startActivity(intent)
+                    Toast.makeText(this, "Enable Autostart / Allow background for Clawse.", Toast.LENGTH_LONG).show()
+                    return
+                }
+            } catch (_: Exception) { }
+        }
+        try {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            Toast.makeText(this, "Set Battery to Unrestricted so Android doesn't kill Clawse.", Toast.LENGTH_LONG).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Disable battery optimization for Clawse in Settings.", Toast.LENGTH_LONG).show()
+        }
+    }
 
     override fun isDeviceAdminActive(): Boolean =
         try { devicePolicyManager.isAdminActive(adminComponent) } catch (_: Exception) { false }
@@ -792,29 +914,28 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
     // -------------------------------------------------------------------------
 
     override fun showStreakDialog() {
-        val loan = dataManager.loanedTheme
-        val loanLine = if (loan != null) {
-            val left = ((dataManager.loanExpiresAt - System.currentTimeMillis()) / 86_400_000L + 1).coerceAtLeast(1)
-            "\n\n${PearlSkinsCatalog.byTheme(loan).displayName} is yours for $left more day${if (left == 1L) "" else "s"}."
-        } else ""
+        val streak = dataManager.currentStreak
+        val nextGoal = ((streak / ScrollDataManager.STREAK_DAYS_FOR_SKIN) + 1) * ScrollDataManager.STREAK_DAYS_FOR_SKIN
+        val daysLeft = (nextGoal - streak).coerceAtLeast(1)
         val reward = if (dataManager.isCosmeticPackUnlocked) "" else
-            "\n\nReach 3, 7, 14 and 30 days (then every 30) to borrow a premium cat for ${ScrollDataManager.LOAN_DAYS} days."
+            "\n\nStay under ${ScrollDataManager.STREAK_MAX_REELS} reels and ${ScrollDataManager.STREAK_MAX_GAME_MINUTES}m of games for ${ScrollDataManager.STREAK_DAYS_FOR_SKIN} days in a row to permanently unlock a skin ($daysLeft day${if (daysLeft == 1) "" else "s"} to next unlock)."
         themedDialog()
-            .setTitle("${dataManager.currentStreak}-day streak")
-            .setMessage("A clean day is one where no curtain closes all the way from scrolling. Downtime doesn't count against you.\n\nBest: ${dataManager.bestStreak} days.$reward$loanLine")
+            .setTitle("$streak-day streak")
+            .setMessage("A clean day is under ${ScrollDataManager.STREAK_MAX_REELS} reels and under ${ScrollDataManager.STREAK_MAX_GAME_MINUTES} min of games.\n\nBest: ${dataManager.bestStreak} days.$reward")
             .setPositiveButton("OK", null)
             .show()
     }
 
     private fun maybeAnnounceCatLoan() {
-        val loan = dataManager.loanedTheme ?: return
+        val unlocked = dataManager.lastStreakUnlockedTheme ?: return
         val prefs = getSharedPreferences("clawse_ui_flags", MODE_PRIVATE)
-        if (prefs.getLong("announced_loan_expiry", 0L) == dataManager.loanExpiresAt) return
-        prefs.edit().putLong("announced_loan_expiry", dataManager.loanExpiresAt).apply()
-        val name = PearlSkinsCatalog.byTheme(loan).displayName
+        val marker = "${dataManager.currentStreak}:$unlocked"
+        if (prefs.getString("announced_streak_unlock", "") == marker) return
+        prefs.edit().putString("announced_streak_unlock", marker).apply()
+        val name = PearlSkinsCatalog.byTheme(unlocked).displayName
         themedDialog()
             .setTitle("${dataManager.currentStreak}-day streak!")
-            .setMessage("$name is guarding your curtain for the next ${ScrollDataManager.LOAN_DAYS} days. Keep your streak going to earn the next cat.")
+            .setMessage("You stayed under ${ScrollDataManager.STREAK_MAX_REELS} reels and ${ScrollDataManager.STREAK_MAX_GAME_MINUTES}m of games. $name is now permanently unlocked!")
             .setPositiveButton("Meet them") { _, _ -> pearl.refreshAll() }
             .show()
     }
@@ -839,14 +960,16 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
                 val localHash = dataManager.guardianPinHash
                 val localSalt = dataManager.guardianPinSalt
                 val remotePin = ScrollDataManager.parseGuardianPinSync(paired.appLimits)
-                val syncKey = "${paired.code}:$localHash"
+                val syncKey = "${paired.code}:$localHash:$localSalt"
+                val remoteMatches = remotePin?.first == localHash && remotePin.second == localSalt
                 if (localHash.isNotEmpty() && localSalt.isNotEmpty() &&
-                    remotePin?.first != localHash && lastSyncedPinKey != syncKey
+                    !remoteMatches && syncedPinKeys.add(syncKey)
                 ) {
-                    lastSyncedPinKey = syncKey
                     GuardianLinkManager.syncGuardianPinToChild(
                         this, paired.code, paired.appLimits, localHash, localSalt
-                    )
+                    ) { ok ->
+                        if (!ok) syncedPinKeys.remove(syncKey)
+                    }
                 }
             }
         } else if (dataManager.guardianModeLinkCodes.isEmpty() || links.none { it.isPaired }) {
@@ -893,7 +1016,7 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
 
     override fun showSetPinDialog() {
         if (!requireGuardianSubscription()) return
-        if (dataManager.isGuardianLockEnabled) {
+        if (dataManager.isGuardianLockEnabled && !dataManager.isMaintenanceModeActive()) {
             showPromptDialog("Enter Current Guardian PIN", isPassword = true) { currentPin ->
                 if (dataManager.verifyPin(currentPin)) {
                     showNewPinPromptDialog()
@@ -915,21 +1038,34 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
                 val localHash = dataManager.guardianPinHash
                 val localSalt = dataManager.guardianPinSalt
                 val pairedChildren = lastGuardianLinks.filter { it.isPaired }
-                if (localHash.isNotEmpty() && localSalt.isNotEmpty()) {
+                pearl.refreshAll()
+                if (pairedChildren.isNotEmpty() && localHash.isNotEmpty() && localSalt.isNotEmpty()) {
+                    var remaining = pairedChildren.size
+                    var anyFailed = false
                     for (child in pairedChildren) {
-                        lastSyncedPinKey = "${child.code}:$localHash"
+                        val syncKey = "${child.code}:$localHash:$localSalt"
+                        syncedPinKeys.add(syncKey)
                         GuardianLinkManager.syncGuardianPinToChild(
                             this, child.code, child.appLimits, localHash, localSalt
-                        )
+                        ) { ok ->
+                            if (!ok) {
+                                syncedPinKeys.remove(syncKey)
+                                anyFailed = true
+                            }
+                            remaining--
+                            if (remaining == 0 && !isFinishing && !isDestroyed) {
+                                val msg = if (anyFailed) {
+                                    "Guardian PIN saved locally. Sync failed; will retry online."
+                                } else {
+                                    "Guardian PIN set and synced to linked child phone!"
+                                }
+                                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                            }
+                        }
                     }
-                }
-                pearl.refreshAll()
-                val msg = if (pairedChildren.isNotEmpty()) {
-                    "Guardian PIN set and synced to linked child phone!"
                 } else {
-                    "Guardian PIN set! Settings & uninstallation are now protected."
+                    Toast.makeText(this, "Guardian PIN set! Settings & uninstallation are now protected.", Toast.LENGTH_LONG).show()
                 }
-                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
                 requestDeviceAdmin()
             } else {
                 Toast.makeText(this, "PIN must be at least 4 digits!", Toast.LENGTH_SHORT).show()
@@ -977,7 +1113,6 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
     }
 
     override fun showGuardianRoleChooserDialog() {
-        if (!requireGuardianSubscription()) return
         val layoutRes = themedLayout(this, R.layout.dialog_guardian_role_light, R.layout.dialog_guardian_role)
         val dialogView = layoutInflater.inflate(layoutRes, null)
         val dialog = themedDialog().setView(dialogView).create()
@@ -996,7 +1131,6 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
     }
 
     override fun showConfigureGuardianEndpointDialog(onSaved: (() -> Unit)?) {
-        if (!requireGuardianSubscription()) return
         val builder = themedDialog()
         val ctx = builder.context
         val ink = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
@@ -1092,8 +1226,28 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
         dialog.show()
     }
 
+    override fun showUpgradeUnlimitedHostPhonesDialog() {
+        val price = billingManager.getParentalUnlimitedFormattedPrice()
+        val cta = if (price != null) "Upgrade · $price" else "Upgrade plan"
+        val dialog = themedDialog()
+            .setTitle("Upgrade to Unlimited")
+            .setMessage("Add/upgrade the plan to get unlimited, to connect unlimited host phones.")
+            .setPositiveButton(cta) { _, _ ->
+                billingManager.launchParentalUnlimitedPurchase(this)
+            }
+            .setNegativeButton("Cancel", null)
+            .create()
+        applyGlassBlur(dialog, transparentWindow = false)
+        dialog.show()
+    }
+
     override fun showPairChildPhoneDialog() {
         if (!requireGuardianSubscription()) return
+        val pairedCount = lastGuardianLinks.count { it.isPaired }
+        if (pairedCount >= 1 && !dataManager.isParentalUnlimited) {
+            showUpgradeUnlimitedHostPhonesDialog()
+            return
+        }
         requestNotificationPermissionIfNeeded()
         GuardianLinkManager.ensureNotificationChannel(this)
 

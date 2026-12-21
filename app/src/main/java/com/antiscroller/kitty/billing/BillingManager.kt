@@ -14,6 +14,7 @@ import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
+import com.antiscroller.kitty.auth.GoogleAuthManager
 import com.antiscroller.kitty.data.ScrollDataManager
 
 /**
@@ -32,6 +33,7 @@ class BillingManager(
 
         const val PRODUCT_COSMETIC_PACK = "clawback_cosmetic_pack"
         const val PRODUCT_PARENTAL_MONTHLY = "clawback_parental_monthly"
+        const val PRODUCT_PARENTAL_UNLIMITED = "clawback_parental_unlimited"
 
         // Billing periods for the Guardian subscription's base plans (ISO 8601 durations
         // reported by Play Billing). Both plans live under the one product id above -
@@ -54,6 +56,7 @@ class BillingManager(
 
     private var cosmeticProductDetails: ProductDetails? = null
     private var parentalProductDetails: ProductDetails? = null
+    private var unlimitedProductDetails: ProductDetails? = null
 
     private var isConnected = false
 
@@ -111,10 +114,14 @@ class BillingManager(
             }
         }
 
-        // Query Subscription (Parental Monthly)
+        // Query Subscriptions (Parental Single + Unlimited)
         val subsProductList = listOf(
             QueryProductDetailsParams.Product.newBuilder()
                 .setProductId(PRODUCT_PARENTAL_MONTHLY)
+                .setProductType(BillingClient.ProductType.SUBS)
+                .build(),
+            QueryProductDetailsParams.Product.newBuilder()
+                .setProductId(PRODUCT_PARENTAL_UNLIMITED)
                 .setProductType(BillingClient.ProductType.SUBS)
                 .build()
         )
@@ -128,6 +135,10 @@ class BillingManager(
                     if (details.productId == PRODUCT_PARENTAL_MONTHLY) {
                         parentalProductDetails = details
                         Log.i(TAG, "Loaded parental sub details: ${details.name} - ${getParentalFormattedPrice()}")
+                        onProductDetailsUpdated?.invoke()
+                    } else if (details.productId == PRODUCT_PARENTAL_UNLIMITED) {
+                        unlimitedProductDetails = details
+                        Log.i(TAG, "Loaded unlimited sub details: ${details.name} - ${getParentalUnlimitedFormattedPrice()}")
                         onProductDetailsUpdated?.invoke()
                     }
                 }
@@ -167,6 +178,41 @@ class BillingManager(
         val recurringPhase = offer?.pricingPhases?.pricingPhaseList?.lastOrNull()
         val suffix = if (period == PERIOD_ANNUAL) "/ yr" else "/ mo"
         return recurringPhase?.formattedPrice?.let { "$it $suffix" }
+    }
+
+    fun getParentalUnlimitedFormattedPrice(period: String = PERIOD_MONTHLY): String? {
+        val offer = unlimitedProductDetails?.subscriptionOfferDetails?.firstOrNull { o ->
+            o.pricingPhases.pricingPhaseList.lastOrNull()?.billingPeriod == period
+        } ?: unlimitedProductDetails?.subscriptionOfferDetails?.firstOrNull()
+        val recurringPhase = offer?.pricingPhases?.pricingPhaseList?.lastOrNull()
+        val suffix = if (recurringPhase?.billingPeriod == PERIOD_ANNUAL) "/ yr" else "/ mo"
+        return recurringPhase?.formattedPrice?.let { "$it $suffix" }
+    }
+
+    fun launchParentalUnlimitedPurchase(activity: Activity, period: String = PERIOD_MONTHLY): Boolean {
+        val details = unlimitedProductDetails
+        val offerToken = (details?.subscriptionOfferDetails?.firstOrNull { o ->
+            o.pricingPhases.pricingPhaseList.lastOrNull()?.billingPeriod == period
+        } ?: details?.subscriptionOfferDetails?.firstOrNull())?.offerToken
+        if (details == null || offerToken == null) {
+            if (!billingClient.isReady) {
+                startConnection { launchParentalUnlimitedPurchase(activity, period) }
+            } else {
+                queryProducts()
+            }
+            onPurchaseResultListener?.invoke(false, "Unlimited plan is not available in Play Store yet.")
+            return false
+        }
+        val productDetailsParamsList = listOf(
+            BillingFlowParams.ProductDetailsParams.newBuilder()
+                .setProductDetails(details)
+                .setOfferToken(offerToken)
+                .build()
+        )
+        val flowParams = BillingFlowParams.newBuilder()
+            .setProductDetailsParamsList(productDetailsParamsList)
+            .build()
+        return billingClient.launchBillingFlow(activity, flowParams).responseCode == BillingClient.BillingResponseCode.OK
     }
 
     fun launchCosmeticPurchase(activity: Activity): Boolean {
@@ -263,6 +309,15 @@ class BillingManager(
             Log.i(TAG, "Parental Control subscription activated!")
         }
 
+        if (purchase.products.contains(PRODUCT_PARENTAL_UNLIMITED)) {
+            dataManager.isParentalSubscribed = true
+            dataManager.isParentalUnlimited = true
+            subscribedParental = true
+            Log.i(TAG, "Parental Control Unlimited subscription activated!")
+        }
+
+        GoogleAuthManager.syncEntitlementsToAccount(context)
+
         if (!purchase.isAcknowledged) {
             val acknowledgePurchaseParams = AcknowledgePurchaseParams.newBuilder()
                 .setPurchaseToken(purchase.purchaseToken)
@@ -327,6 +382,11 @@ class BillingManager(
                                 dataManager.isParentalSubscribed = true
                                 restoredCount++
                             }
+                            if (purchase.products.contains(PRODUCT_PARENTAL_UNLIMITED)) {
+                                dataManager.isParentalSubscribed = true
+                                dataManager.isParentalUnlimited = true
+                                restoredCount++
+                            }
                             if (!purchase.isAcknowledged) {
                                 acknowledgeAsync(purchase)
                             }
@@ -335,6 +395,7 @@ class BillingManager(
                 }
 
                 if (restoredCount > 0) {
+                    GoogleAuthManager.syncEntitlementsToAccount(context)
                     onComplete(true, "Successfully restored $restoredCount purchases!")
                 } else {
                     onComplete(false, "No active purchases found for this Google account.")
@@ -356,6 +417,9 @@ class BillingManager(
                 dataManager.isCosmeticPackUnlocked = purchases.any {
                     it.purchaseState == Purchase.PurchaseState.PURCHASED && it.products.contains(PRODUCT_COSMETIC_PACK)
                 }
+                if (dataManager.isCosmeticPackUnlocked) {
+                    GoogleAuthManager.syncEntitlementsToAccount(context)
+                }
             }
         }
 
@@ -365,8 +429,16 @@ class BillingManager(
 
         billingClient.queryPurchasesAsync(subsParams) { res, purchases ->
             if (res.responseCode == BillingClient.BillingResponseCode.OK) {
-                dataManager.isParentalSubscribed = purchases.any {
+                val hasUnlimited = purchases.any {
+                    it.purchaseState == Purchase.PurchaseState.PURCHASED && it.products.contains(PRODUCT_PARENTAL_UNLIMITED)
+                }
+                val hasMonthly = purchases.any {
                     it.purchaseState == Purchase.PurchaseState.PURCHASED && it.products.contains(PRODUCT_PARENTAL_MONTHLY)
+                }
+                dataManager.isParentalUnlimited = hasUnlimited
+                dataManager.isParentalSubscribed = hasMonthly || hasUnlimited
+                if (dataManager.hasPaidParentalSubscription) {
+                    GoogleAuthManager.syncEntitlementsToAccount(context)
                 }
             }
         }

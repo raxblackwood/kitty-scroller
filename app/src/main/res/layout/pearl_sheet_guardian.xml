@@ -357,6 +357,23 @@
             android:textStyle="bold"
             android:visibility="gone" />
 
+        <!-- Change PIN (unlocked, not on a linked child phone); a new PIN is pushed to linked child phones -->
+        <TextView
+            android:id="@+id/btnSheetChangePin"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_pearl_tile"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/nunito"
+            android:gravity="center"
+            android:text="Change PIN"
+            android:textColor="@color/pearl_ink"
+            android:textSize="13.5sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <!-- Debug-only single-phone Guardian Home preview toggle (never shown in release) -->
         <TextView
             android:id="@+id/btnSheetDebugGuardianPreview"
