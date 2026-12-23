@@ -54,7 +54,7 @@
 </head>
 <body>
   <div class="card">
-    <span class="badge">No Tracking &bull; No Ads Profiling &bull; Local by Default</span>
+    <span class="badge">Screen Content Stays on Your Device</span>
     <h1>Privacy Policy for Clawse: Kitty Screen Curtain</h1>
     <p><strong>Effective Date:</strong> December 23, 2026</p>
     <p><strong>Application:</strong> Clawse (com.clawse.app)</p>
@@ -62,7 +62,7 @@
     <p><strong>Clawse: Kitty Screen Curtain</strong> (&quot;Clawse&quot;, &quot;we&quot;, &quot;our&quot;) is a digital wellbeing and mindful screen-time companion designed to help you claw back your focus from compulsive short-form doomscrolling. We respect your right to privacy above all else.</p>
 
     <div class="alert">
-      <strong>Core Privacy Guarantee:</strong> Clawse never collects your messages, keystrokes, contacts or browsing history, and never sells your data. Everything Clawse does to limit doomscrolling happens locally on your device. What leaves your phone is your sign-in account (Section 5), and, only if you choose to link two phones for the optional Guardian Alerts feature, your daily totals and protection alerts (Section 4).
+      <strong>Core Privacy Guarantee:</strong> Clawse never collects your messages, keystrokes, contacts or browsing history, and never sells your data. Everything Clawse does to limit doomscrolling happens locally on your device. What leaves your phone is your sign-in account (Section 5), the data Google AdMob collects to show ads in the free version (Section 3), and, only if you choose to link two phones for the optional Guardian Alerts feature, your daily totals and protection alerts (Section 4).
     </div>
 
     <h2>1. Accessibility Service API Declaration (Google Play Policy Compliance)</h2>
@@ -90,8 +90,10 @@
       <li><strong>Foreground Service (<code>FOREGROUND_SERVICE_SPECIAL_USE</code>):</strong> Maintains reliable overlay rendering and local counter synchronization while actively guarding monitored apps.</li>
     </ul>
 
-    <h2>3. In-App Purchases &amp; Billing</h2>
+    <h2>3. In-App Purchases, Billing &amp; Ads</h2>
     <p>Optional cosmetic kitty breeds (Tabby, Saturn, Rolex) and Guardian Mode features are processed securely through the official <strong>Google Play In-App Billing API</strong>. We do not process, store, or receive your credit card numbers, billing addresses, or payment credentials. All transactions are governed by Google Play&#39;s Terms of Service and Privacy Policy.</p>
+
+    <p>The free version of Clawse shows banner ads inside the app through <strong>Google AdMob</strong>, operated by Google LLC. To show and measure ads and prevent fraud, AdMob collects your IP address (which can indicate your approximate location), device identifiers such as the Android advertising ID, how you interact with ads and the app, and diagnostic information. Google may use this data to personalise ads. Clawse does not give AdMob your screen content, browser addresses, reel counts or Guardian data. You can reset or delete your advertising ID in Android settings under <strong>Privacy &rarr; Ads</strong>, and ads are not shown to premium users. Read how Google uses this data at <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">policies.google.com/technologies/partner-sites</a>.</p>
 
     <h2>4. Optional Guardian Alerts (Google Firebase)</h2>
     <p>Guardian Alerts let a parent or accountability partner receive a notification on their own phone when someone tries to remove Clawse from a linked phone, or when that phone stops checking in. This feature is <strong>off by default</strong> and is only used if both phones are linked with a pairing code. It uses Google Firebase (Authentication, Cloud Firestore and Cloud Messaging), operated by Google LLC, and a small Cloudflare Workers relay, operated by Cloudflare, Inc., that delivers the notifications. The relay does not store alert data.</p>
@@ -118,7 +120,7 @@
     <p>Clawse does not knowingly collect personal information from children under 13. When a parent links a child&#39;s phone for Guardian Alerts, only the limited, non-identifying data listed in Section 4 is processed, solely to notify the parent. All other controls and PIN locks operate locally on the device.</p>
 
     <h2>8. Security &amp; Compliance</h2>
-    <p>Everything except Guardian Alerts and optional Google sign-in stays on your device and is never transmitted. Guardian Alert data is protected by Firebase security rules so that only the two linked phones can access their own link, and it is encrypted in transit.</p>
+    <p>Everything except your sign-in account, AdMob ad data, Google Play purchases and Guardian Alerts stays on your device and is never transmitted. Guardian Alert data is protected by Firebase security rules so that only the two linked phones can access their own link, and it is encrypted in transit.</p>
 
     <h2>9. Contact Us</h2>
     <p>If you have any questions, concerns, or feedback regarding this Privacy Policy or Clawse, please contact us or open an issue on our GitHub repository:</p>
