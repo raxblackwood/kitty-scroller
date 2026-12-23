@@ -122,6 +122,12 @@ class KittyAccessibilityService : AccessibilityService() {
         /** Apps whose curtain follows a live on-screen check instead of covering the whole app. */
         private val SURFACE_CHECKED_APPS = setOf(ScrollDataManager.PKG_BROWSERS, ScrollDataManager.PKG_REDDIT, ScrollDataManager.PKG_X)
         private const val PAGER_SETTLE_MS = 400L
+
+        /** What identifies the Short on screen. A generic label ("Video Progress") is the same on every Short. */
+        internal fun pickShortSignature(descriptions: List<String>): String? =
+            listOf("Go to channel", "Subscribe to", "Remix this Short", "like this video", "Dislike this video")
+                .firstNotNullOfOrNull { query -> descriptions.firstOrNull { it.contains(query, ignoreCase = true) } }
+
         /** Play timers, view and like counts ("-2:58", "2.9K", "1,204"): they change while a page plays. */
         private val VOLATILE_TEXT = Regex("""^[-+]?[\d\s:.,KMBkmb]+$""")
 
@@ -482,12 +488,6 @@ class KittyAccessibilityService : AccessibilityService() {
                     (event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED &&
                         (!event.text.isNullOrEmpty() || !event.contentDescription.isNullOrBlank()))) {
                     checkInstagramRefreshAnnouncement(event)
-                }
-            }
-            if (eventPkg == ScrollDataManager.PKG_YOUTUBE && dataManager.isAutoSkipAdsEnabled) {
-                if (event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED ||
-                    event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-                    checkAndSkipYouTubeAd(event)
                 }
             }
 
@@ -1508,23 +1508,16 @@ class KittyAccessibilityService : AccessibilityService() {
             }
             if (!hasReel) return null
 
-            // Search the whole window directly for the channel/subscribe node by its known text,
-            // rather than walking a specific container: the Shorts pager keeps several
-            // reel_player_page_container nodes mounted at once (prev/current/next) for smooth
-            // swiping, and the channel node for the on-screen Short is not reliably reachable from
-            // whichever one happens to be marked isVisibleToUser. A generic content-description
-            // fallback (e.g. "Video Progress") is identical across every Short and must not be used.
-            val queries = arrayOf("Go to channel", "Subscribe to", "Remix this Short", "like this video", "Dislike this video")
-            for (query in queries) {
-                val nodes = root.findAccessibilityNodeInfosByText(query) ?: continue
-                try {
-                    val match = nodes.firstOrNull { it.isVisibleToUser && !it.contentDescription.isNullOrBlank() }
-                        ?: nodes.firstOrNull { !it.contentDescription.isNullOrBlank() }
-                    if (match != null) return match.contentDescription.toString().trim()
-                } finally {
-                    for (n in nodes) n.recycle()
-                }
+            // Walk the tree: YouTube's current overlay nodes are virtual, and
+            // findAccessibilityNodeInfosByText returns nothing for them (seen on device).
+            // Only visible nodes, since the pager keeps the previous and next Shorts mounted.
+            val descriptions = ArrayList<String>()
+            fun walk(node: AccessibilityNodeInfo, depth: Int) {
+                if (node.isVisibleToUser) node.contentDescription?.let { descriptions.add(it.toString().trim()) }
+                if (depth < 40) for (i in 0 until node.childCount) node.getChild(i)?.let { walk(it, depth + 1); it.recycle() }
             }
+            walk(root, 0)
+            return pickShortSignature(descriptions)
         } catch (_: Exception) {}
         return null
     }
@@ -3587,8 +3580,12 @@ class KittyAccessibilityService : AccessibilityService() {
     private fun pauseForPayment() {
         gpayTrayDismissedThisVisit = false
         overlayManager.hideGPayEdgeTray()
+        // Via the app, so turning it back on goes through the disclosure like every other path
         val settings = PendingIntent.getActivity(
-            this, 0, createAccessibilitySettingsIntent(this),
+            this, 0,
+            Intent(this, com.antiscroller.kitty.MainActivity::class.java)
+                .setAction(com.antiscroller.kitty.MainActivity.ACTION_ENABLE_ACCESSIBILITY)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         getSystemService(NotificationManager::class.java)?.cancel(NOTIF_PAY_OFFER)
@@ -4164,36 +4161,6 @@ class KittyAccessibilityService : AccessibilityService() {
             try { queue.removeFirst().recycle() } catch (_: Exception) {}
         }
         return null
-    }
-
-    private fun checkAndSkipYouTubeAd(event: AccessibilityEvent) {
-        try {
-            val src = event.source ?: return
-            val skipNodes = src.findAccessibilityNodeInfosByText("Skip")
-            if (!skipNodes.isNullOrEmpty()) {
-                for (node in skipNodes) {
-                    val text = (node.text?.toString() ?: node.contentDescription?.toString() ?: "").lowercase(Locale.US)
-                    if (text.contains("skip ad") || text.contains("skip ads") || text == "skip") {
-                        if (node.isClickable) {
-                            node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                            Log.i(TAG, "Auto-clicked YouTube Skip Ad button")
-                            break
-                        } else {
-                            node.parent?.let { parent ->
-                                if (parent.isClickable) {
-                                    parent.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                                    Log.i(TAG, "Auto-clicked YouTube Skip Ad parent button")
-                                }
-                                parent.recycle()
-                            }
-                        }
-                    }
-                    node.recycle()
-                }
-            } else {
-                src.recycle()
-            }
-        } catch (_: Exception) {}
     }
 
     override fun onDestroy() {

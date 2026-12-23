@@ -132,7 +132,6 @@ class ScrollDataManager(private val context: Context) {
         private const val KEY_HIDE_REELS_BUTTON = "hide_reels_button_enabled"
         private const val KEY_PENDING_DISABLE_HIDE_REELS = "pending_disable_hide_reels"
         private const val KEY_PENDING_DISABLE_HIDE_REELS_AT = "pending_disable_hide_reels_at"
-        private const val KEY_AUTO_SKIP_ADS = "auto_skip_ads_enabled"
         private const val KEY_GUARDIAN_HOLIDAY_PASS = "guardian_holiday_pass_active"
         private const val KEY_JSON_HOLIDAY_PASS = "_holidayPass"
         private const val KEY_JSON_GUARDIAN_PIN_HASH = "_guardianPinHash"
@@ -549,10 +548,6 @@ class ScrollDataManager(private val context: Context) {
         val rule = getAppRule(canonical)
         return isHideReelsButtonEnabled || rule.hideReelsButton
     }
-
-    var isAutoSkipAdsEnabled: Boolean
-        get() = prefs.getBoolean(KEY_AUTO_SKIP_ADS, true)
-        set(value) = prefs.edit().putBoolean(KEY_AUTO_SKIP_ADS, value).apply()
 
     var isInstagramMonitored: Boolean
         get() = prefs.getBoolean(KEY_TARGET_INSTA, true)
@@ -1244,8 +1239,7 @@ class ScrollDataManager(private val context: Context) {
         val startMinute: Int = 0,
         val endHour: Int = 22,
         val endMinute: Int = 0,
-        val hideReelsButton: Boolean = false,
-        val autoSkipAds: Boolean = true
+        val hideReelsButton: Boolean = false
     ) {
         companion object {
             const val MODE_REELS = "reels"
@@ -1376,7 +1370,6 @@ class ScrollDataManager(private val context: Context) {
                 put("endHour", rule.endHour)
                 put("endMinute", rule.endMinute)
                 put("hideReelsButton", rule.hideReelsButton)
-                put("autoSkipAds", rule.autoSkipAds)
             }
             obj.put(pkg, rObj)
         }
@@ -1402,8 +1395,7 @@ class ScrollDataManager(private val context: Context) {
                         startMinute = pObj.optInt("startMinute", 0),
                         endHour = pObj.optInt("endHour", 22),
                         endMinute = pObj.optInt("endMinute", 0),
-                        hideReelsButton = pObj.optBoolean("hideReelsButton", false),
-                        autoSkipAds = pObj.optBoolean("autoSkipAds", true)
+                        hideReelsButton = pObj.optBoolean("hideReelsButton", false)
                     )
                 }
             }

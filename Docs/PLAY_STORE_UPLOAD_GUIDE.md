@@ -143,15 +143,31 @@ Google Play requires a dedicated declaration form for the `AccessibilityService`
   Select: `Screen monitoring / Digital wellbeing / Behavioral intervention`.
 - **Declaration Text**:
   ```text
-  Clawse is a digital wellbeing and screen-time management application designed to curb compulsive doomscrolling on short-form video platforms (Instagram Reels and YouTube Shorts).
+  Clawse is a digital wellbeing app that limits compulsive short-video scrolling.
 
-  The AccessibilityService API is required strictly for:
-  1. Observing scroll gestures within Instagram Reels and YouTube Shorts to calculate cumulative scroll distance.
-  2. Rendering the non-interactive screen curtain overlay progressively from the top hem.
-  3. Detecting tampering or impulsive uninstallation attempts while inside device settings to notify guardians or prompt mindful breathing friction.
+  It uses the AccessibilityService API to:
+  1. Count scrolls on Reels, Shorts and other short videos in Instagram, YouTube, Snapchat, Facebook, TikTok, Reddit, X and web browsers (reading on-screen content and the browser address bar).
+  2. Lower a curtain over the video once the user's daily limit is reached (using a momentary screenshot only to match its colour).
+  3. Apply app and game time limits and schedules set by the user or their guardian.
+  4. After setup, interrupt attempts to uninstall or force-stop the app from Settings or the app store with a 60-second cooldown, or the Guardian PIN when one is set.
+  5. Recognise Google Pay's "payments blocked" message and offer to pause the service so the user can pay.
 
-  Clawse does NOT read keystrokes, personal messages, account credentials, or user inputs.
-  Clawse does not transmit any user interaction data off the device.
+  A prominent in-app disclosure with Agree and No thanks buttons is shown before the user is sent to Accessibility settings.
+  Screen content and browser addresses are processed on the device and are not uploaded.
+  If the user links a Guardian, the reel count, daily limit, device name, last activity time and protection alerts are sent to the Guardian.
+  ```
+- **App access (reviewer login)**:
+  Reviewer email: `clawse.review@example.com` (the password is kept outside this repository).
+  Give a dedicated email and password account (not a Google account), created in Firebase project `drive-project-469709`, in both this form and App content > App access.
+  Test it on a Play-installed build before submitting.
+  Never commit the password to this repository.
+- **Reviewer steps**:
+  ```text
+  1. Open Clawse, tap Sign In and use the email and password above.
+  2. Skip or finish the introduction, set the daily reel limit to 5 and finish setup.
+  3. In the Permissions panel, tap Accessibility, read the disclosure and tap Agree.
+  4. Turn on Clawse in Android Accessibility settings, then allow "Display over other apps" from the same panel.
+  5. Scroll YouTube Shorts past 5 videos until the curtain drops. No purchase is needed (close the upgrade sheet if it appears).
   ```
 - **Review Video URL**:
   Record a 30 to 60-second video showing:
@@ -169,9 +185,10 @@ Google Play requires a dedicated declaration form for the `AccessibilityService`
 
 ### C. Data Safety Questionnaire
 Complete the Data Safety form with these responses:
-- **Does your app collect or share any user data?** -> Select **No**.
-- All calculations occur locally in device memory.
-- No network requests are made, except user-configured optional outgoing webhook alerts to the guardian's selected endpoint.
+- **Does your app collect or share any user data?** -> Select **Yes**.
+- Declare the sign-in data (name, email, user ID), the Guardian data (reel counts, device name, alerts) and purchase history.
+- For Google AdMob, declare approximate location, app interactions, diagnostics and device or other IDs as collected and shared, for advertising, analytics and fraud prevention.
+- Data is encrypted in transit, and users can delete their account in the app.
 
 ### D. Target Audience and Content Rating
 - **Target Age**: 13 and older (or All Ages if accompanied by parental consent).

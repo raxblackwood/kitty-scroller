@@ -1838,3 +1838,17 @@ esults, pane_fragment_container) fell through to isYouTubeShortsActive() instead
   - Bumped `app/build.gradle.kts` to `versionCode = 99` (`versionName = "1.0.99"`).
   - Ran `.\gradlew.bat testDebugUnitTest bundleRelease` (`BUILD SUCCESSFUL`).
   - Built signed `dist/Clawse-v1.0.99-release.aab` including Play In-App Updates, Guardian PIN sync fixes, the `Change PIN` button, games-blocking fixes (`CATEGORY_LAUNCHER` query + game overlay ignores), and the Recents-return bypass fix.
+
+- Play rejection fix for Submission 39 (2026-12-23, v1.0.100):
+  - Rejected for Accessibility prominent disclosure and missing reviewer credentials.
+  - `openAccessibilitySettings()` now shows a non-cancelable Agree / No thanks disclosure first; the GPay "Turn back on" notification routes through it too.
+  - Corrected "nothing leaves the phone" claims (strings, onboarding, `privacy.html`, upload guide declaration and Data Safety).
+  - Built `dist/Clawse-v1.0.100-release.aab`; 74 unit tests pass. Dialog verified on the Nothing phone (tile, Fix Now, notification action, Agree, No thanks, Back, outside tap).
+  - Disclosure reworded as short, gentle bullet points.
+  - Fixed YouTube Shorts never being counted: `findAccessibilityNodeInfosByText` returns nothing on YouTube's current Shorts screen, so the signature is now read by walking the node tree (`pickShortSignature`, unit tested). Three new Shorts counted on the phone; the AAB was rebuilt with it.
+  - `privacy.html` published (commit `50a9006`). The rest of v1.0.100 is not committed.
+  - Owner created the reviewer account and recorded the declaration video (public Drive link).
+  - Known limit: two different Shorts from the same channel in one session count once.
+  - Open: Play Console declarations, reviewer login check, AAB upload.
+  - Removed automatic tapping of YouTube "Skip ad" (undisclosed, on by default, against Play ad-interference rules). Do not bring it back.
+  - Privacy policy now discloses AdMob banner ads. 76 unit tests pass; the AAB was rebuilt afterwards but not run on a phone.

@@ -102,7 +102,12 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
 
     private val handler = Handler(Looper.getMainLooper())
     private var initialSetupDialog: AlertDialog? = null
+    companion object {
+        const val ACTION_ENABLE_ACCESSIBILITY = "com.antiscroller.kitty.ENABLE_ACCESSIBILITY"
+    }
+
     private var onboardingDialog: AlertDialog? = null
+    private var accessibilityDisclosure: android.app.Dialog? = null
     private var appOpsListener: AppOpsManager.OnOpChangedListener? = null
     private var activeBlurCount = 0
     private var pairingListener: ListenerRegistration? = null
@@ -342,6 +347,14 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
             childConfigRegistration = GuardianLinkManager.listenToChildLink(this)
         }
 
+        if (intent.action == ACTION_ENABLE_ACCESSIBILITY) {
+            intent.action = null
+            if (!isAccessibilityGranted()) {
+                openAccessibilitySettings()
+                return
+            }
+        }
+
         if (!dataManager.isOnboardingCompleted) {
             showOnboardingCarousel()
         } else if (!dataManager.isInitialSetupDone) {
@@ -426,6 +439,8 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
         initialSetupDialog = null
         onboardingDialog?.dismiss()
         onboardingDialog = null
+        accessibilityDisclosure?.dismiss()
+        accessibilityDisclosure = null
         billingManager.endConnection()
         if (::appUpdateManager.isInitialized) {
             appUpdateManager.unregisterListener(installStateListener)
@@ -585,7 +600,22 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
         }
     }
 
+    /** Play policy: nothing may open Accessibility settings to enable us without an explicit Agree here first. */
     override fun openAccessibilitySettings() {
+        if (accessibilityDisclosure?.isShowing == true) return
+        val dialog = themedDialog()
+            .setTitle(R.string.accessibility_disclosure_title)
+            .setMessage(R.string.accessibility_disclosure_message)
+            .setPositiveButton(R.string.accessibility_disclosure_agree) { _, _ -> launchAccessibilitySettings() }
+            .setNegativeButton(R.string.accessibility_disclosure_decline, null)
+            .setCancelable(false) // Back or an outside tap must never read as an answer
+            .create()
+        applyGlassBlur(dialog, transparentWindow = false)
+        accessibilityDisclosure = dialog
+        dialog.show()
+    }
+
+    private fun launchAccessibilitySettings() {
         startActivity(KittyAccessibilityService.createAccessibilitySettingsIntent(this))
         Toast.makeText(this, "Tap 'Clawse' under Downloaded / Installed apps and turn it ON", Toast.LENGTH_LONG).show()
     }
@@ -596,7 +626,7 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
             handler.postDelayed({ pearl.refreshPermissionsUi() }, 250)
             handler.postDelayed({ pearl.refreshPermissionsUi() }, 700)
         } else {
-            openAccessibilitySettings()
+            launchAccessibilitySettings() // turning it off needs no consent
         }
     }
 
@@ -1549,7 +1579,7 @@ class MainActivity : AppCompatActivity(), PearlHostCallbacks {
             OnboardingSlide(R.mipmap.ic_kitty_launcher, "Meet Clawse", "A mindful focus companion that quietly watches over your scrolling so you enjoy Reels and Shorts without losing hours."),
             OnboardingSlide(R.drawable.kitty_ginger_loaf, "The Kitty Curtain", "As you scroll Reels and Shorts, an animated kitten slowly lowers a curtain. When your daily budget is reached, doomscrolling is paused."),
             OnboardingSlide(R.drawable.kitty_salmon_loaf, "Security & Anti-Tamper", "Protect your limits with an optional PIN, 60-second cooldown friction, and device admin shields."),
-            OnboardingSlide(R.mipmap.ic_kitty_launcher, "Private & Secure", "Clawse runs with strict privacy: your scrolling activity stays on your device with zero tracking or data selling.")
+            OnboardingSlide(R.mipmap.ic_kitty_launcher, "Private & Secure", "Clawse runs with strict privacy: what it reads is processed on your device, only an optional Guardian gets your counts and alerts, and your data is never sold.")
         )
         val layoutRes = themedLayout(this, R.layout.dialog_onboarding_light, R.layout.dialog_onboarding)
         val dialogView = layoutInflater.inflate(layoutRes, null)

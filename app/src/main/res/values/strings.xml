@@ -1,6 +1,10 @@
 <resources>
     <string name="app_name">Clawse</string>
-    <string name="accessibility_service_description">Detects short-form video scrolling (Instagram Reels, YouTube Shorts, Snapchat, Facebook, TikTok, Reddit and X videos, and Shorts or Reels opened in a browser, recognised from the address bar on-device) to lower the Kitty Curtain, and helps prevent impulsive uninstallation. Nothing it reads leaves the phone.</string>
+    <string name="accessibility_service_description">Helps you scroll less: counts short videos in apps and browsers, lowers the Kitty Curtain, keeps your app and game limits, helps payments go through and supports your promise not to remove Clawse on impulse. What\'s on your screen is checked on your phone and never leaves it. A Guardian you link receives your reel count and protection alerts.</string>
+    <string name="accessibility_disclosure_title">Your screen stays private</string>
+    <string name="accessibility_disclosure_message">Clawse uses Android\'s AccessibilityService API to help you scroll less. What\'s on your screen is checked right on your phone and <b>never leaves it</b>.\n\n<b>How it helps you</b>\n<li>Counts short videos from scrolls and screen content in video apps, and your browser\'s address bar\n</li><li>Keeps your limits by noticing which app or game is open\n</li><li>Matches the curtain colour with a momentary screenshot that is never saved\n</li><li>Helps you keep your promise: it reads Settings and uninstall screens, and may press Back or Home if Clawse is being removed\n</li><li>Helps payments go through: if Google Pay shows a safety block, Clawse offers to pause\n</li>\n<b>Your data stays yours</b>\n<li>Screen content is never uploaded or sold\n</li><li>Only if you link a Guardian, they receive your reel count, limit, device name, last activity and protection alerts, through our servers or your alert address</li></string>
+    <string name="accessibility_disclosure_agree">Agree</string>
+    <string name="accessibility_disclosure_decline">No thanks</string>
     <string name="widget_label">Clawse cat</string>
     <string name="widget_description">Today\'s reels, your cat and your clean-day streak.</string>
     <string name="device_admin_label">Clawse Protection</string>
@@ -8,7 +12,7 @@
     <string name="admin_warning_disable">Are you sure? Removing protection will reset your focus streak and make doomscrolling tempting again!</string>
 
     <string name="perm_accessibility_title">Accessibility Service</string>
-    <string name="perm_accessibility_desc">Detects scroll distance in Instagram Reels &amp; YouTube Shorts.</string>
+    <string name="perm_accessibility_desc">Counts short videos and applies your app and game limits.</string>
     
     <string name="perm_overlay_title">Display Over Other Apps</string>
     <string name="perm_overlay_desc">Allows the cute Kitty Curtain to slide down from the top.</string>

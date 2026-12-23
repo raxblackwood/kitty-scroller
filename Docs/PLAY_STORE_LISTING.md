@@ -33,10 +33,13 @@ ClawBack: Kitty Screen Curtain is the gentle, playful, yet firmly effective digi
 • 100% Private & Offline: ClawBack runs completely on your device. Zero internet requests, zero tracking, zero data collection.
 
 🔒 ACCESSIBILITY SERVICE API DISCLOSURE
-ClawBack requires Android's AccessibilityService API solely for its core functionality:
-• To detect when Instagram or YouTube is open in the foreground.
-• To calculate vertical scroll displacement within short-form video feeds (Reels & Shorts).
-The AccessibilityService is NOT used to read personal messages, comments, keystrokes, passwords, or device content. All processing occurs strictly on your device in real-time, and no data is ever transmitted or stored remotely.
+Clawse uses Android's AccessibilityService API to:
+• Count short videos from scrolls and screen content in video apps, and the browser address bar.
+• Apply your app and game limits by noticing which app is open.
+• Match the curtain colour with a momentary screenshot that is never saved.
+• Read Settings and uninstall screens, and press Back or Home, if Clawse is being removed.
+• Offer to pause if Google Pay shows a safety block.
+Screen content is checked on your phone and never uploaded. If you link a Guardian, they receive your reel count, limit, device name, last activity and protection alerts.
 
 Claw back your focus and time today with ClawBack: Kitty Screen Curtain! 🐾
 ```
@@ -57,31 +60,9 @@ Claw back your focus and time today with ClawBack: Kitty Screen Curtain! 🐾
 
 ---
 
-## 3. Accessibility Service Declaration Form (CRITICAL)
+## 3. Accessibility Service Declaration Form
 
-Google strictly requires answers for apps using `AccessibilityService`. Copy & paste the following answers into the Google Play Console Accessibility Declaration form:
-
-#### Question: Which core features of your app require the AccessibilityService API?
-> **Answer:**  
-> "ClawBack is a digital wellbeing and screen-time management application designed to curb compulsive doomscrolling on short-form video platforms (Instagram Reels and YouTube Shorts). The AccessibilityService API is required to observe vertical scroll gestures and compute scroll distance on-screen in real time so the app can visually lower a screen-curtain overlay proportionately to the user's configured limits."
-
-#### Question: Why is an alternative API not sufficient?
-> **Answer:**  
-> "Android does not provide public platform APIs or UsageStats callbacks that report granular scroll depth or individual video transitions inside third-party apps. AccessibilityService is the only supported Android framework API capable of observing accessibility scroll events to calculate screen-height scroll displacement."
-
-#### Question: Does the app collect, share, or store sensitive user data using AccessibilityService?
-> **Select:** `No, the app does not collect or store any personal data.`
-
-#### Question: Instructions for App Reviewers / Google Play Review Team:
-```text
-Instructions for testing ClawBack: Kitty Screen Curtain:
-1. Open ClawBack.
-2. Grant "Display Over Other Apps" permission and enable the "ClawBack" service in Accessibility Settings when prompted.
-3. Set the daily Reel limit slider to a low number (e.g. 5 reels) for quick verification.
-4. Open Instagram or YouTube and scroll through Reels/Shorts.
-5. Notice the Kitty Curtain smoothly descend from the top of the display proportionally with each reel scrolled (comments and YouTube long videos are excluded).
-6. Optional Guardian Lock test: Set a 4-digit PIN in Settings to see security locking in action.
-```
+Use the text in `PLAY_STORE_UPLOAD_GUIDE.md`, section 6.
 
 ---
 
