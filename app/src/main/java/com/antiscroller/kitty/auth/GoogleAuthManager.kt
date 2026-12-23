@@ -5,10 +5,10 @@ import android.content.Context
 import android.os.Bundle
 import android.util.Patterns
 import com.antiscroller.kitty.data.ScrollDataManager
+import com.antiscroller.kitty.guardian.GuardianLinkManager
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.SetOptions
 import androidx.core.content.ContextCompat
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
@@ -273,6 +273,11 @@ object GoogleAuthManager {
             onResult(false, "Not signed in")
             return
         }
+        // The guardian's PIN protects unlinking, so deleting the account must not be a way around it.
+        if (ScrollDataManager.getInstance(activity).guardianLinkCode.isNotEmpty()) {
+            onResult(false, "This phone is linked to a guardian. Unlink it in Guardian first, then delete your account.")
+            return
+        }
         val signInAgain = "For security, sign out and sign in again, then tap Delete account."
         fun fail(e: Exception) = onResult(
             false,
@@ -289,29 +294,33 @@ object GoogleAuthManager {
                 onResult(false, signInAgain)
                 return@addOnSuccessListener
             }
-            db.batch()
-                .delete(db.collection("users").document(user.uid))
-                .set(
-                    record,
-                    mapOf(
-                        "createdAt" to Timestamp(Date(user.metadata?.creationTimestamp ?: 0L)),
-                        "deletedAt" to FieldValue.serverTimestamp()
-                    )
-                )
-                .commit()
-                .addOnFailureListener(::fail)
-                .addOnSuccessListener {
-                    user.delete()
-                        .addOnSuccessListener {
-                            signOut(activity) { onResult(true, "Account deleted") }
-                        }
-                        .addOnFailureListener { e ->
-                            // The account still exists: put its data back.
-                            syncEntitlementsToAccount(activity)
-                            record.delete()
-                            fail(e)
-                        }
+            GuardianLinkManager.deleteGuardianLinks(activity) { linksDeleted ->
+                if (!linksDeleted) {
+                    onResult(false, "Couldn't remove your Guardian links. Check your connection and try again.")
+                    return@deleteGuardianLinks
                 }
+                db.batch()
+                    .delete(db.collection("users").document(user.uid))
+                    .set(
+                        record,
+                        mapOf(
+                            "createdAt" to Timestamp(Date(user.metadata?.creationTimestamp ?: 0L)),
+                            "deletedAt" to FieldValue.serverTimestamp()
+                        )
+                    )
+                    .commit()
+                    .addOnFailureListener(::fail)
+                    .addOnSuccessListener {
+                        user.delete()
+                            .addOnSuccessListener {
+                                signOut(activity) { onResult(true, "Account deleted") }
+                            }
+                            .addOnFailureListener { e ->
+                                record.delete() // the account still exists
+                                fail(e)
+                            }
+                    }
+            }
         }
     }
 
@@ -347,17 +356,15 @@ object GoogleAuthManager {
     }
 
     /**
-     * Loads premium entitlements stored on the signed-in Firebase user's document (`users/{uid}`).
-     * If this device already has local Play Billing / promo entitlements not yet on the account,
-     * pushes the union back to Firestore so switching devices or sign-in methods preserves premium.
+     * Loads premium granted to this account (`users/{uid}`). Only the owner can write it, in the Firebase
+     * console: a client could forge it. Purchases come from Google Play, promo keys are per device.
      */
     fun loadEntitlementsFromAccount(context: Context, onSynced: (() -> Unit)? = null) {
         val user = currentSignedInUser() ?: run {
             onSynced?.invoke()
             return
         }
-        val appContext = context.applicationContext
-        val dm = ScrollDataManager.getInstance(appContext)
+        val dm = ScrollDataManager.getInstance(context.applicationContext)
         FirebaseFirestore.getInstance()
             .collection("users")
             .document(user.uid)
@@ -367,40 +374,11 @@ object GoogleAuthManager {
                 val remoteParental = snap.getBoolean("isParentalSubscribed") == true
                 val remoteUnlimited = snap.getBoolean("isParentalUnlimited") == true
                 dm.setAccountEntitlements(remoteCosmetic, remoteParental, remoteUnlimited)
-
-                val localCosmetic = dm.isCosmeticPackUnlocked
-                val localParental = dm.hasPaidParentalSubscription
-                val localUnlimited = dm.hasPaidParentalUnlimited
-                if (!snap.exists() ||
-                    (localCosmetic && !remoteCosmetic) ||
-                    (localParental && !remoteParental) ||
-                    (localUnlimited && !remoteUnlimited)
-                ) {
-                    syncEntitlementsToAccount(appContext)
-                }
                 onSynced?.invoke()
             }
             .addOnFailureListener {
                 onSynced?.invoke()
             }
-    }
-
-    /** Persists the current premium entitlements onto the signed-in user's Firestore document. */
-    fun syncEntitlementsToAccount(context: Context) {
-        val user = currentSignedInUser() ?: return
-        val dm = ScrollDataManager.getInstance(context.applicationContext)
-        val data = hashMapOf<String, Any>(
-            "isCosmeticPackUnlocked" to dm.isCosmeticPackUnlocked,
-            "isParentalSubscribed" to dm.hasPaidParentalSubscription,
-            "isParentalUnlimited" to dm.hasPaidParentalUnlimited,
-            "authProvider" to if (isGoogleProvider(user)) "google" else "email",
-            "updatedAt" to FieldValue.serverTimestamp()
-        )
-        user.email?.takeIf { it.isNotBlank() }?.let { data["email"] = it }
-        FirebaseFirestore.getInstance()
-            .collection("users")
-            .document(user.uid)
-            .set(data, SetOptions.merge())
     }
 
     private fun signInWithCredential(

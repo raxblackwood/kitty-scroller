@@ -2460,7 +2460,7 @@ class PearlMainController(
         btnDelete.setOnClickListener {
             activity.themedDialog()
                 .setTitle("Delete account?")
-                .setMessage("This permanently deletes your Clawse sign-in, name, email and saved premium status. We keep only an account ID with the dates it was created and deleted. Your limits and settings stay on this phone.")
+                .setMessage("This permanently deletes your Clawse sign-in, name and email, and unlinks any phones you guard. Google Play subscriptions are not cancelled. We keep only an account ID with the dates it was created and deleted. Your limits and settings stay on this phone.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Delete") { _, _ ->
                     setBusy(true)

@@ -1856,4 +1856,7 @@ esults, pane_fragment_container) fell through to isYouTubeShortsActive() instead
   - Sign out now asks for confirmation.
   - Delete account removes `users/{uid}` and writes `deletedAccounts/{uid}` with only the created and deleted dates (no name or email); it is rolled back if the account deletion fails.
   - Firestore rules deployed to `drive-project-469709`. The live rules had been missing the `users` section, so premium status had never been saved to accounts before.
-  - Open: a linked phone's `links/{code}` document is not removed when its account is deleted, and the client can write its own premium flags in `users/{uid}`.
+  - Delete account also deletes the links of phones this one guards; a guarded phone must unlink first, so deletion cannot bypass the guardian PIN.
+  - A guarded phone can now unlink when its link is already gone (it used to fail forever because the guardian could not be told).
+  - `users/{uid}` is read-only for clients: `syncEntitlementsToAccount` is removed. Premium comes from Google Play, device promo keys, or an owner grant made in the Firebase console. The matching rules are live.
+  - Consequence: a purchase does not follow the Clawse account to a phone with a different Google Play account. That would need server-side purchase verification.

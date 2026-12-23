@@ -128,6 +128,11 @@ test("a user can delete only its own account data, leaving a dates-only record",
     { createdAt: Timestamp.now(), deletedAt: serverTimestamp(), ...extra });
   const seed = () => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), "users", "u"), { email: "u@x.test" }));
   await seed();
+  // Nobody can make an account premium, not even its owner.
+  await assertFails(updateDoc(doc(db("u"), "users", "u"), { isParentalSubscribed: true }));
+  await assertFails(setDoc(doc(db("new"), "users", "new"), { isCosmeticPackUnlocked: true }));
+  await assertSucceeds(getDoc(doc(db("u"), "users", "u")));
+  await assertFails(getDoc(doc(db("x"), "users", "u")));
   await assertFails(deleteDoc(doc(db("x"), "users", "u")));
   await assertSucceeds(deleteDoc(doc(db("u"), "users", "u")));
   await assertSucceeds(record("u", "u"));
@@ -137,4 +142,10 @@ test("a user can delete only its own account data, leaving a dates-only record",
   await assertFails(getDoc(doc(db("u"), "deletedAccounts", "u")));
   await assertFails(deleteDoc(doc(db("x"), "deletedAccounts", "u")));
   await assertSucceeds(deleteDoc(doc(db("u"), "deletedAccounts", "u")));
+});
+
+test("a deleted link reads as missing instead of denied", async () => {
+  const snap = await assertSucceeds(getDoc(doc(db("c"), "links", CODE)));
+  if (snap.exists()) throw new Error("expected no link");
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), "links", CODE)));
 });

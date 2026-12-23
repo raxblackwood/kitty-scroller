@@ -17,6 +17,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.messaging.FirebaseMessaging
 import org.json.JSONObject
@@ -299,11 +300,15 @@ object GuardianLinkManager {
         executor.execute {
             val ok = try {
                 ensureSignedIn()
-                // The child side tells the guardian first; if that can't be delivered, the link stays.
-                if (dataManager.guardianLinkCode == code) {
-                    check(GuardianAlertManager.dispatchBlocking(context, GuardianAlertManager.EVENT_CHILD_UNLINKED, "")) { "Guardian not reached" }
+                val link = db.collection(COLLECTION_LINKS).document(code)
+                // Already gone when the guardian unlinked or deleted their account: only this phone is left to clean up.
+                if (await(link.get(Source.SERVER)).exists()) {
+                    // The child side tells the guardian first; if that can't be delivered, the link stays.
+                    if (dataManager.guardianLinkCode == code) {
+                        check(GuardianAlertManager.dispatchBlocking(context, GuardianAlertManager.EVENT_CHILD_UNLINKED, "")) { "Guardian not reached" }
+                    }
+                    await(link.delete())
                 }
-                await(db.collection(COLLECTION_LINKS).document(code).delete())
                 true
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to unlink $code: ${e.message}", e)
@@ -318,6 +323,31 @@ object GuardianLinkManager {
                     dataManager.guardianLinkCode = ""
                     dataManager.isChildModeEnabled = false
                 }
+            }
+            mainHandler.post { callback(ok) }
+        }
+    }
+
+    /** Deletes every link this phone guards, for account deletion. False if any could not be reached. */
+    fun deleteGuardianLinks(context: Context, callback: (Boolean) -> Unit) {
+        val dataManager = ScrollDataManager.getInstance(context.applicationContext)
+        executor.execute {
+            val ok = try {
+                for (code in dataManager.guardianModeLinkCodes) {
+                    try {
+                        await(db.collection(COLLECTION_LINKS).document(code).delete())
+                    } catch (e: java.util.concurrent.ExecutionException) {
+                        // The rules also answer "denied" for a link that is already gone.
+                        val cause = e.cause as? FirebaseFirestoreException
+                        if (cause?.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw e
+                    }
+                    dataManager.guardianModeLinkCodes = dataManager.guardianModeLinkCodes - code
+                }
+                dataManager.clearCachedPairedChild()
+                true
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to delete guardian links: ${e.message}", e)
+                false
             }
             mainHandler.post { callback(ok) }
         }

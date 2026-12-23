@@ -14,7 +14,6 @@ import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
-import com.antiscroller.kitty.auth.GoogleAuthManager
 import com.antiscroller.kitty.data.ScrollDataManager
 
 /**
@@ -316,8 +315,6 @@ class BillingManager(
             Log.i(TAG, "Parental Control Unlimited subscription activated!")
         }
 
-        GoogleAuthManager.syncEntitlementsToAccount(context)
-
         if (!purchase.isAcknowledged) {
             val acknowledgePurchaseParams = AcknowledgePurchaseParams.newBuilder()
                 .setPurchaseToken(purchase.purchaseToken)
@@ -395,7 +392,6 @@ class BillingManager(
                 }
 
                 if (restoredCount > 0) {
-                    GoogleAuthManager.syncEntitlementsToAccount(context)
                     onComplete(true, "Successfully restored $restoredCount purchases!")
                 } else {
                     onComplete(false, "No active purchases found for this Google account.")
@@ -417,9 +413,6 @@ class BillingManager(
                 dataManager.isCosmeticPackUnlocked = purchases.any {
                     it.purchaseState == Purchase.PurchaseState.PURCHASED && it.products.contains(PRODUCT_COSMETIC_PACK)
                 }
-                if (dataManager.isCosmeticPackUnlocked) {
-                    GoogleAuthManager.syncEntitlementsToAccount(context)
-                }
             }
         }
 
@@ -437,9 +430,6 @@ class BillingManager(
                 }
                 dataManager.isParentalUnlimited = hasUnlimited
                 dataManager.isParentalSubscribed = hasMonthly || hasUnlimited
-                if (dataManager.hasPaidParentalSubscription) {
-                    GoogleAuthManager.syncEntitlementsToAccount(context)
-                }
             }
         }
     }

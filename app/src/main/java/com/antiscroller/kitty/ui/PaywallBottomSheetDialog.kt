@@ -11,7 +11,6 @@ import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import com.antiscroller.kitty.R
-import com.antiscroller.kitty.auth.GoogleAuthManager
 import com.antiscroller.kitty.billing.BillingManager
 import com.antiscroller.kitty.data.ScrollDataManager
 import com.antiscroller.kitty.databinding.DialogPaywallBinding
@@ -171,7 +170,6 @@ class PaywallBottomSheetDialog : BottomSheetDialogFragment() {
         view.findViewById<View>(R.id.btnRedeemPromoCancel).setOnClickListener { dialog.dismiss() }
         view.findViewById<View>(R.id.btnRedeemPromoConfirm).setOnClickListener {
             if (dataManager.redeemPromoKey(etKey.text.toString())) {
-                GoogleAuthManager.syncEntitlementsToAccount(requireContext())
                 dialog.dismiss()
                 Toast.makeText(context, "Promo key redeemed. All cats and Guardian alerts are unlocked.", Toast.LENGTH_LONG).show()
                 updateButtonStates()

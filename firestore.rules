@@ -22,8 +22,10 @@ service cloud.firestore {
 
     match /links/{code} {
       // Readable while unclaimed (so the child can check the code), then only by the two linked phones.
+      // A missing link reads as missing, so a phone can tell its guardian is gone and unlink itself.
       allow get: if signedIn() && (
-        resource.data.childUid == null
+        resource == null
+        || resource.data.childUid == null
         || resource.data.guardianUid == request.auth.uid
         || resource.data.childUid == request.auth.uid
       );
@@ -78,20 +80,11 @@ service cloud.firestore {
       );
     }
 
-    // Account-linked premium entitlements (synced on Google or Email sign-in).
+    // Premium granted to an account by the owner, in the Firebase console. Clients can read and delete
+    // their own, never write it, or anyone could make themselves premium.
     match /users/{uid} {
       allow get, delete: if signedIn() && request.auth.uid == uid;
-      allow list: if false;
-      allow create, update: if signedIn()
-        && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly([
-             'isCosmeticPackUnlocked', 'isParentalSubscribed', 'isParentalUnlimited',
-             'email', 'authProvider', 'updatedAt'])
-        && request.resource.data.isCosmeticPackUnlocked is bool
-        && request.resource.data.isParentalSubscribed is bool
-        && request.resource.data.isParentalUnlimited is bool
-        && (!('email' in request.resource.data) || request.resource.data.email is string)
-        && (!('authProvider' in request.resource.data) || request.resource.data.authProvider is string);
+      allow list, create, update: if false;
     }
 
     // Written just before an account is deleted: dates only, no name or email. Read in the Firebase console.
