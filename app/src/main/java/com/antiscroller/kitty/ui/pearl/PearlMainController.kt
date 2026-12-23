@@ -2441,19 +2441,26 @@ class PearlMainController(
         }
 
         btnSignOut.setOnClickListener {
-            setBusy(true)
-            GoogleAuthManager.signOut(activity) {
-                setBusy(false)
-                renderState()
-                syncAuthGate()
-                Toast.makeText(activity, "Signed out", Toast.LENGTH_SHORT).show()
-            }
+            activity.themedDialog()
+                .setTitle("Sign out?")
+                .setMessage("You'll need to sign in again to use Clawse. Your limits and settings stay on this phone.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Sign out") { _, _ ->
+                    setBusy(true)
+                    GoogleAuthManager.signOut(activity) {
+                        setBusy(false)
+                        renderState()
+                        syncAuthGate()
+                        Toast.makeText(activity, "Signed out", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                .show()
         }
 
         btnDelete.setOnClickListener {
             activity.themedDialog()
                 .setTitle("Delete account?")
-                .setMessage("This removes your Clawse sign-in from Firebase. Your local app limits and settings on this phone stay untouched.")
+                .setMessage("This permanently deletes your Clawse sign-in, name, email and saved premium status. We keep only an account ID with the dates it was created and deleted. Your limits and settings stay on this phone.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Delete") { _, _ ->
                     setBusy(true)
@@ -2461,7 +2468,7 @@ class PearlMainController(
                         setBusy(false)
                         renderState()
                         if (success) syncAuthGate()
-                        Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
+                        Toast.makeText(activity, msg, Toast.LENGTH_LONG).show()
                     }
                 }
                 .show()

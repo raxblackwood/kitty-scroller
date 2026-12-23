@@ -80,8 +80,8 @@ service cloud.firestore {
 
     // Account-linked premium entitlements (synced on Google or Email sign-in).
     match /users/{uid} {
-      allow get: if signedIn() && request.auth.uid == uid;
-      allow list, delete: if false;
+      allow get, delete: if signedIn() && request.auth.uid == uid;
+      allow list: if false;
       allow create, update: if signedIn()
         && request.auth.uid == uid
         && request.resource.data.keys().hasOnly([
@@ -92,6 +92,18 @@ service cloud.firestore {
         && request.resource.data.isParentalUnlimited is bool
         && (!('email' in request.resource.data) || request.resource.data.email is string)
         && (!('authProvider' in request.resource.data) || request.resource.data.authProvider is string);
+    }
+
+    // Written just before an account is deleted: dates only, no name or email. Read in the Firebase console.
+    // The owner may delete it because the app rolls it back when the account deletion fails.
+    match /deletedAccounts/{uid} {
+      allow read: if false;
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['createdAt', 'deletedAt'])
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.deletedAt == request.time;
+      allow delete: if signedIn() && request.auth.uid == uid;
     }
   }
 }

@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Bundle
 import android.util.Patterns
 import com.antiscroller.kitty.data.ScrollDataManager
+import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
@@ -33,12 +34,16 @@ import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.UserProfileChangeRequest
+import java.util.Date
 
 /**
  * Handles Sign Up / Sign In via Google (Credential Manager) or Email & Password using Firebase Auth.
  * Preserves existing anonymous Guardian UIDs by linking when possible.
  */
 object GoogleAuthManager {
+
+    /** Firebase refuses to delete an account whose last sign-in is older than this. */
+    private const val RECENT_SIGN_IN_SECONDS = 5 * 60
 
     private val auth: FirebaseAuth get() = FirebaseAuth.getInstance()
 
@@ -252,13 +257,9 @@ object GoogleAuthManager {
             null,
             executor,
             object : CredentialManagerCallback<Void?, ClearCredentialException> {
-                override fun onResult(result: Void?) {
-                    onDone()
-                }
-
-                override fun onError(e: ClearCredentialException) {
-                    onDone()
-                }
+                // The library ignores the executor here and calls back on a binder thread (seen on device).
+                override fun onResult(result: Void?) = activity.runOnUiThread(onDone)
+                override fun onError(e: ClearCredentialException) = activity.runOnUiThread(onDone)
             }
         )
     }
@@ -272,19 +273,46 @@ object GoogleAuthManager {
             onResult(false, "Not signed in")
             return
         }
-        user.delete()
-            .addOnSuccessListener {
-                signOut(activity) {
-                    onResult(true, "Account deleted")
-                }
+        val signInAgain = "For security, sign out and sign in again, then tap Delete account."
+        fun fail(e: Exception) = onResult(
+            false,
+            if (e is FirebaseAuthRecentLoginRequiredException) signInAgain
+            else e.localizedMessage ?: "Could not delete account."
+        )
+
+        val db = FirebaseFirestore.getInstance()
+        val record = db.collection("deletedAccounts").document(user.uid)
+        // The data must go first, while the user can still authenticate. A forced token refresh
+        // stops us here when offline or when Firebase would refuse the deletion as too old a sign-in.
+        user.getIdToken(true).addOnFailureListener(::fail).addOnSuccessListener { token ->
+            if (System.currentTimeMillis() / 1000 - token.authTimestamp > RECENT_SIGN_IN_SECONDS) {
+                onResult(false, signInAgain)
+                return@addOnSuccessListener
             }
-            .addOnFailureListener { e ->
-                if (e is FirebaseAuthRecentLoginRequiredException) {
-                    onResult(false, "For security, sign in again first, then tap Delete account.")
-                } else {
-                    onResult(false, e.localizedMessage ?: "Could not delete account.")
+            db.batch()
+                .delete(db.collection("users").document(user.uid))
+                .set(
+                    record,
+                    mapOf(
+                        "createdAt" to Timestamp(Date(user.metadata?.creationTimestamp ?: 0L)),
+                        "deletedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                .commit()
+                .addOnFailureListener(::fail)
+                .addOnSuccessListener {
+                    user.delete()
+                        .addOnSuccessListener {
+                            signOut(activity) { onResult(true, "Account deleted") }
+                        }
+                        .addOnFailureListener { e ->
+                            // The account still exists: put its data back.
+                            syncEntitlementsToAccount(activity)
+                            record.delete()
+                            fail(e)
+                        }
                 }
-            }
+        }
     }
 
     private fun friendlyEmailError(e: Exception): String = when (e) {

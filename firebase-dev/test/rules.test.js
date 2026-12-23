@@ -122,3 +122,19 @@ test("guardian may set downtimes; child may not write them", async () => {
   // Child must not change downtimes to its own value (an identical write is a no-op and not an attack).
   await assertFails(updateDoc(child, { lastHeartbeat: serverTimestamp(), childDeviceName: "Sam", downtimes: "[{\"start\":1320,\"end\":420,\"days\":127}]" }));
 });
+
+test("a user can delete only its own account data, leaving a dates-only record", async () => {
+  const record = (uid, id, extra = {}) => setDoc(doc(db(uid), "deletedAccounts", id),
+    { createdAt: Timestamp.now(), deletedAt: serverTimestamp(), ...extra });
+  const seed = () => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), "users", "u"), { email: "u@x.test" }));
+  await seed();
+  await assertFails(deleteDoc(doc(db("x"), "users", "u")));
+  await assertSucceeds(deleteDoc(doc(db("u"), "users", "u")));
+  await assertSucceeds(record("u", "u"));
+  await assertFails(record("x", "u"));
+  await assertFails(record("u", "u", { email: "u@x.test" }));
+  await assertFails(record("u", "u", { deletedAt: minutesFromNow(-60) }));
+  await assertFails(getDoc(doc(db("u"), "deletedAccounts", "u")));
+  await assertFails(deleteDoc(doc(db("x"), "deletedAccounts", "u")));
+  await assertSucceeds(deleteDoc(doc(db("u"), "deletedAccounts", "u")));
+});

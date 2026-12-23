@@ -1852,3 +1852,8 @@ esults, pane_fragment_container) fell through to isYouTubeShortsActive() instead
   - Open: Play Console declarations, reviewer login check, AAB upload.
   - Removed automatic tapping of YouTube "Skip ad" (undisclosed, on by default, against Play ad-interference rules). Do not bring it back.
   - Privacy policy now discloses AdMob banner ads. 76 unit tests pass; the AAB was rebuilt afterwards but not run on a phone.
+  - Fixed Sign out and Delete account freezing: `clearCredentialStateAsync` (androidx.credentials 1.3.0) ignores its executor and calls back on a binder thread, so `signOut` now returns to the UI thread. Not yet retested on a phone.
+  - Sign out now asks for confirmation.
+  - Delete account removes `users/{uid}` and writes `deletedAccounts/{uid}` with only the created and deleted dates (no name or email); it is rolled back if the account deletion fails.
+  - Firestore rules deployed to `drive-project-469709`. The live rules had been missing the `users` section, so premium status had never been saved to accounts before.
+  - Open: a linked phone's `links/{code}` document is not removed when its account is deleted, and the client can write its own premium flags in `users/{uid}`.
